@@ -28,7 +28,6 @@ pub fn child_exprs(e: &TirExpr) -> Vec<&TirExpr> {
             out.push(start);
             out.push(end);
         }
-        ObjectRest { object, .. } => out.push(object),
         BindExtension { recv, .. } => out.push(recv),
         ExtensionCall { recv, args, .. } => {
             out.push(recv);
@@ -68,12 +67,7 @@ pub fn child_exprs(e: &TirExpr) -> Vec<&TirExpr> {
         }
         TupleLit(xs) => out.extend(xs.iter()),
         ObjectLit { entries } => {
-            for en in entries {
-                match en {
-                    crate::TirObjectEntry::Field { value, .. } => out.push(value),
-                    crate::TirObjectEntry::Spread(x) => out.push(x),
-                }
-            }
+            out.extend(entries.iter().map(|entry| &entry.value));
         }
         Await { future } => out.push(future),
         Yield { value, .. } => out.extend(value.as_deref()),
@@ -81,6 +75,7 @@ pub fn child_exprs(e: &TirExpr) -> Vec<&TirExpr> {
         | VariantName { value }
         | VariantPayload { value, .. }
         | TypeTest { value, .. }
+        | KindTest { value, .. }
         | ShapeTest { value, .. } => out.push(value),
         DynamicTypeTest { value, class } => {
             out.push(value);

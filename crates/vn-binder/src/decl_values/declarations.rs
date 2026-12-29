@@ -113,8 +113,9 @@ impl<'r> super::super::Binder<'r> {
         self.current = outer;
 
         let mut sym = Symbol::new(SymbolKind::Function, f.id, line).with_type(fn_type);
-        sym.col = f.range.start.column + (f.id_offset - f.range.start.offset);
-        sym.offset = f.id_offset;
+        sym.line = f.id_at.line;
+        sym.col = f.id_at.column;
+        sym.offset = f.id_at.offset;
         sym.full_range = f.range;
         sym.has_explicit_type = f.return_type.is_some();
         sym.is_async = f.modifiers.is_async;

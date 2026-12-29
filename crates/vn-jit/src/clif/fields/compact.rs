@@ -11,7 +11,7 @@ use vn_types::vm_value::{
     KIND_BOOL, KIND_CHAR, KIND_ENUM, KIND_F32, KIND_HEAP, KIND_INT, KIND_NULL,
 };
 
-use super::super::emit::{self, call_helper_void, unbox_f64_coerce};
+use super::super::emit::{self, unbox_float};
 use vn_jit_image::JitHelpers;
 mod store;
 pub(crate) use store::*;
@@ -136,7 +136,7 @@ pub(crate) fn load_compact(
         b,
         io,
         io.helpers.get_fixed_field,
-        &[io.exec_ctx, obj_tag, obj_payload, slot_v],
+        &[obj_tag, obj_payload, slot_v],
     );
     let res = crate::clif::emit::load_native_result(b, io.helpers, io.exec_ctx);
     b.ins().jump(cont, &[res.into()]);

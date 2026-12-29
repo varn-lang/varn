@@ -15,7 +15,7 @@ pub fn try_prepare_call_fast(
 
     match heap.get(callee_nv.as_heap())? {
         HeapObj::VmClosure(nc) => {
-            if !nc.proto.is_generator && !nc.proto.is_async && !nc.proto.has_rest {
+            if !nc.proto.is_generator && !nc.proto.is_async && !nc.proto.has_rest() {
                 let frame =
                     materialize_frame(store, Rc::clone(nc), stage_window(staging, arg_count))
                         .ok()?;

@@ -71,8 +71,6 @@ pub(super) fn infix(op: OpCode) -> Option<&'static str> {
         | O::BuildObjectWithShape
         | O::GetIndex
         | O::SetIndex
-        | O::ObjectRest
-        | O::ObjectMerge
         | O::GetProperty
         | O::GetPropertyMaybe
         | O::SetProperty
@@ -95,6 +93,7 @@ pub(super) fn infix(op: OpCode) -> Option<&'static str> {
         | O::FreezeClass
         | O::BindMethod
         | O::KindOf
+        | O::KindTest
         | O::IsNull
         | O::IsArray
         | O::AssertNotNull

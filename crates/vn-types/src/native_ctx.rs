@@ -45,7 +45,7 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
     }
     fn alloc_array_inferred(&mut self, items: Vec<VmValue>) -> VmValue;
     fn alloc_tuple(&mut self, items: Vec<VmValue>) -> VmValue;
-    fn alloc_object(&mut self) -> VmValue;
+    fn alloc_object(&mut self, fields: &[(&str, VmValue)]) -> VmValue;
     fn alloc_bigint(&mut self, value: num_bigint::BigInt) -> VmValue;
     fn alloc_decimal(&mut self, value: bigdecimal::BigDecimal) -> VmValue;
     fn alloc_map(&mut self, entries: Vec<(VmValue, VmValue)>) -> VmValue;
@@ -63,13 +63,7 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
         name: &'static str,
         mask: u64,
     ) -> VmValue;
-    fn alloc_object_with_shape(
-        &mut self,
-        _shape: crate::ShapeRef,
-        _values: Vec<VmValue>,
-    ) -> VmValue {
-        self.alloc_object()
-    }
+    fn alloc_object_with_shape(&mut self, shape: crate::ShapeRef, values: Vec<VmValue>) -> VmValue;
     fn enum_variant(
         &mut self,
         _module: &'static str,
@@ -147,7 +141,6 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
         self.values_equal(a, b)
     }
     fn array_for_each(&self, arr: VmValue, f: &mut dyn FnMut(VmValue, usize));
-    fn array_repack(&mut self, _arr: VmValue, _storage: vn_core::ArrayStorage) {}
     fn array_index_of(&self, arr: VmValue, needle: VmValue, from_end: bool) -> Option<usize>;
     fn array_fill_range(
         &mut self,
@@ -340,10 +333,6 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
 
     fn sealed_element(&self, _container: VmValue, _position: usize, value: VmValue) -> VmValue {
         value
-    }
-
-    fn alloc_obj(&mut self) -> VmValue {
-        self.alloc_object()
     }
 
     fn get_class(&self, _name: &str) -> Option<std::rc::Rc<ClassObj>> {

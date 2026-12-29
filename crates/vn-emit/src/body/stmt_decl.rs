@@ -26,7 +26,7 @@ impl<'a> FnEmitter<'a> {
 
         if let Decl::Function(f) = unwrapped {
             let dyn_ty = self
-                .declared_ty(f.id_offset)
+                .declared_ty(f.id_at.offset)
                 .unwrap_or_else(|| unreachable!("the checker types every declaration"));
             let local = self.bind_local(Arc::from(self.m.interner.resolve(f.id)), dyn_ty);
             let own_scope = self.open_function_params(f);
@@ -37,7 +37,7 @@ impl<'a> FnEmitter<'a> {
                 f.modifiers.is_async,
                 f.modifiers.is_generator,
                 dyn_ty,
-                self.m.declared_types.get(&f.id_offset).copied(),
+                self.m.declared_types.get(&f.id_at.offset).copied(),
                 own_scope,
                 Span::EMPTY,
             );
@@ -89,7 +89,7 @@ impl<'a> FnEmitter<'a> {
                     let Decl::Function(f) = declaration.as_ref() else {
                         return None;
                     };
-                    let ty = self.declared_ty(f.id_offset)?;
+                    let ty = self.declared_ty(f.id_at.offset)?;
                     Some(vn_tir::ShapeField {
                         name: Arc::from(self.m.interner.resolve(f.id)),
                         ty,
@@ -108,7 +108,7 @@ impl<'a> FnEmitter<'a> {
                 };
                 if let Decl::Function(f) = declaration.as_ref() {
                     let declared = self
-                        .declared_ty(f.id_offset)
+                        .declared_ty(f.id_at.offset)
                         .unwrap_or_else(|| unreachable!("the checker types every declaration"));
                     let own_scope = self.open_function_params(f);
                     let closure = self.lower_closure(
@@ -118,7 +118,7 @@ impl<'a> FnEmitter<'a> {
                         f.modifiers.is_async,
                         f.modifiers.is_generator,
                         declared,
-                        self.m.declared_types.get(&f.id_offset).copied(),
+                        self.m.declared_types.get(&f.id_at.offset).copied(),
                         own_scope,
                         Span::EMPTY,
                     );
@@ -131,7 +131,7 @@ impl<'a> FnEmitter<'a> {
                         value = super::super::decorators::apply_one_decorator(self, value, deco);
                         pre.extend(std::mem::take(&mut self.pending));
                     }
-                    entries.push(vn_tir::TirObjectEntry::Field {
+                    entries.push(vn_tir::TirObjectEntry {
                         name: Arc::from(self.m.interner.resolve(f.id)),
                         value,
                     });
@@ -267,7 +267,7 @@ impl<'a> FnEmitter<'a> {
                                         | BackendTy::Bytes
                                         | BackendTy::Decimal
                                         | BackendTy::BigInt
-                                        | BackendTy::Array(_)
+                                        | BackendTy::Array(..)
                                         | BackendTy::Map(..)
                                         | BackendTy::Set(_)
                                         | BackendTy::Range(_)

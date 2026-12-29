@@ -7,7 +7,6 @@ use vn_sem::symbol::SymbolId;
 use vn_sem::types::Type;
 
 use super::places::Place;
-use super::stmts::closure_effects::ClosureEffects;
 
 #[derive(Default)]
 pub(crate) struct ConditionAlias {
@@ -18,7 +17,6 @@ pub(crate) struct ConditionAlias {
 pub(crate) struct NarrowState {
     pub(crate) narrowed: FxHashMap<Place, Vec<Type>>,
     pub(crate) aliases: FxHashMap<SymbolId, ConditionAlias>,
-    pub(crate) closure_effects: FxHashMap<SymbolId, ClosureEffects>,
     pub(crate) child_indices: FxHashMap<ScopeId, usize>,
     pub(crate) namespace_bases: FxHashSet<ExprId>,
 }
@@ -28,7 +26,6 @@ impl NarrowState {
         Self {
             narrowed: FxHashMap::default(),
             aliases: FxHashMap::default(),
-            closure_effects: FxHashMap::default(),
             child_indices: FxHashMap::default(),
             namespace_bases: Default::default(),
         }

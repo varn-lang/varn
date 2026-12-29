@@ -1,5 +1,5 @@
 import { describe, it, expect } from "std:test";
-import { Json, JsonValue } from "std:encoding";
+import { Json } from "std:encoding";
 
 type Tree = { child: Tree? };
 type Named = { name: str };
@@ -33,25 +33,35 @@ await describe("json nesting has one limit", async () => {
 
     await it("rejects one level more without ending the program", async () => {
         for(const depth of [LIMIT + 1, 1000, 1000000]) {
-            expect(failure(() => { Json.parseValue(nestedArrays(depth)); })).toBe("ParseError");
-            expect(failure(() => { Json.parse<Tree>(nestedTrees(depth)); })).toBe("ParseError");
+            expect(failure(() => {
+                Json.parseValue(nestedArrays(depth));
+            })).toBe("ParseError");
+            expect(failure(() => {
+                Json.parse<Tree>(nestedTrees(depth));
+            })).toBe("ParseError");
         }
         expect(Json.tryParseValue(nestedArrays(1000000)) == null).toBe(true);
     });
 
     await it("an unclosed document of any depth is a parse error", async () => {
-        expect(failure(() => { Json.parseValue("[".repeat(1000000)); })).toBe("ParseError");
-        expect(failure(() => { Json.parseValue("{\"a\":".repeat(1000000)); })).toBe("ParseError");
+        expect(failure(() => {
+            Json.parseValue("[".repeat(1000000));
+        })).toBe("ParseError");
+        expect(failure(() => {
+            Json.parseValue("{\"a\":".repeat(1000000));
+        })).toBe("ParseError");
     });
 
     await it("a text inside the deepest container is written", async () => {
         const text = "a text that does not fit in the value itself";
-        const document = "[".repeat(LIMIT) + `"${text}"` + "]".repeat(LIMIT);
+        const document = "[".repeat(LIMIT) + `"${ text }"` + "]".repeat(LIMIT);
         expect(Json.stringify(Json.parseValue(document))).toBe(document);
     });
 
     await it("siblings do not add depth", async () => {
-        const rows = Json.parse<Named[]>("[" + "{\"name\":\"a\"},".repeat(500) + "{\"name\":\"b\"}]");
+        const rows = Json.parse<Named[]>(
+            "[" + "{\"name\":\"a\"},".repeat(500) + "{\"name\":\"b\"}]"
+        );
         expect(rows.length).toBe(501);
         expect(rows[500].name).toBe("b");
     });

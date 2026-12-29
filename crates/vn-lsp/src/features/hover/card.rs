@@ -3,6 +3,8 @@ use vn_sem::semantic_info::ResolvedMemberKind;
 use vn_sem::symbol::SymbolKind;
 use vn_sem::types::DeclKind;
 
+pub const STRUCT_LABEL: &str = "Estructura";
+
 pub struct HoverCard {
     signature: String,
     rows: Vec<(&'static str, String)>,
@@ -86,7 +88,7 @@ pub fn symbol_kind_label(kind: SymbolKind) -> &'static str {
         SymbolKind::TypeParameter => "Parámetro de tipo",
         SymbolKind::Namespace => "Espacio de nombres",
         SymbolKind::Extension => "Extensión",
-        SymbolKind::EnumMember => "Miembro de enumeración",
+        SymbolKind::EnumMember => "Variante de enumeración",
     }
 }
 
@@ -102,7 +104,7 @@ pub fn member_kind_label(kind: ResolvedMemberKind, is_static: bool) -> &'static 
         ResolvedMemberKind::ExtensionProperty => "Propiedad de extensión",
         ResolvedMemberKind::Getter => "Getter",
         ResolvedMemberKind::Setter => "Setter",
-        ResolvedMemberKind::EnumMember => "Miembro de enumeración",
+        ResolvedMemberKind::EnumMember => "Variante de enumeración",
         ResolvedMemberKind::Constructor => "Constructor",
         ResolvedMemberKind::NestedType(DeclKind::Class) => "Clase anidada",
         ResolvedMemberKind::NestedType(DeclKind::Interface) => "Interfaz anidada",

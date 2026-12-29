@@ -31,6 +31,21 @@ impl ExportMap {
         }
     }
 
+    pub fn written_names(&self) -> Vec<&str> {
+        let mut names: Vec<&str> = self
+            .symbols
+            .keys()
+            .map(String::as_str)
+            .filter(|name| {
+                !vn_core::linked_names::is_struct_link(name)
+                    && !vn_core::extension_names::is_extension_name(name)
+                    && !name.contains(vn_core::TokenKind::ColonColon.as_str())
+            })
+            .collect();
+        names.sort_unstable();
+        names
+    }
+
     pub fn assign_slots(&mut self) {
         let mut keys: Vec<String> = self.symbols.keys().cloned().collect();
         keys.sort();

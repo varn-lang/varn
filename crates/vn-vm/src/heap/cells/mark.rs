@@ -73,6 +73,9 @@ impl CellSpace {
             return false;
         }
         h.state |= MINOR_MARK;
+        if state == SlotState::Young as u8 && h.class != CELL_CLASS_LARGE {
+            block_ref_mut(block_of(r.addr())).fresh += 1;
+        }
         has_references(r)
     }
 

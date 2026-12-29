@@ -61,14 +61,6 @@ pub(crate) extern "C" fn jit_new_variant_window(
     }
 }
 
-#[vn_macros::jit_slow(field = "build_empty_object")]
-pub(crate) extern "C" fn jit_build_empty_object(ctx: *mut ExecCtx) {
-    unsafe {
-        let ctx_ref = &mut *ctx;
-        ctx_ref.jit.native_result = ctx_ref.heap.alloc_object();
-    }
-}
-
 #[vn_macros::jit_slow(field = "build_map_window")]
 pub(crate) extern "C" fn jit_build_map_window(
     ctx: *mut ExecCtx,

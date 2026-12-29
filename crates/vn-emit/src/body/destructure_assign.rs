@@ -3,12 +3,12 @@ use super::expr_assign::AssignValue;
 use std::sync::Arc;
 use vn_core::ast::operators::AssignOp;
 use vn_core::ast::{ArrayEl, ExprId, ExprKind, ObjectProp, PropKey};
-use vn_tir::{BackendTy, DynReason, Resolution, TirExpr, TirExprKind, TirStmt, TirUnOp};
+use vn_tir::{BackendTy, Resolution, TirExpr, TirExprKind, TirStmt, TirUnOp};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_destructure_assign(&mut self, target: ExprId, value: ExprId) -> TirExpr {
         let src = self.lower_expr(value);
-        let src = self.pin(src);
+        let src = self.hoist(src);
         self.assign_destructured(target, &src);
         src
     }
@@ -32,7 +32,6 @@ impl<'a> FnEmitter<'a> {
                 }
             }
             ExprKind::Object { properties, .. } => {
-                let mut named: Vec<Arc<str>> = Vec::new();
                 for property in properties {
                     match property {
                         ObjectProp::Property {
@@ -41,20 +40,12 @@ impl<'a> FnEmitter<'a> {
                             ..
                         } => {
                             let name: Arc<str> = Arc::from(name.as_str());
-                            let item = self.field_read(src, name.clone());
-                            named.push(name);
+                            let item = self.field_read(src, name);
                             self.assign_destructured(*value, &item);
                         }
                         ObjectProp::Spread { argument, .. } => {
-                            let rest = TirExpr {
-                                kind: TirExprKind::ObjectRest {
-                                    object: Box::new(src.clone()),
-                                    skip_keys: named.clone(),
-                                },
-                                ty: BackendTy::Dynamic(DynReason::Declared),
-                                res: Resolution::None,
-                                span: src.span,
-                            };
+                            let offset = arena.expr(*argument).range.start.offset;
+                            let rest = self.remaining_fields(src, offset);
                             self.assign_destructured(*argument, &rest);
                         }
                         ObjectProp::Property { .. } => {}

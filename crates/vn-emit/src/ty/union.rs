@@ -11,7 +11,9 @@ pub(super) fn lower_union(
     tt: &mut TyTable,
     names: &dyn NameResolver,
 ) -> BackendTy {
-    let member_ids = table.get_list(members);
+    let member_ids = names
+        .reduced_union(members)
+        .unwrap_or_else(|| table.get_list(members));
     let is_null = |id: &vn_sem::types::CheckerTyId| {
         matches!(
             table.get(*id),
@@ -66,7 +68,14 @@ pub(super) fn lower_union(
     };
     let narrowed = match non_null.as_slice() {
         [] if non_null.len() != member_ids.len() => Some(BackendTy::Nullable(NEVER_TY)),
-        [only] if non_null.len() != member_ids.len() => {
+        [only] if non_null.len() == member_ids.len() => Some(lower_type(
+            &Type::resolved(**only),
+            table,
+            interner,
+            tt,
+            names,
+        )),
+        [only] => {
             let inner = lower_type(&Type::resolved(**only), table, interner, tt, names);
             Some(BackendTy::Nullable(tt.intern(inner)))
         }

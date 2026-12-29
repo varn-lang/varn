@@ -41,7 +41,7 @@ impl<'a> FnEmitter<'a> {
 
         let strings_arr = TirExpr {
             kind: TirExprKind::ArrayLit(strings),
-            ty: BackendTy::Array(self.tt.intern(BackendTy::Str)),
+            ty: BackendTy::Array(self.tt.intern(BackendTy::Str), vn_tir::Elements::Exact),
             res: Resolution::None,
             span,
         };

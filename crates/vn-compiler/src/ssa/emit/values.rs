@@ -52,6 +52,9 @@ pub(super) fn emit_value(
         SsaOp::KindOf { operand } => {
             chunk.emit_rr(OpCode::KindOf, d, reg[operand.0 as usize], line);
         }
+        SsaOp::KindTest { operand, kind } => {
+            scalars::emit_kind_test(chunk, d, *operand, reg, *kind, line);
+        }
         SsaOp::LoadGlobal(name) => access::emit_load_global(chunk, d, name, line),
         SsaOp::LoadGlobalIdx(slot) => access::emit_load_global_idx(chunk, d, *slot, line)?,
         SsaOp::LoadNativeGlobalIdx(slot) => {
@@ -298,16 +301,10 @@ pub(super) fn emit_value(
             calls::emit_call_spread(chunk, d, *callee, *receiver, args, reg, call_base, line);
         }
 
-        SsaOp::BuildArraySpread { elements } => {
-            build::emit_build_array_spread(chunk, d, elements, reg, call_base, line);
+        SsaOp::BuildArraySpread { elements, storage } => {
+            build::emit_build_array_spread(chunk, d, elements, *storage, reg, call_base, line);
         }
 
-        SsaOp::BuildObjectSpread { parts } => {
-            build::emit_build_object_spread(chunk, d, parts, reg, ic_slot, line)?;
-        }
-        SsaOp::ObjectRest { object, skip_keys } => {
-            build::emit_object_rest(chunk, d, *object, skip_keys, reg, line);
-        }
         SsaOp::LoadCaptured { var } => {
             access::emit_load_captured(chunk, d, *var, nparams, line);
         }
@@ -353,7 +350,6 @@ pub(super) fn emit_value(
         | SsaOp::ArraySetIndex { .. }
         | SsaOp::BytesSetIndex { .. }
         | SsaOp::MapSetIndex { .. }
-        | SsaOp::ObjectMerge { .. }
         | SsaOp::AssertNotNull { .. }
         | SsaOp::StoreGlobal { .. }
         | SsaOp::StoreGlobalIdx { .. }

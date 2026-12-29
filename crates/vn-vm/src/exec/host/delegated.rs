@@ -22,14 +22,6 @@ impl ExecCtx {
             )
     }
 
-    pub(super) fn host_array_repack(&mut self, arr: VmValue, storage: vn_core::ArrayStorage) {
-        if arr.is_heap()
-            && let Some(HeapObj::Array(array)) = self.heap.get(arr.as_heap())
-        {
-            array.repack(storage);
-        }
-    }
-
     pub(super) fn host_enum_variant_name(&self, value: VmValue) -> Option<std::sync::Arc<str>> {
         self.heap
             .enum_view(value)
@@ -71,7 +63,10 @@ impl ExecCtx {
         if state.is_async {
             return Ok(self.step_generator_task(&state));
         }
-        self.resume_generator(&state, VmValue::from_bool(closing))
+        if closing {
+            state.begin_close();
+        }
+        self.resume_generator(&state)
             .map_err(vn_types::NativeError::from)
     }
 

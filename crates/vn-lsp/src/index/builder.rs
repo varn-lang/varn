@@ -22,6 +22,7 @@ pub fn index_file(index: &mut ProjectIndex, uri: &str, state: &DocumentState) {
     let mut exports: Vec<Arc<ExportEntry>> = state
         .symbols()
         .filter(|s| is_indexable(s.kind(), s.line(), s.is_synthetic()))
+        .filter(|s| !state.matches_a_variant(*s))
         .map(|s| {
             let parent = match s.kind() {
                 SymbolKind::Class => heritage.get(s.name()).map(|p| Arc::from(p.as_str())),
@@ -105,7 +106,7 @@ fn collect_member_exports(
             kind: summary_to_symbol_kind(m.kind),
             uri: Arc::clone(uri),
             parent: Some(Arc::clone(parent)),
-            line: line.saturating_sub(1),
+            line,
             col: m.def_col,
             doc: None,
         }));

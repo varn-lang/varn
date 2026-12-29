@@ -3,36 +3,28 @@ use std::sync::Arc;
 use vn_core::TypeKind;
 use vn_sem::types::{CheckerTyTable, Type};
 
+fn parameter_named(params: &[Arc<str>], name: vn_core::Atom) -> Option<&Arc<str>> {
+    params.iter().find(|param| vn_core::Atom::of(param) == name)
+}
+
 pub(crate) fn collect_type_inferences(
     expected: &Type,
     actual: &Type,
     params: &[Arc<str>],
     out: &mut FxHashMap<Arc<str>, Type>,
     table: &mut CheckerTyTable,
-    interner: &vn_core::AtomInterner,
 ) {
     let expected_kind = table.get(expected.0);
-    let expects_type_param = matches!(expected_kind, TypeKind::Named(name, _)
-        if params.iter().any(|p| p.as_ref() == interner.resolve(name)));
+    let expects_type_param = matches!(expected_kind, TypeKind::Named(name, _) if parameter_named(params, name).is_some());
     if !expects_type_param && let TypeKind::Union(members) = table.get(actual.0) {
         for member in table.get_list(members).to_vec() {
-            collect_type_inferences(
-                expected,
-                &Type::resolved(member),
-                params,
-                out,
-                table,
-                interner,
-            );
+            collect_type_inferences(expected, &Type::resolved(member), params, out, table);
         }
         return;
     }
     match expected_kind {
-        TypeKind::Named(name, _origin)
-            if params.iter().any(|p| p.as_ref() == interner.resolve(name)) =>
-        {
-            let name_rc: Arc<str> = Arc::from(interner.resolve(name));
-            let entry = out.entry(name_rc).or_insert(*actual);
+        TypeKind::Named(name, _) if let Some(param) = parameter_named(params, name) => {
+            let entry = out.entry(param.clone()).or_insert(*actual);
             if entry != actual {
                 *entry = Type::union(vec![*entry, *actual], table);
             }
@@ -51,7 +43,6 @@ pub(crate) fn collect_type_inferences(
                     params,
                     out,
                     table,
-                    interner,
                 );
             } else if let TypeKind::Generic(_, a_args, _) = table.get(actual.0) {
                 let e_ids = table.get_list(e_args).to_vec();
@@ -63,7 +54,6 @@ pub(crate) fn collect_type_inferences(
                         params,
                         out,
                         table,
-                        interner,
                     );
                 }
             }
@@ -76,7 +66,6 @@ pub(crate) fn collect_type_inferences(
                     params,
                     out,
                     table,
-                    interner,
                 );
             }
         }
@@ -87,7 +76,7 @@ pub(crate) fn collect_type_inferences(
                 let mut paired = e_ft.params.len();
                 if let Some(pack) = e_ft.params.last().filter(|p| p.is_rest)
                     && let Some(name) = pack_param_name(pack.ty, table)
-                    && params.iter().any(|p| p.as_ref() == interner.resolve(name))
+                    && let Some(param) = parameter_named(params, name)
                 {
                     paired = e_ft.params.len() - 1;
                     let fixed = e_ft.params.len() - 1;
@@ -95,7 +84,7 @@ pub(crate) fn collect_type_inferences(
                         a_ft.params.iter().skip(fixed).map(|p| p.ty).collect();
                     let slot_list = table.intern_list(&slots);
                     let tuple = Type::resolved(table.intern(TypeKind::Tuple(slot_list)));
-                    out.insert(Arc::from(interner.resolve(name)), tuple);
+                    out.insert(param.clone(), tuple);
                 }
                 for (ep, ap) in e_ft.params.iter().take(paired).zip(a_ft.params.iter()) {
                     let mut contravariant = FxHashMap::default();
@@ -105,7 +94,6 @@ pub(crate) fn collect_type_inferences(
                         params,
                         &mut contravariant,
                         table,
-                        interner,
                     );
                     for (name, ty) in contravariant {
                         out.entry(name).or_insert(ty);
@@ -117,7 +105,6 @@ pub(crate) fn collect_type_inferences(
                     params,
                     out,
                     table,
-                    interner,
                 );
             }
         }
@@ -141,7 +128,6 @@ pub(crate) fn collect_type_inferences(
                     params,
                     out,
                     table,
-                    interner,
                 );
             }
         }
@@ -156,7 +142,6 @@ pub(crate) fn collect_type_inferences(
                         params,
                         out,
                         table,
-                        interner,
                     );
                 }
             }

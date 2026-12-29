@@ -2,7 +2,8 @@ use super::facts::{per_block_facts, refine};
 use super::math::{add_range, header_check, is_one, mul_range, sub_range, Check, I64_HI, I64_LO};
 use super::versioning::{version_plans, VersionPlan};
 use rustc_hash::{FxHashMap, FxHashSet};
-use vn_types::mir::MirProto;
+use vn_core::IntKind;
+use vn_types::mir::{MirProto, MirTy};
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::{BlockId, ValueId};
 use vn_types::ssa::{SsaBinOp, SsaOp, SsaTerm};
@@ -125,6 +126,10 @@ pub(super) fn analyze(
         {
             ranges.insert(ValueId(v as u32), (*c as i128, *c as i128));
         }
+    }
+
+    for (value, width) in narrow_values(mir) {
+        ranges.insert(value, (width.min(), width.max()));
     }
 
     let consts = |v: ValueId| -> Option<i128> {
@@ -327,6 +332,39 @@ pub(super) fn analyze(
     };
 
     (no_overflow, plans)
+}
+
+fn narrow_values(mir: &MirProto) -> Vec<(ValueId, IntKind)> {
+    let narrow = |value: ValueId| match mir.values[value.0 as usize].ty {
+        MirTy::Int(
+            width @ (IntKind::I8
+            | IntKind::I16
+            | IntKind::I32
+            | IntKind::U8
+            | IntKind::U16
+            | IntKind::U32),
+        ) => Some((value, width)),
+        MirTy::Int(IntKind::I64 | IntKind::U64)
+        | MirTy::Float(_)
+        | MirTy::Bool
+        | MirTy::Char
+        | MirTy::Variant
+        | MirTy::Text { .. }
+        | MirTy::Ref { .. }
+        | MirTy::Optional(_)
+        | MirTy::Boxed
+        | MirTy::View(_) => None,
+    };
+    let parameters = mir.blocks[mir.entry.0 as usize].params.iter().copied();
+    let checked = mir
+        .blocks
+        .iter()
+        .flat_map(|block| &block.insts)
+        .filter(|inst| {
+            matches!(inst.op.source(), Some(SsaOp::Convert { conv, .. }) if conv.narrowed().is_some())
+        })
+        .filter_map(|inst| inst.def());
+    parameters.chain(checked).filter_map(narrow).collect()
 }
 
 fn step_contrib(

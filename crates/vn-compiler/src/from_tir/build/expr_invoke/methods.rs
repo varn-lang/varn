@@ -57,13 +57,14 @@ impl<'m> Builder<'m> {
             let (spread_args, _) = self.lower_spreadable(args)?;
             let array = match spread_args.as_slice() {
                 [only]
-                    if only.spread && matches!(self.value_ty(only.value), BackendTy::Array(_)) =>
+                    if only.spread && matches!(self.value_ty(only.value), BackendTy::Array(..)) =>
                 {
                     only.value
                 }
                 _ => self.emit(
                     SsaOp::BuildArraySpread {
                         elements: spread_args,
+                        storage: vn_core::ArrayStorage::Boxed,
                     },
                     BackendTy::Dynamic(DynReason::Boxed),
                 ),

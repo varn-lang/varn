@@ -1,6 +1,10 @@
-use crate::document::{DocumentState, SymbolView};
+use crate::document::{Declared, DocumentState, SymbolView};
+use std::sync::Arc;
+use vn_core::ast::EnumField;
+use vn_core::TokenKind;
 use vn_sem::semantic_info::{ResolvedMemberKind, ResolvedMemberSummary};
 use vn_sem::symbol::SymbolKind;
+use vn_sem::types::{DeclKind, Type};
 
 pub fn format_type_params(type_params: &[String]) -> String {
     if type_params.is_empty() {
@@ -38,6 +42,14 @@ pub fn format_type_params_str(state: &DocumentState, ty: &vn_sem::types::Type) -
 }
 
 fn format_alias(state: &DocumentState, sym: SymbolView<'_>) -> String {
+    let params = sym.type_params();
+    if !params.is_empty() {
+        let head = format!("type {}{}", sym.name(), format_type_params(&params));
+        return match state.alias_body(sym) {
+            Some(body) => format!("{head} = {}", state.ty_text(&body)),
+            None => head,
+        };
+    }
     match state.db.ty_kind(sym.ty()) {
         vn_core::TypeKind::Unique(_, _, base) => {
             format!("type {} = unique {}", sym.name(), base.name())
@@ -66,7 +78,7 @@ pub fn format_signature(state: &DocumentState, sym: SymbolView<'_>) -> String {
         SymbolKind::Class => format_class(state, sym),
         SymbolKind::Interface => format_interface(state, sym),
         SymbolKind::TypeAlias => format_alias(state, sym),
-        SymbolKind::Enum => format!("enum {}", sym.name()),
+        SymbolKind::Enum => format_enum(state, sym),
         SymbolKind::Namespace => format_namespace(state, sym),
         SymbolKind::Const => format_binding("const", sym),
         SymbolKind::Let => format_binding("let", sym),
@@ -81,7 +93,7 @@ pub fn format_signature(state: &DocumentState, sym: SymbolView<'_>) -> String {
             }
         }
         SymbolKind::TypeParameter => format!("type {}", sym.name()),
-        SymbolKind::EnumMember => format_enum_member_sym(sym),
+        SymbolKind::EnumMember => sym.name().to_owned(),
     }
 }
 
@@ -125,25 +137,116 @@ fn format_param(sym: SymbolView<'_>) -> String {
     }
 }
 
-fn format_enum_member_sym(sym: SymbolView<'_>) -> String {
-    if sym.type_str().is_empty() {
-        sym.name().to_owned()
-    } else {
-        format!("{} = {}", sym.name(), sym.type_str())
+pub fn format_variant(
+    state: &DocumentState,
+    variant: &Declared,
+    payload: &[(Arc<str>, Type)],
+) -> String {
+    format!(
+        "{}.{}",
+        owner_name(variant),
+        variant_body(state, variant, payload)
+    )
+}
+
+pub fn owner_name(variant: &Declared) -> &str {
+    variant
+        .scope()
+        .and_then(|scope| scope.rsplit(TokenKind::ColonColon.as_str()).next())
+        .unwrap_or_default()
+}
+
+fn variant_body(state: &DocumentState, variant: &Declared, payload: &[(Arc<str>, Type)]) -> String {
+    let name = variant.view(state).name();
+    if !payload.is_empty() {
+        let mut positional = 0;
+        let fields: Vec<String> = payload
+            .iter()
+            .map(|(field, ty)| {
+                let ty = state.ty_text(ty);
+                if **field == *EnumField::positional_name(positional) {
+                    positional += 1;
+                    ty
+                } else {
+                    format!("{field}: {ty}")
+                }
+            })
+            .collect();
+        return format!("{name}({})", fields.join(", "));
     }
+    match variant.written_tag(state) {
+        Some(tag) => format!("{name} = {tag}"),
+        None => name.to_owned(),
+    }
+}
+
+fn format_enum(state: &DocumentState, sym: SymbolView<'_>) -> String {
+    let head = format!(
+        "enum {}{}",
+        sym.name(),
+        format_type_params(&sym.type_params())
+    );
+    let variants: Vec<String> = state
+        .members_declared_in(sym.ty())
+        .iter()
+        .filter_map(|variant| Some(variant_body(state, variant, &variant.payload(state)?)))
+        .collect();
+    block(head, &variants, ",")
+}
+
+fn block(head: String, lines: &[String], end: &str) -> String {
+    if lines.is_empty() {
+        return head;
+    }
+    let body: String = lines
+        .iter()
+        .map(|line| format!("  {line}{end}\n"))
+        .collect();
+    format!("{head} {{\n{body}}}")
+}
+
+fn nested_line(state: &DocumentState, sym: SymbolView<'_>) -> String {
+    let params = format_type_params(&sym.type_params());
+    let keyword = match sym.kind() {
+        SymbolKind::Class => class_keyword(state, sym),
+        SymbolKind::Interface => DeclKind::Interface.label(),
+        SymbolKind::Enum => DeclKind::Enum.label(),
+        SymbolKind::Namespace => DeclKind::Namespace.label(),
+        SymbolKind::TypeAlias
+        | SymbolKind::Var
+        | SymbolKind::Let
+        | SymbolKind::Const
+        | SymbolKind::Function
+        | SymbolKind::Parameter
+        | SymbolKind::Property
+        | SymbolKind::Method
+        | SymbolKind::TypeParameter
+        | SymbolKind::Extension
+        | SymbolKind::EnumMember => return format_signature(state, sym),
+    };
+    format!("{keyword} {}{params}", sym.name())
 }
 
 fn is_primitive_class_name(name: &str) -> bool {
     vn_core::LangPrimitive::of(name).is_some()
 }
 
+fn class_keyword(state: &DocumentState, sym: SymbolView<'_>) -> &'static str {
+    if state.is_struct(sym) {
+        vn_core::TokenKind::Struct.as_str()
+    } else {
+        DeclKind::Class.label()
+    }
+}
+
 fn format_class(state: &DocumentState, sym: SymbolView<'_>) -> String {
+    let keyword = class_keyword(state, sym);
     let tp = format_type_params(&sym.type_params());
     let members = state.members_of(sym);
     if members.is_empty() || is_primitive_class_name(sym.name()) {
-        return format!("class {}{}", sym.name(), tp);
+        return format!("{keyword} {}{}", sym.name(), tp);
     }
-    let mut lines = vec![format!("class {}{} {{", sym.name(), tp)];
+    let mut lines = vec![format!("{keyword} {}{} {{", sym.name(), tp)];
     for m in &members {
         lines.push(format_summary_member(state, m));
     }
@@ -166,16 +269,12 @@ fn format_interface(state: &DocumentState, sym: SymbolView<'_>) -> String {
 }
 
 fn format_namespace(state: &DocumentState, sym: SymbolView<'_>) -> String {
-    let members = state.members_of(sym);
-    if members.is_empty() {
-        return format!("namespace {}", sym.name());
-    }
-    let mut lines = vec![format!("namespace {} {{", sym.name())];
-    for m in &members {
-        lines.push(format_summary_member(state, m));
-    }
-    lines.push("}".to_owned());
-    lines.join("\n")
+    let members: Vec<String> = state
+        .members_declared_in(sym.ty())
+        .iter()
+        .map(|member| nested_line(state, member.view(state)))
+        .collect();
+    block(format!("namespace {}", sym.name()), &members, "")
 }
 
 fn format_binding(keyword: &str, sym: SymbolView<'_>) -> String {

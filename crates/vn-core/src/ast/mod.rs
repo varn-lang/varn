@@ -12,6 +12,7 @@ pub mod pattern;
 pub mod program;
 pub mod stmt;
 pub mod types;
+mod written_names;
 
 pub use arena::{ArenaMark, AstArena, ExprId, StmtId};
 pub use program::{DocBlock, Program};
@@ -33,5 +34,5 @@ pub use pattern::{
 pub use stmt::{CatchClause, ForInit, StmtKind, VarDeclarator, VariableDecl};
 pub use types::{
     AstTypeKind, DeclaredVariance, Decorator, FnTypeParam, NameSegment, QualifiedName, TypeNode,
-    TypeParam,
+    TypeParam, Unwritten,
 };

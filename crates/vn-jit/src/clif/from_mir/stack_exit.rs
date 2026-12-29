@@ -2,7 +2,7 @@ use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
 
-use super::super::emit::{call_helper_void, enter_site, leave_site};
+use super::super::emit::{call_from_site, call_helper_void};
 use super::context::{Ctx, SelfAbi};
 use vn_jit_image::JitHelpers;
 
@@ -35,16 +35,11 @@ fn raise_overflow(b: &mut FunctionBuilder, ctx: &Ctx<'_>, helper: usize) {
     let helpers = ctx.helpers;
     let m = MemFlagsData::trusted();
     let site = super::exceptions::site(ctx);
-    if let Some(site) = &site {
-        enter_site(b, ctx.cc, ctx.exec_ctx, site);
-    }
     let zero = b.ins().iconst(types::I64, 0);
     let err_off = helpers.jit_error_flag_offset as i32;
     b.ins().store(m, zero, ctx.exec_ctx, err_off);
-    call_helper_void(b, ctx.cc, helper, &[ctx.exec_ctx, zero, zero, zero, zero]);
-    if let Some(site) = &site {
-        leave_site(b, ctx.cc, ctx.exec_ctx, site);
-    }
+    let given = [zero; 4];
+    call_from_site(b, ctx.cc, ctx.exec_ctx, site.as_ref(), helper, &given);
     let (landing, err_ret) = ctx.exits(b);
     match (landing, err_ret) {
         (Some(handler), _) => {
@@ -118,6 +113,24 @@ pub(super) fn stop_if_self_call_failed(b: &mut FunctionBuilder, ctx: &Ctx<'_>, a
         .jump(leave.expect("a body without handlers returns"), &[]);
 
     b.switch_to_block(cont);
+}
+
+pub(super) fn poll(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
+    super::super::alloc::emit_gc_poll(b, ctx.helpers, ctx.exec_ctx, |b| {
+        if ctx.frame.is_some() {
+            return collect(b, ctx);
+        }
+        let m = MemFlagsData::trusted();
+        let off = ctx.helpers.jit_exit_offset as i32;
+        let caller = b.ins().load(types::I128, m, ctx.exec_ctx, off);
+        publish(b, ctx.helpers, ctx.exec_ctx);
+        collect(b, ctx);
+        b.ins().store(m, caller, ctx.exec_ctx, off);
+    });
+}
+
+fn collect(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
+    call_helper_void(b, ctx.cc, ctx.helpers.gc_safepoint, &[ctx.exec_ctx]);
 }
 
 pub(crate) fn publish(b: &mut FunctionBuilder, helpers: &JitHelpers, exec_ctx: Value) {

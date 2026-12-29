@@ -111,7 +111,7 @@ impl<'r> Checker<'r> {
             }
         }
         if targets.runs_code || matches!(self.ast_arena.stmt(stmt).kind, StmtKind::ForOf { .. }) {
-            self.forget_all_members();
+            self.forget_after_suspension(rec, bind);
         }
     }
 

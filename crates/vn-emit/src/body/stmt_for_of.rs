@@ -257,7 +257,7 @@ impl<'a> FnEmitter<'a> {
     }
 
     fn snapshot(&mut self, collection: TirExpr, of: MemberKey, elem: BackendTy) -> TirExpr {
-        let ty = BackendTy::Array(self.tt.intern(elem));
+        let ty = BackendTy::Array(self.tt.intern(elem), vn_tir::Elements::Covariant);
         self.member_call(
             collection,
             Arc::from(of.name()),

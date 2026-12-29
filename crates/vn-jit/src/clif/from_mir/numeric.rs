@@ -6,7 +6,7 @@ use vn_core::intrinsic_ops::math::MathOp;
 use vn_core::{IntKind, ValueConv};
 use vn_types::register_meta::SlotKind;
 
-use super::super::emit::{box_f64, box_int, call_helper_f64};
+use super::super::emit::{box_f64, box_int, call_helper_f64, raise_and_leave};
 use super::{call, heap, load_value, Ctx, Out};
 use vn_types::ssa::ValueId;
 
@@ -103,7 +103,7 @@ fn emit_narrow(
     value: Value,
     kind: IntKind,
     conv: ValueConv,
-) -> Result<Value, String> {
+) -> Value {
     let fits = if kind == IntKind::U64 {
         b.ins()
             .icmp_imm_s(IntCC::SignedGreaterThanOrEqual, value, 0)
@@ -115,17 +115,30 @@ fn emit_narrow(
             .icmp_imm_u(IntCC::UnsignedLessThanOrEqual, offset, span)
     };
     let outside = cold_block(b);
-    let merge = b.create_block();
-    b.ins().brif(fits, merge, &[], outside, &[]);
+    let inside = b.create_block();
+    let (landing, err_ret) = ctx.exits(b);
+    b.ins().brif(fits, inside, &[], outside, &[]);
 
     b.switch_to_block(outside);
+    super::props::emit_unwind(b, ctx);
+    let conv = b.ins().iconst(types::I64, conv as i64);
     let boxed = box_int(b, value);
-    convert_boxed(b, ctx, boxed, conv)?;
-    super::store::drop_home_addrs(ctx);
-    b.ins().jump(merge, &[]);
+    let (tag, payload) = b.ins().isplit(boxed);
+    raise_and_leave(
+        b,
+        ctx.cc,
+        ctx.exec_ctx,
+        ctx.helpers.convert,
+        &[conv, tag, payload],
+        ctx.helpers.jit_error_flag_offset as i32,
+        ctx.helpers.jit_native_result_offset as i32,
+        landing,
+        err_ret,
+        super::exceptions::site(ctx).as_ref(),
+    );
 
-    b.switch_to_block(merge);
-    Ok(value)
+    b.switch_to_block(inside);
+    value
 }
 
 fn emit_whole(b: &mut FunctionBuilder, ctx: &Ctx<'_>, value: Value) -> Result<Value, String> {
@@ -177,7 +190,7 @@ pub(super) fn emit_convert(
     }
     if let Some(kind) = ctx.mir.inline_narrow(operand, conv) {
         let a = load_value(b, ctx, values, operand)?;
-        return Ok(Out::Native(emit_narrow(b, ctx, a, kind, conv)?));
+        return Ok(Out::Native(emit_narrow(b, ctx, a, kind, conv)));
     }
     let boxed = heap::boxed_value(b, ctx, values, operand)?;
     Ok(Out::Boxed(convert_boxed(b, ctx, boxed, conv)?))

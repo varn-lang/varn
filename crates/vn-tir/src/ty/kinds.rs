@@ -31,7 +31,7 @@ impl BackendTy {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::ClassObject(_)
@@ -67,7 +67,7 @@ impl BackendTy {
             | other @ BackendTy::Bytes
             | other @ BackendTy::Decimal
             | other @ BackendTy::BigInt
-            | other @ BackendTy::Array(_)
+            | other @ BackendTy::Array(..)
             | other @ BackendTy::Map(..)
             | other @ BackendTy::Set(_)
             | other @ BackendTy::Range(_)
@@ -122,7 +122,7 @@ impl BackendTy {
             BackendTy::Char => Some(T::Char),
             BackendTy::Decimal => Some(T::Decimal),
             BackendTy::BigInt => Some(T::BigInt),
-            BackendTy::Array(_) => Some(T::Array),
+            BackendTy::Array(..) => Some(T::Array),
             BackendTy::Set(_) => Some(T::Set),
             BackendTy::Map(..) => Some(T::Map),
             BackendTy::Class(..) => Some(T::Class),
@@ -176,7 +176,7 @@ impl BackendTy {
             | other @ BackendTy::Bytes
             | other @ BackendTy::Decimal
             | other @ BackendTy::BigInt
-            | other @ BackendTy::Array(_)
+            | other @ BackendTy::Array(..)
             | other @ BackendTy::Map(..)
             | other @ BackendTy::Set(_)
             | other @ BackendTy::Range(_)

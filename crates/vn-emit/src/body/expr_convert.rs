@@ -63,7 +63,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Never
             | BackendTy::Unique(..)
             | BackendTy::Literal(_)
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Tuple(_)
@@ -135,7 +135,7 @@ impl<'a> FnEmitter<'a> {
         let collection = |t: BackendTy| {
             matches!(
                 t,
-                BackendTy::Array(_) | BackendTy::Map(..) | BackendTy::Set(_) | BackendTy::Tuple(_)
+                BackendTy::Array(..) | BackendTy::Map(..) | BackendTy::Set(_) | BackendTy::Tuple(_)
             )
         };
         let shaped = |t: BackendTy| {

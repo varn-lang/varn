@@ -26,8 +26,8 @@ impl<'r> Checker<'r> {
         let callee_kind = self.ty_table.get(callee_ty.0);
         match callee_kind {
             TypeKind::Named(name, origin) => {
-                let name_str = bind.interner.resolve(name).to_string();
-                let origin_str = origin.map(|o| std::sync::Arc::from(bind.interner.resolve(o)));
+                let name_str = self.resolve_bind_atom(bind, name);
+                let origin_str = origin.map(|o| self.resolve_bind_atom(bind, o));
                 if !type_args.is_empty() {
                     let args =
                         self.written_arguments(&name_str, origin_str.as_ref(), type_args, bind);
@@ -61,8 +61,8 @@ impl<'r> Checker<'r> {
                 }
             }
             TypeKind::Generic(name, args, origin) => {
-                let name_str = bind.interner.resolve(name).to_string();
-                let origin_str = origin.map(|o| std::sync::Arc::from(bind.interner.resolve(o)));
+                let name_str = self.resolve_bind_atom(bind, name);
+                let origin_str = origin.map(|o| self.resolve_bind_atom(bind, o));
                 let arg_ids = self.ty_table.get_list(args).to_vec();
                 let args: Vec<Type> = arg_ids.into_iter().map(Type::resolved).collect();
                 Type::generic_with_origin(

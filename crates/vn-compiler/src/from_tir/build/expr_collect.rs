@@ -1,7 +1,6 @@
 use super::context::{Builder, Result};
 use crate::ssa::ir::Value;
 use vn_tir::TirExpr;
-use vn_tir::TirExprKind;
 use vn_tir::{BackendTy, DynReason};
 use vn_types::mir::{MirTy, RefShape};
 use vn_types::ssa::SsaOp;
@@ -27,7 +26,14 @@ impl<'m> Builder<'m> {
                     spread: true,
                 }];
                 parts.extend(self.array_chunk_parts(chunk, ty)?);
-                array = self.emit(SsaOp::BuildArraySpread { elements: parts }, ty);
+                let storage = self.array_storage(ty);
+                array = self.emit(
+                    SsaOp::BuildArraySpread {
+                        elements: parts,
+                        storage,
+                    },
+                    ty,
+                );
             } else {
                 for el in chunk {
                     let value = self.array_element(el, ty, 0)?;
@@ -48,7 +54,7 @@ impl<'m> Builder<'m> {
             vn_tir::TirArrayEl::Expr(x) => {
                 let value = self.lower_expr(x)?;
                 Ok(match array {
-                    BackendTy::Array(element) if self.tir.types.contains(element) => {
+                    BackendTy::Array(element, _) if self.tir.types.contains(element) => {
                         let element = self.tir.types.get(element);
                         self.widen_for(value, x.ty, element)
                     }
@@ -67,7 +73,7 @@ impl<'m> Builder<'m> {
                     | BackendTy::Bytes
                     | BackendTy::Decimal
                     | BackendTy::BigInt
-                    | BackendTy::Array(_)
+                    | BackendTy::Array(..)
                     | BackendTy::Map(..)
                     | BackendTy::Set(_)
                     | BackendTy::Range(_)
@@ -118,7 +124,14 @@ impl<'m> Builder<'m> {
     ) -> Result<Value> {
         if spread {
             let parts = self.array_chunk_parts(chunk, ty)?;
-            Ok(self.emit(SsaOp::BuildArraySpread { elements: parts }, ty))
+            let storage = self.array_storage(ty);
+            Ok(self.emit(
+                SsaOp::BuildArraySpread {
+                    elements: parts,
+                    storage,
+                },
+                ty,
+            ))
         } else {
             let elements = chunk
                 .iter()
@@ -130,72 +143,12 @@ impl<'m> Builder<'m> {
         }
     }
 
-    pub(super) fn adopt_element_storage(&mut self, e: &TirExpr, value: Value) -> Value {
-        let spreads = if let TirExprKind::ArrayLit(elements) = &e.kind {
-            elements
-                .iter()
-                .any(|el| matches!(el, vn_tir::TirArrayEl::Spread(_)))
-        } else {
-            false
-        };
-        let builds_outside_a_literal = spreads
-            || matches!(
-                e.kind,
-                TirExprKind::Call { .. }
-                    | TirExprKind::MethodCall { .. }
-                    | TirExprKind::ExtensionCall { .. }
-                    | TirExprKind::SuperMethodCall { .. }
-                    | TirExprKind::Await { .. }
-                    | TirExprKind::Checked { .. }
-            );
-        if !builds_outside_a_literal {
-            return value;
-        }
-        let ty = e.ty.representation();
-        let Some(storage) = self.narrow_element_storage(ty) else {
-            return value;
-        };
-        let bits = self.emit(SsaOp::ConstInt(i64::from(storage.bits())), BackendTy::INT);
-        self.emit(
-            SsaOp::CallNativeOp {
-                object: value,
-                args: vec![bits],
-                op_id: vn_core::runtime_ops::RuntimeOp::AdoptElements.id(),
-            },
-            self.value_ty(value),
-        )
-    }
-
-    fn narrow_element_storage(&self, ty: BackendTy) -> Option<vn_core::ArrayStorage> {
-        let array = if let BackendTy::Nullable(id) = ty {
-            self.tir
-                .types
-                .contains(id)
-                .then(|| self.tir.types.get(id))?
-        } else {
-            ty
-        };
-        let BackendTy::Array(element) = array else {
-            return None;
-        };
-        let BackendTy::Num(kind) = self
-            .tir
-            .types
-            .contains(element)
-            .then(|| self.tir.types.get(element))?
-        else {
-            return None;
-        };
-        let storage = vn_core::ArrayStorage::of_num(kind);
-        storage.is_narrow().then_some(storage)
-    }
-
     pub(super) fn array_storage(&self, ty: BackendTy) -> vn_core::ArrayStorage {
         match crate::mir::mir_ty(ty, &self.tir.types, |id| self.tir.types.is_plain_enum(id)) {
             MirTy::Ref {
-                shape: RefShape::Array(storage),
+                shape: RefShape::Array(held),
                 ..
-            } => storage,
+            } => held.storage,
             MirTy::Ref { .. }
             | MirTy::Int(_)
             | MirTy::Float(_)
@@ -204,6 +157,7 @@ impl<'m> Builder<'m> {
             | MirTy::Variant
             | MirTy::Text { .. }
             | MirTy::View(_)
+            | MirTy::Optional(_)
             | MirTy::Boxed => vn_core::ArrayStorage::Boxed,
         }
     }
@@ -246,49 +200,16 @@ impl<'m> Builder<'m> {
                 "from_tir: an object literal never builds a Map: use `new Map([(k, v)])`",
             ));
         }
-        let any_spread = entries
-            .iter()
-            .any(|e| matches!(e, vn_tir::TirObjectEntry::Spread(_)));
-        if any_spread {
-            let mut parts: Vec<vn_types::ssa::SsaObjectSpreadPart<Value>> =
-                Vec::with_capacity(entries.len());
-            for entry in entries {
-                match entry {
-                    vn_tir::TirObjectEntry::Field { name, value } => {
-                        let v = self.lower_expr(value)?;
-                        let v = match self.record_field_ty(ty, name) {
-                            Some(dest) => self.widen_for(v, value.ty, dest),
-                            None => v,
-                        };
-                        parts.push(vn_types::ssa::SsaObjectSpreadPart {
-                            key: Some(name.clone()),
-                            value: v,
-                        });
-                    }
-                    vn_tir::TirObjectEntry::Spread(x) => {
-                        let v = self.lower_expr(x)?;
-                        parts.push(vn_types::ssa::SsaObjectSpreadPart {
-                            key: None,
-                            value: v,
-                        });
-                    }
-                }
-            }
-            Ok(self.emit(SsaOp::BuildObjectSpread { parts }, ty))
-        } else {
-            let mut pairs = Vec::with_capacity(entries.len());
-            for entry in entries {
-                if let vn_tir::TirObjectEntry::Field { name, value } = entry {
-                    let v = self.lower_expr(value)?;
-                    let v = match self.record_field_ty(ty, name) {
-                        Some(dest) => self.widen_for(v, value.ty, dest),
-                        None => v,
-                    };
-                    pairs.push((name.clone(), v));
-                }
-            }
-            Ok(self.emit(SsaOp::BuildObject { pairs }, ty))
+        let mut pairs = Vec::with_capacity(entries.len());
+        for vn_tir::TirObjectEntry { name, value } in entries {
+            let v = self.lower_expr(value)?;
+            let v = match self.record_field_ty(ty, name) {
+                Some(dest) => self.widen_for(v, value.ty, dest),
+                None => v,
+            };
+            pairs.push((name.clone(), v));
         }
+        Ok(self.emit(SsaOp::BuildObject { pairs }, ty))
     }
 
     fn record_field_ty(&self, record: BackendTy, name: &str) -> Option<BackendTy> {

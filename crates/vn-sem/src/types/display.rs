@@ -57,6 +57,13 @@ impl<'t> TypeDisplay<'t> {
         }
     }
 
+    fn path(&self, atom: vn_core::Atom) -> String {
+        self.name(atom).replace(
+            vn_core::TokenKind::ColonColon.as_str(),
+            vn_core::TokenKind::Dot.as_str(),
+        )
+    }
+
     fn name(&self, atom: vn_core::Atom) -> std::borrow::Cow<'t, str> {
         match self
             .interner
@@ -116,7 +123,7 @@ impl fmt::Display for TypeDisplay<'_> {
                 }
                 Ok(())
             }
-            TypeKind::Unique(name, _, _) => write!(f, "{}", self.name(name)),
+            TypeKind::Unique(name, _, _) => write!(f, "{}", self.path(name)),
             TypeKind::Named(name, origin) => {
                 let name_str = self.name(name);
                 if name_str == "*" {
@@ -126,12 +133,12 @@ impl fmt::Display for TypeDisplay<'_> {
                         write!(f, "namespace")
                     }
                 } else {
-                    write!(f, "{name_str}")?;
+                    write!(f, "{}", self.path(name))?;
                     self.home(f, origin)
                 }
             }
             TypeKind::Generic(name, args, origin) => {
-                write!(f, "{}<", self.name(name))?;
+                write!(f, "{}<", self.path(name))?;
                 for (i, arg) in table.get_list(args).iter().enumerate() {
                     if i > 0 {
                         write!(f, ", ")?;

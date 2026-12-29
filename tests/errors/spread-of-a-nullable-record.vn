@@ -1,0 +1,5 @@
+// expect: error[VN3046]
+function f(r: { x: int, z: int }?): int {
+    return { ...r, z: 3 }.z;
+}
+print(f(null));

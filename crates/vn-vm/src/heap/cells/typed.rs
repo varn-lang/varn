@@ -1,5 +1,6 @@
 use super::{body, header, CellSpace, SlotState};
 use crate::heap::obj::HeapObj;
+use vn_types::cell::CELL_CLASS_LARGE;
 use vn_types::value::{
     InstanceData, InstanceRef, ObjData, ShapeRef, VariantData, VariantDef, VariantRef,
 };
@@ -217,11 +218,11 @@ impl CellSpace {
         // contents drop exactly once.
         let obj = body::<HeapObj>(r);
         match unsafe { &*obj } {
-            HeapObj::Object(o) => unsafe { ObjData::drop_at(*o) },
             HeapObj::Array(a) | HeapObj::Tuple(a) => unsafe { a.drop_at() },
             HeapObj::Map(m) => unsafe { m.drop_at() },
             HeapObj::Set(t) => unsafe { t.drop_at() },
             HeapObj::Str(..)
+            | HeapObj::Object(_)
             | HeapObj::Buffer(_)
             | HeapObj::Module(_)
             | HeapObj::FrozenModule(_)
@@ -248,7 +249,11 @@ impl CellSpace {
         let kind = unsafe { *(&obj as *const HeapObj as *const u8) };
         let h = header(r);
         h.kind = kind;
-        h.state |= obj.header_bits();
+        let bits = obj.header_bits();
+        h.state |= bits;
+        if h.class != CELL_CLASS_LARGE {
+            super::block_ref_mut(super::block_of(r.addr())).visit |= bits;
+        }
         unsafe { std::ptr::write(body::<HeapObj>(r), obj) };
     }
 }

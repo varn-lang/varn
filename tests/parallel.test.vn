@@ -7,6 +7,7 @@ import {
     Canvas,
     grow,
     shiftCanvas,
+    swap,
     mirror,
     describeRoute,
     countCall,
@@ -105,5 +106,11 @@ await describe("parallel functions run in their own isolate", async () => {
         expect(moved.origin == new Pixel(2, 2, "o")).toBeTruthy()
         expect(moved.marks[0] == new Pixel(6, 7, "m")).toBeTruthy()
         expect(moved.shape == Shape.Circle(7)).toBeTruthy()
+    });
+    await it("sends tuples, nested in arrays and in other tuples", async () => {
+        const [text, count, sum] = await swap([7, "seven"], [[1.5, [2, true]]])
+        expect(text).toBe("seven")
+        expect(count + 1).toBe(8)
+        expect(sum).toBe(3.5)
     });
 });

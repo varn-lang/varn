@@ -2,7 +2,7 @@ use std::rc::Rc;
 use std::sync::atomic::Ordering;
 
 use super::mount::mount;
-use super::pumps::{drain_hosts, has_pending_hosts, host_generation, host_wait, PumpGuard};
+use super::pumps::PumpGuard;
 use super::queue::{Delivery, ReadyTask, Start, TaskQueue};
 use super::suspend::{freeze, hold, reopen_upvalues, settle_wait, split, thaw, Suspended};
 use crate::exec::ctx::ExecCtx;
@@ -32,7 +32,7 @@ fn recycle(ctx: &mut ExecCtx) {
     ctx.frames.clear();
     ctx.try_handlers.clear();
     ctx.open_upvalues.clear();
-    ctx.running_generators.clear();
+    ctx.jit.generator = std::ptr::null();
     ctx.pending_constructors.clear();
     ctx.pending_setters.clear();
     ctx.modules.exports.clear();
@@ -135,7 +135,7 @@ fn run_until_wait(
         Start::Fresh(lazy) => return run_here(template, queue, *lazy, output),
         Start::Step(state) => {
             let mut ctx = spare_ctx(template, queue, output);
-            match ctx.enter_generator(&state, state.resume_input()) {
+            match ctx.enter_generator(&state) {
                 Ok(Entry::Done(_)) => {
                     let done = ctx
                         .step_of(None)
@@ -230,9 +230,9 @@ fn spare_ctx(
 
 fn run_mounted(queue: &TaskQueue, mut ctx: Box<ExecCtx>, step: &mut Option<Rc<GenState>>) -> Ran {
     if let Some(state) = &*step
-        && ctx.running_generators.is_empty()
+        && ctx.jit.generator.is_null()
     {
-        ctx.running_generators.push(Rc::clone(state));
+        ctx.push_generator(state);
     }
     let ran = ctx.run();
     if let Ok(result) = ran {
@@ -402,21 +402,21 @@ impl ExecCtx {
         let _guard = PumpGuard::enter(self, &idle);
         let queue = &*Rc::clone(&self.task_queue);
         loop {
-            let entered = host_generation();
+            let entered = queue.host_generation();
             if self.run_next_ready(queue) {
                 continue;
             }
-            if !(queue.has_live_parked() && has_pending_hosts()) {
+            if !(queue.has_live_parked() && queue.has_pending_hosts()) {
                 break;
             }
-            host_wait(entered, || queue.has_inbox());
+            queue.host_wait(entered, || queue.has_inbox());
         }
         drop(_guard);
         self.reattach_upvalues(detached);
     }
 
     fn gather_ready(&mut self, queue: &TaskQueue) {
-        for cell in drain_hosts() {
+        for cell in queue.drain_hosts() {
             crate::exec::host_tasks::complete_host(self, &cell);
         }
         queue.collect_resumes();
@@ -438,12 +438,12 @@ impl ExecCtx {
             if !target.is_pending() {
                 return;
             }
-            let entered = host_generation();
+            let entered = queue.host_generation();
             if !self.run_next_ready(queue) {
-                if !(queue.has_inbox() || has_pending_hosts()) {
+                if !(queue.has_inbox() || queue.has_pending_hosts()) {
                     return;
                 }
-                host_wait(entered, || !target.is_pending() || queue.has_inbox());
+                queue.host_wait(entered, || !target.is_pending() || queue.has_inbox());
             }
         }
     }

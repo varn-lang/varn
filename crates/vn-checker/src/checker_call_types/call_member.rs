@@ -56,6 +56,19 @@ pub(super) fn infer_member(c: &mut CallTypeCtx, object: ExprId, property: ExprId
         | ExprKind::With { .. }
         | ExprKind::MetaAccess { .. } => return None,
     };
+    if let ExprKind::Identifier { name } = &arena.expr(object).kind
+        && let Some(ctx) = c.ctx
+        && let Some(members) = ctx.type_members(
+            vn_sem::types::DeclKind::Namespace,
+            interner.resolve(*name),
+            None,
+        )
+    {
+        return members
+            .iter()
+            .find(|member| member.name.as_ref() == prop_name)
+            .map(|member| member.ty);
+    }
     let obj_ty = c.infer(object)?;
     let obj_kind = c.table.get(obj_ty.0);
     let (class_name, origin): (Option<String>, Option<String>) = match obj_kind {

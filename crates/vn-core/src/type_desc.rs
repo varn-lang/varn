@@ -5,6 +5,7 @@ mod equivalence;
 mod literal;
 use codec::*;
 mod display;
+mod element_storage;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ClassRef {
@@ -60,6 +61,7 @@ pub enum TypeDesc {
     Enum {
         class: ClassRef,
         name: String,
+        plain: bool,
         args: Vec<TypeDesc>,
     },
     Nullable(Box<TypeDesc>),
@@ -185,7 +187,13 @@ impl TypeDesc {
                     })
                     .collect(),
             },
-            TypeDesc::Enum { class, name, args } => TypeDesc::Enum {
+            TypeDesc::Enum {
+                class,
+                name,
+                plain,
+                args,
+            } => TypeDesc::Enum {
+                plain: *plain,
                 class: class.clone(),
                 name: name.clone(),
                 args: args.iter().map(|arg| arg.rewrite(replace)).collect(),

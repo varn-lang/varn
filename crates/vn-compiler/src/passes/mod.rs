@@ -10,9 +10,11 @@ pub mod fixed_fields;
 pub mod generator;
 pub mod licm;
 pub mod monomorphize;
+pub mod present_values;
 mod promote_captured;
 pub mod redundant_guards;
 pub mod text_accumulators;
+pub mod thread_branches;
 
 use crate::ssa::ir::SsaFunc;
 
@@ -44,6 +46,8 @@ pub fn optimize(func: &mut SsaFunc, homes: Homes) -> Result<(), crate::OptError>
         changed |= licm::run(func);
 
         changed |= dce::run(func);
+
+        changed |= thread_branches::run(func);
 
         changed |= cfg::simplify_and_compact(func)?;
 

@@ -94,6 +94,16 @@ pub(super) fn instruction(mir: &MirProto, inst: &MirInst) -> Result<(), String> 
             expect(mir, *array, Repr::Tagged, "array")?;
             expect(mir, *index, Repr::Int, "index")
         }
+        MirOp::TextLoad {
+            view: data,
+            text,
+            index,
+            read: _,
+        } => {
+            view(*data)?;
+            expect(mir, *text, Repr::Tagged, "text")?;
+            expect(mir, *index, Repr::Int, "index")
+        }
         MirOp::Covers { guards } => guards.iter().try_for_each(|(data, _)| view(*data)),
         MirOp::Forward { value } => inst.dest.map_or(Ok(()), |dest| {
             expect(mir, *value, repr(mir.value_ty(dest)), "forwarded value")

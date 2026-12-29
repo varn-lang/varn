@@ -14,7 +14,7 @@ impl super::Scanner<'_> {
         }
         let k = self.last_kind;
 
-        if k == IDENTIFIER
+        !(k == IDENTIFIER
             || k == INTEGER_LITERAL
             || k == FLOAT_LITERAL
             || k == BINARY_LITERAL
@@ -36,11 +36,7 @@ impl super::Scanner<'_> {
             || k == THIS
             || k == SUPER
             || k == PLUSPLUS
-            || k == MINUSMINUS
-        {
-            return false;
-        }
-        true
+            || k == MINUSMINUS)
     }
 
     pub(crate) fn scan_all(&mut self) -> (Vec<TokenRecord>, Vec<u8>) {

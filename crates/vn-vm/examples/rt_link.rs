@@ -44,7 +44,7 @@ impl NativeProvider for NoNatives {
     ) -> rustc_hash::FxHashMap<Arc<str>, VmValue> {
         vn_core::abi::NATIVE_GLOBALS
             .iter()
-            .map(|global| (Arc::from(global.name), ctx.alloc_object()))
+            .map(|global| (Arc::from(global.name), ctx.alloc_object(&[])))
             .collect()
     }
 

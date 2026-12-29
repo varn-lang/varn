@@ -2,7 +2,7 @@ import { describe, it, expect } from "std:test";
 import { Task } from "std:task";
 
 async function leaf(n: int): Task<int> {
-    if (n < 0) {
+    if(n < 0) {
         throw new RangeError("negative");
     }
     return n + 1;
@@ -20,7 +20,7 @@ async function both(n: int): Task<int> {
 }
 
 async function countdown(n: int): Task<int> {
-    if (n == 0) {
+    if(n == 0) {
         await Task.yield();
         return 0;
     }
@@ -77,18 +77,18 @@ async function describeIt(value: Base): Task<str> {
 await describe("awaited calls", async () => {
     await it("mix bodies that wait with bodies that do not", async () => {
         let total = 0;
-        for (let i = 0; i < 200; i++) {
+        for(let i = 0; i < 200; i++) {
             total = total + (await both(i));
         }
         expect(total).toBe(60300);
     });
 
     await it("throw where they are awaited", async () => {
-        let seen: str[] = [];
-        for (const n of [1, -1, 2]) {
+        const seen: str[] = [];
+        for(const n of [1, -1, 2]) {
             try {
                 seen.push(`${await both(n)}`);
-            } catch (error: RangeError) {
+            } catch(error: RangeError) {
                 seen.push(error.message);
             }
         }
@@ -97,7 +97,7 @@ await describe("awaited calls", async () => {
 
     await it("recurse and wait at the bottom", async () => {
         let total = 0;
-        for (let i = 0; i < 50; i++) {
+        for(let i = 0; i < 50; i++) {
             total = total + (await countdown(40));
         }
         expect(total).toBe(2000);
@@ -106,8 +106,8 @@ await describe("awaited calls", async () => {
     await it("reach every implementation of an interface", async () => {
         let total = 0;
         const services = [new Service(new Memory()), new Service(new Slow())];
-        for (let i = 0; i < 100; i++) {
-            for (const service of services) {
+        for(let i = 0; i < 100; i++) {
+            for(const service of services) {
                 total = total + (await service.load(i));
             }
         }
@@ -116,7 +116,7 @@ await describe("awaited calls", async () => {
 
     await it("dispatch overridden methods and super", async () => {
         const names: str[] = [];
-        for (const value of [new Base(), new Child()]) {
+        for(const value of [new Base(), new Child()]) {
             names.push(await describeIt(value));
         }
         expect(names.join(",")).toBe("base,child of base");
@@ -129,7 +129,7 @@ await describe("awaited calls", async () => {
             await Task.yield();
             return count;
         };
-        for (let i = 0; i < 20; i++) {
+        for(let i = 0; i < 20; i++) {
             expect(await bump(2)).toBe(count);
         }
         expect(count).toBe(40);

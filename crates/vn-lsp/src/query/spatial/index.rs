@@ -30,37 +30,13 @@ impl SpatialIndex {
         Self { entries }
     }
 
-    pub fn innermost_at(&self, offset: u32) -> Option<AstId> {
-        if self.entries.is_empty() {
-            return None;
-        }
-
-        let upper = match self.entries.binary_search_by(|e| e.start.cmp(&offset)) {
-            Ok(idx) => {
-                let mut i = idx;
-                while i + 1 < self.entries.len() && self.entries[i + 1].start == offset {
-                    i += 1;
-                }
-                i + 1
-            }
-            Err(idx) => idx,
-        };
-
-        let mut best: Option<(u32, AstId)> = None;
-        for entry in &self.entries[..upper] {
-            if entry.start <= offset && offset <= entry.end {
-                let span_len = entry.end.saturating_sub(entry.start);
-                match best {
-                    None => best = Some((span_len, entry.expr.index())),
-                    Some((best_len, _)) if span_len < best_len => {
-                        best = Some((span_len, entry.expr.index()));
-                    }
-                    Some(_) => {}
-                }
-            }
-        }
-
-        best.map(|(_, id)| id)
+    pub fn innermost_starting_at(&self, start: u32) -> Option<AstId> {
+        let first = self.entries.partition_point(|entry| entry.start < start);
+        self.entries[first..]
+            .iter()
+            .take_while(|entry| entry.start == start)
+            .min_by_key(|entry| entry.end.saturating_sub(entry.start))
+            .map(|entry| entry.expr.index())
     }
 
     pub fn innermost_ending_at(&self, end: u32) -> Option<AstId> {

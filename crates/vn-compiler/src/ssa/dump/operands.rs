@@ -32,7 +32,7 @@ pub(super) fn ty(t: BackendTy) -> &'static str {
         BackendTy::Void => "void",
         BackendTy::Never => "never",
 
-        BackendTy::Array(_) => "array",
+        BackendTy::Array(..) => "array",
         BackendTy::Map(..) => "map",
         BackendTy::Set(_) => "set",
         BackendTy::Range(_) => "range",

@@ -99,8 +99,6 @@ pub(crate) fn has_alloc_scan(
                     | OpCode::PopTry
                     | OpCode::Await
                     | OpCode::Spawn
-                    | OpCode::ObjectRest
-                    | OpCode::ObjectMerge
                     | OpCode::CallSpread
                     | OpCode::WrapSpread
                     | OpCode::GetIndex
@@ -132,13 +130,13 @@ pub(crate) fn emit_gc_poll(
         types::I64,
         cranelift_codegen::ir::MemFlagsData::trusted(),
         rcbox,
-        h.young_len_offset as i32,
+        h.nursery_opened_offset as i32,
     );
     let limit = b.ins().load(
         types::I64,
         cranelift_codegen::ir::MemFlagsData::trusted(),
         rcbox,
-        h.young_limit_offset as i32,
+        h.nursery_limit_offset as i32,
     );
     let over = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, len, limit);
     let slow = cold_block(b);

@@ -28,6 +28,32 @@ impl<'r> Binder<'r> {
     }
 }
 
+impl ScopedTypes<'_, '_> {
+    fn visible(&self, name: &str) -> Option<vn_sem::symbol::SymbolId> {
+        let atom = self.interner.get(name)?;
+        let mut at = Some(self.scope);
+        while let Some(scope_id) = at {
+            let scope = self.scopes.get(scope_id);
+            let found = scope.lookup(atom);
+            if self.announced_types.contains(&(scope_id, atom)) {
+                return found.filter(|id| self.is_declared_here(*id));
+            }
+            if found.is_some() {
+                return found;
+            }
+            at = scope.parent;
+        }
+        None
+    }
+
+    fn is_declared_here(&self, id: vn_sem::symbol::SymbolId) -> bool {
+        self.arena
+            .get(id)
+            .origin_module
+            .is_none_or(|origin| self.interner.resolve(origin) == self.source_file.as_ref())
+    }
+}
+
 impl TypeContext for ScopedTypes<'_, '_> {
     fn resolver(&self) -> Option<&dyn vn_sem::resolver::ImportResolver> {
         Some(self.resolver)
@@ -64,24 +90,17 @@ impl TypeContext for ScopedTypes<'_, '_> {
     }
 
     fn is_type_parameter(&self, name: &str) -> bool {
-        let scope = self.scopes.get(self.scope);
-        self.interner
-            .get(name)
-            .and_then(|atom| scope.resolve(atom, &self.scopes))
+        self.visible(name)
             .is_some_and(|id| self.arena.get(id).kind == vn_sem::symbol::SymbolKind::TypeParameter)
     }
 
     fn resolve_symbol(&self, name: &str) -> Option<Type> {
-        let scope = self.scopes.get(self.scope);
-        let atom = self.interner.get(name)?;
-        let id = scope.resolve(atom, &self.scopes)?;
+        let id = self.visible(name)?;
         self.arena.get(id).ty
     }
 
     fn generic_defaults(&self, name: &str) -> Option<Vec<(vn_core::Atom, Option<Type>)>> {
-        let scope = self.scopes.get(self.scope);
-        let atom = self.interner.get(name)?;
-        let id = scope.resolve(atom, &self.scopes)?;
+        let id = self.visible(name)?;
         self.arena.get(id).type_param_list(&self.interner)
     }
 
@@ -98,16 +117,12 @@ impl TypeContext for ScopedTypes<'_, '_> {
     }
 
     fn symbol_origin(&self, name: &str) -> Option<vn_core::Atom> {
-        let scope = self.scopes.get(self.scope);
-        let atom = self.interner.get(name)?;
-        let id = scope.resolve(atom, &self.scopes)?;
+        let id = self.visible(name)?;
         self.arena.get(id).origin_module
     }
 
     fn symbol_kind(&self, name: &str) -> Option<vn_sem::symbol::SymbolKind> {
-        let scope = self.scopes.get(self.scope);
-        let atom = self.interner.get(name)?;
-        let id = scope.resolve(atom, &self.scopes)?;
+        let id = self.visible(name)?;
         Some(self.arena.get(id).kind)
     }
 
@@ -116,9 +131,7 @@ impl TypeContext for ScopedTypes<'_, '_> {
     }
 
     fn alias_symbol(&self, name: &str) -> Option<&vn_sem::symbol::Symbol> {
-        let scope = self.scopes.get(self.scope);
-        let atom = self.interner.get(name)?;
-        let id = scope.resolve(atom, &self.scopes)?;
+        let id = self.visible(name)?;
         Some(self.arena.get(id)).filter(|symbol| symbol.is_generic_alias())
     }
 }

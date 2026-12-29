@@ -28,14 +28,8 @@ pub(super) fn try_emit(
         modules::load_global(b, ctx, name)
     } else if let SsaOp::StoreGlobal { name, value } = op {
         modules::store_global(b, ctx, values, name, *value)
-    } else if let SsaOp::BuildArraySpread { elements } = op {
-        build::array_spread(b, ctx, values, elements)
-    } else if let SsaOp::BuildObjectSpread { parts } = op {
-        build::object_spread(b, ctx, values, parts, inst.cache_slot()?)
-    } else if let SsaOp::ObjectMerge { target, source } = op {
-        build::object_merge(b, ctx, values, *target, *source)
-    } else if let SsaOp::ObjectRest { object, skip_keys } = op {
-        build::object_rest(b, ctx, values, *object, skip_keys)
+    } else if let SsaOp::BuildArraySpread { elements, storage } = op {
+        build::array_spread(b, ctx, values, elements, *storage)
     } else if let SsaOp::GetPropertyMaybe { object, name } = op {
         props::property_maybe(b, ctx, values, *object, name)
     } else if let SsaOp::AssertNotNull { operand } = op {

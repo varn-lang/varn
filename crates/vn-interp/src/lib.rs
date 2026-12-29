@@ -265,7 +265,7 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmOutcome {
                 OpCode::GenFrame => {
                     let dest = hi(vn_vm::exec::fetch::peek_word(code, ip));
                     ip += 1;
-                    let slots = ctx.jit.generator_frame as i64;
+                    let slots = ctx.running_slots() as i64;
                     tryv!(ctx
                         .stack
                         .unbox_into_reg(base, dest, VmValue::from_int(slots)));

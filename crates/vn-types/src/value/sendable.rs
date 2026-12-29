@@ -20,6 +20,7 @@ pub enum SendValue {
     Decimal(Decimal),
     Char(char),
     Array(Vec<SendValue>),
+    Tuple(Vec<SendValue>),
     Object(Vec<(String, SendValue)>),
     Struct {
         module: String,
@@ -131,13 +132,19 @@ impl SendValue {
                 }
                 ctx.alloc_array_inferred(vm_items)
             }
-            SendValue::Object(fields) => {
-                let obj = ctx.alloc_object();
-                for (k, v) in fields {
-                    let val_nv = v.to_value_ctx(ctx)?;
-                    ctx.set_field(obj, k, val_nv);
+            SendValue::Tuple(items) => {
+                let mut slots = Vec::with_capacity(items.len());
+                for item in items {
+                    slots.push(item.to_value_ctx(ctx)?);
                 }
-                obj
+                ctx.alloc_tuple(slots)
+            }
+            SendValue::Object(fields) => {
+                let mut built = Vec::with_capacity(fields.len());
+                for (k, v) in fields {
+                    built.push((k.as_ref(), v.to_value_ctx(ctx)?));
+                }
+                ctx.alloc_object(&built)
             }
             SendValue::Struct {
                 module,

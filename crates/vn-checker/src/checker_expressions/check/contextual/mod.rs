@@ -108,14 +108,30 @@ impl<'r> Checker<'r> {
         forwarded
     }
 
-    pub(super) fn expected_fn_type(&self) -> Option<FunctionType> {
-        self.cursor.expected_type.and_then(|t| {
-            if let TypeKind::Fn(fid) = self.ty_table.get(t.0) {
-                Some(self.ty_table.get_function(fid).clone())
+    pub(crate) fn expected_fn_type(&self) -> Option<FunctionType> {
+        let expected = self.cursor.expected_type?;
+        let function = |id| {
+            if let TypeKind::Fn(function) = self.ty_table.get(id) {
+                Some(function)
             } else {
                 None
             }
-        })
+        };
+        let only = if let TypeKind::Union(members) = self.ty_table.get(expected.0) {
+            let mut functions = self
+                .ty_table
+                .get_list(members)
+                .iter()
+                .filter_map(|member| function(*member));
+            let first = functions.next()?;
+            if functions.next().is_some() {
+                return None;
+            }
+            first
+        } else {
+            function(expected.0)?
+        };
+        Some(self.ty_table.get_function(only).clone())
     }
 
     pub(crate) fn expected_return_from_fn_type(&self) -> Option<Type> {

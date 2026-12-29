@@ -72,7 +72,9 @@ await describe("captured variables survive collection", async () => {
         const h = new Shared();
         startOrphan(h, 1);
         startOrphan(h, 2);
-        await sleep(100);
+        for(let waited = 0; waited < 500 && !h.log.includes("de2"); waited++) {
+            await sleep(10);
+        }
         expect(h.log).toBe("ga1-de1;ga2-de2;");
     });
 });

@@ -15,7 +15,7 @@ async function boxed(i: int): Task<Box> {
 async function slow(i: int): Task<Box> {
     await Task.yield();
     let s = 0;
-    for (let k = 0; k < 400; k++) {
+    for(let k = 0; k < 400; k++) {
         const b = new Box(k);
         s = s + b.v;
     }
@@ -25,7 +25,7 @@ async function slow(i: int): Task<Box> {
 
 function churn(n: int): int {
     let s = 0;
-    for (let k = 0; k < n; k++) {
+    for(let k = 0; k < n; k++) {
         const b = new Box(k);
         s = s + b.v;
     }
@@ -38,7 +38,7 @@ async function fails(i: int): Task<Box> {
 }
 
 function* counted(n: int): Generator<Box> {
-    for (let i = 0; i < n; i++) {
+    for(let i = 0; i < n; i++) {
         yield new Box(i);
     }
 }
@@ -46,17 +46,17 @@ function* counted(n: int): Generator<Box> {
 await describe("a task lives only as long as someone can reach it", async () => {
     await it("a settled handle keeps its result across collections", async () => {
         const handles: TaskHandle<Box>[] = [];
-        for (let i = 0; i < 64; i++) {
+        for(let i = 0; i < 64; i++) {
             handles.push(spawn(slow(i)));
         }
         churn(60000);
         let total = 0;
-        for (const h of handles) {
+        for(const h of handles) {
             total = total + (await h).v;
             churn(2000);
         }
         let again = 0;
-        for (const h of handles) {
+        for(const h of handles) {
             again = again + (await h).v;
         }
         expect(total).toBe(64 * 79800 + 2016);
@@ -65,9 +65,9 @@ await describe("a task lives only as long as someone can reach it", async () => 
 
     await it("a gather keeps the results of the tasks that finish first", async () => {
         let total = 0;
-        for (let r = 0; r < 40; r++) {
+        for(let r = 0; r < 40; r++) {
             const all = await Task.all([boxed(r), slow(r), boxed(r + 1), slow(r + 1)]);
-            for (const b of all) {
+            for(const b of all) {
                 total = total + b.v;
             }
         }
@@ -76,7 +76,7 @@ await describe("a task lives only as long as someone can reach it", async () => 
 
     await it("nested gathers over old handles keep every result", async () => {
         const old: TaskHandle<Box>[] = [];
-        for (let i = 0; i < 8; i++) {
+        for(let i = 0; i < 8; i++) {
             old.push(spawn(slow(i)));
         }
         churn(60000);
@@ -84,10 +84,10 @@ await describe("a task lives only as long as someone can reach it", async () => 
         churn(60000);
         const [a, b] = await outer;
         let total = 0;
-        for (const x of a) {
+        for(const x of a) {
             total = total + x.v;
         }
-        for (const x of b) {
+        for(const x of b) {
             total = total + x.v;
         }
         expect(total).toBe(9 * 79800 + 28 + 100 + 200);
@@ -95,9 +95,9 @@ await describe("a task lives only as long as someone can reach it", async () => 
 
     await it("a gather that nobody waits for does not disturb the rest", async () => {
         let total = 0;
-        for (let r = 0; r < 30; r++) {
+        for(let r = 0; r < 30; r++) {
             const forgotten = spawn(Task.all([slow(1), slow(2), slow(3)]));
-            if (r % 2 == 0) {
+            if(r % 2 == 0) {
                 cancel(forgotten);
             }
             total = total + (await slow(r)).v;
@@ -110,7 +110,7 @@ await describe("a task lives only as long as someone can reach it", async () => 
         let message = "";
         try {
             await Task.all([slow(1), fails(7), fails(8), slow(2)]);
-        } catch (e: Error) {
+        } catch(e: Error) {
             message = e.message;
         }
         churn(60000);
@@ -120,8 +120,8 @@ await describe("a task lives only as long as someone can reach it", async () => 
 
     await it("a suspended generator keeps its values across collections", async () => {
         let total = 0;
-        for (let r = 0; r < 50; r++) {
-            for (const b of counted(20)) {
+        for(let r = 0; r < 50; r++) {
+            for(const b of counted(20)) {
                 churn(300);
                 total = total + b.v;
             }

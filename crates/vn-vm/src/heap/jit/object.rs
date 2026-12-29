@@ -86,7 +86,6 @@ impl Heap {
             "ObjRef length metadata must sit right after the payload address"
         );
         std::mem::forget(bare_obj);
-        unsafe { vn_types::ObjData::drop_at(oref) };
 
         let none_tag = unsafe { *(&(None::<HeapObj>) as *const _ as *const u8) } as usize;
         assert_ne!(object_tag, none_tag, "Option<HeapObj> niche probe failed");

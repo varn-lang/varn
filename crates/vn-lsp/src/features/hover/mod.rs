@@ -7,7 +7,7 @@ mod symbols;
 
 pub use intrinsics::{decorator_hover, keyword_hover};
 pub use members::format_member_sig;
-pub use symbols::symbol_hover;
+pub use symbols::{declared_hover, symbol_hover};
 
 use tower_lsp_f::lsp_types::{Contents, Hover, MarkupContent, MarkupKind};
 use vn_core::TokenKind;
@@ -73,6 +73,23 @@ pub fn build_hover(state: &DocumentState, line: u32, col: u32) -> Option<Hover> 
             .unwrap_or(false);
         if prev_is_at && let Some(h) = decorator_hover(state.lexeme(tok)) {
             return Some(with_range(h, token_range));
+        }
+
+        if let Some(declared) = state.declaration_at(tok) {
+            return Some(with_range(declared_hover(state, &declared), token_range));
+        }
+
+        if let Some((variant, ty)) = state.payload_field_at(idx) {
+            let owner = format!(
+                "{}.{}",
+                format::owner_name(&variant),
+                variant.view(state).name()
+            );
+            let hover = HoverCard::new(format!("{}: {}", state.lexeme(tok), state.ty_text(&ty)))
+                .kind(card::symbol_kind_label(SymbolKind::Property))
+                .code_row("De", &owner)
+                .into_hover();
+            return Some(with_range(hover, token_range));
         }
 
         if let Some(mem_res) = state.db.member_resolutions.get(&tok.offset) {

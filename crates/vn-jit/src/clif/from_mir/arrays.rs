@@ -1,13 +1,13 @@
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_core::ArrayStorage;
-use vn_types::mir::{MirTy, RefShape};
+use vn_types::mir::{HeldElements, MirTy, RefShape};
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::ValueId;
 use vn_types::vm_value::{ArrayRepr, KIND_HEAP};
 
 use super::super::emit::{
-    array_disc, emit_array_payload, unbox_bool, unbox_char, unbox_f64_coerce, unbox_int,
+    array_disc, emit_array_payload, unbox_bool, unbox_char, unbox_float, unbox_int,
 };
 use super::{heap, load_value, Ctx};
 use crate::clif::emit::cold_block;
@@ -108,7 +108,7 @@ impl ElemCodegen for ArrayStorage {
             | ArrayStorage::I32
             | ArrayStorage::U32
             | ArrayStorage::U64 => unbox_int(b, v),
-            ArrayStorage::Float | ArrayStorage::F32 => unbox_f64_coerce(b, v),
+            ArrayStorage::Float | ArrayStorage::F32 => unbox_float(b, v),
             ArrayStorage::Char => unbox_char(b, v),
             ArrayStorage::Bool => unbox_bool(b, v),
             ArrayStorage::Ref | ArrayStorage::Boxed => v,
@@ -118,7 +118,7 @@ impl ElemCodegen for ArrayStorage {
 
 pub(super) fn poppable(ctx: &Ctx<'_>, array: ValueId) -> Option<ArrayStorage> {
     let MirTy::Ref {
-        shape: RefShape::Array(storage),
+        shape: RefShape::Array(HeldElements { storage, .. }),
         ..
     } = ctx.mir.values[array.0 as usize].ty
     else {
@@ -224,7 +224,10 @@ pub(super) fn emit_push(
     let holds_refs = matches!(
         ctx.mir.values[array.0 as usize].ty,
         MirTy::Ref {
-            shape: RefShape::Array(ArrayStorage::Ref),
+            shape: RefShape::Array(HeldElements {
+                storage: ArrayStorage::Ref,
+                ..
+            }),
             ..
         }
     );

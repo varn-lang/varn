@@ -160,12 +160,12 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
                 }
             }
         }
-        SsaOp::TypeTest { .. } => {
+        SsaOp::TypeTest { .. } | SsaOp::KindTest { .. } => {
             if let Some(dest) = inst.dest {
                 let dty = func.value_ty(dest);
                 if dty != BackendTy::Bool {
                     return Err(format!(
-                        "TypeTest defines v{}: {dty:?}, expected Bool",
+                        "a type test defines v{}: {dty:?}, expected Bool",
                         dest.0
                     ));
                 }
@@ -231,7 +231,6 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::SetIndex { .. }
         | SsaOp::MapSetIndex { .. }
         | SsaOp::ArrayPush { .. }
-        | SsaOp::ObjectMerge { .. }
         | SsaOp::MethodCall { .. }
         | SsaOp::InvokeSlot { .. }
         | SsaOp::InterfaceGet { .. }
@@ -241,7 +240,6 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::BuildTuple { .. }
         | SsaOp::BuildObject { .. }
         | SsaOp::BuildMap { .. }
-        | SsaOp::ObjectRest { .. }
         | SsaOp::ToString { .. }
         | SsaOp::BuildStr { .. }
         | SsaOp::MakeClosure { .. }
@@ -291,8 +289,7 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }
         | SsaOp::CallNativeSpread { .. }
-        | SsaOp::BuildArraySpread { .. }
-        | SsaOp::BuildObjectSpread { .. } => {}
+        | SsaOp::BuildArraySpread { .. } => {}
     }
     Ok(())
 }

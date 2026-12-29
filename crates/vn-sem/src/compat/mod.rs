@@ -2,6 +2,7 @@ mod arrays;
 mod compat_fn_sig;
 mod compat_lookup;
 mod core;
+mod deferred;
 mod expr_sat;
 mod generics;
 mod hashable;
@@ -17,6 +18,7 @@ pub mod variance;
 
 pub use compat_lookup::class_declares;
 pub use core::{types_compatible, types_compatible_with_cache};
+pub use deferred::defers_open_types;
 pub use expr_sat::expr_satisfies_target_type;
 pub use hashable::is_hashable;
 pub use sendable::is_sendable;

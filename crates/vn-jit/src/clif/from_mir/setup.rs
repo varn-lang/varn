@@ -30,12 +30,12 @@ pub(super) fn prepare(
     if kind != CompileKind::Call && activation == Activation::Native {
         return Err(super::NEEDS_ACTIVATION.into());
     }
-    let nparams = proto.arity.saturating_sub(1);
+    let nparams = proto.entry_kinds().len();
     super::cfg::check_block_args(mir)?;
     if mir.blocks.is_empty()
         || mir.entry.0 as usize >= mir.blocks.len()
         || mir.blocks[mir.entry.0 as usize].params.len() != nparams
-        || proto.param_kinds.len() != nparams
+        || proto.param_kinds.len() != proto.arity.saturating_sub(1)
     {
         return Err("from_mir: not a leaf-compatible proto".into());
     }

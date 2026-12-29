@@ -247,7 +247,6 @@ pub fn select_un(op: UnOp, operand: SlotKind) -> Option<SsaUnOp> {
             | SlotKind::Ref
             | SlotKind::Dynamic => Some(SsaUnOp::Dyn(DynUnOp::BitNot)),
         },
-        UnOp::KindOf => None,
     }
 }
 

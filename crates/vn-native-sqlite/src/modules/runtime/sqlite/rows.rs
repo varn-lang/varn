@@ -69,7 +69,7 @@ pub fn select(
     limit: i64,
 ) -> Result<Vec<SendValue>, NativeError> {
     let mut stmt = conn.prepare(sql).map_err(|e| failure(e, sql))?;
-    let names: Vec<String> = stmt.column_names().iter().map(|n| n.to_string()).collect();
+    let names: Vec<String> = stmt.column_names().map(|n| n.to_string()).collect();
     let mut cursor = stmt
         .query(rusqlite::params_from_iter(bound))
         .map_err(|e| failure(e, sql))?;

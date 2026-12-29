@@ -19,7 +19,7 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::Char
                 | BackendTy::Str
                 | BackendTy::Bytes
-                | BackendTy::Array(_)
+                | BackendTy::Array(..)
                 | BackendTy::Map(..)
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)
@@ -49,7 +49,7 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::Bytes
                 | BackendTy::Decimal
                 | BackendTy::BigInt
-                | BackendTy::Array(_)
+                | BackendTy::Array(..)
                 | BackendTy::Map(..)
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)

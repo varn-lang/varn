@@ -126,7 +126,7 @@ impl VmClosure {
         *proto.jit_code.borrow_mut() = Some(compiled.code);
         proto.jit_native_sig.set(compiled.native_sig);
         proto.jit_native.set(compiled.native);
-        let takes_plain_args = !(proto.is_generator || proto.is_async || proto.has_rest);
+        let takes_plain_args = !(proto.is_generator || proto.is_async || proto.has_rest());
         proto
             .jit_host
             .set(if takes_plain_args { compiled.host } else { 0 });

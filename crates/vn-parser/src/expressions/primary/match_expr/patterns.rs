@@ -203,6 +203,7 @@ fn parse_identifier_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> 
         return Ok(MatchPattern::EnumVariant {
             enum_name: None,
             variant_name: name,
+            variant_range: id_range,
             payload,
         });
     }
@@ -211,6 +212,7 @@ fn parse_identifier_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> 
         return Ok(MatchPattern::EnumVariant {
             enum_name: None,
             variant_name: name,
+            variant_range: id_range,
             payload: VariantPayload::Named { fields, rest },
         });
     }
@@ -229,6 +231,7 @@ fn parse_identifier_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> 
             return Ok(MatchPattern::EnumVariant {
                 enum_name: Some(name),
                 variant_name: prop_name,
+                variant_range: prop_range,
                 payload,
             });
         }
@@ -237,6 +240,7 @@ fn parse_identifier_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> 
             return Ok(MatchPattern::EnumVariant {
                 enum_name: Some(name),
                 variant_name: prop_name,
+                variant_range: prop_range,
                 payload: VariantPayload::Named { fields, rest },
             });
         }

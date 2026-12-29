@@ -6,7 +6,7 @@ function keyOf(round: int, at: int): str {
 
 function fill(round: int, count: int): Map<str, int> {
     const held = new Map<str, int>();
-    for (let at = 0; at < count; at++) {
+    for(let at = 0; at < count; at++) {
         held.set(keyOf(round, at), round * 1000 + at);
     }
     return held;
@@ -14,7 +14,7 @@ function fill(round: int, count: int): Map<str, int> {
 
 function sumOf(held: Map<str, int>, keys: str[]): int {
     let total = 0;
-    for (const key of keys) {
+    for(const key of keys) {
         total = total + (held.get(key) ?? -1);
     }
     return total;
@@ -24,10 +24,10 @@ await describe("a long text used as a key", async () => {
     await it("finds its entry again after the map that first knew it is gone", async () => {
         const count = 50;
         const kept: str[] = [];
-        for (let at = 0; at < count; at++) {
+        for(let at = 0; at < count; at++) {
             kept.push(keyOf(0, at));
         }
-        for (let round = 0; round < 400; round++) {
+        for(let round = 0; round < 400; round++) {
             const other = fill(round + 1, count);
             expect(sumOf(other, kept)).toBe(-count);
             const mine = fill(0, count);
@@ -43,7 +43,7 @@ await describe("a long text used as a key", async () => {
         held.set("a rather long key! and a much longer tail after it", 3);
         let text = "";
         let found = 0;
-        for (const piece of ["a rather ", "long key", "!", " and a much longer tail after it"]) {
+        for(const piece of ["a rather ", "long key", "!", " and a much longer tail after it"]) {
             text = text + piece;
             found = found * 10 + (held.get(text) ?? 0);
             found = found * 10 + (held.get(text) ?? 0);

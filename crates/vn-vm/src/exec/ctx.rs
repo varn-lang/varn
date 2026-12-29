@@ -38,12 +38,12 @@ pub struct JitState {
     pub self_closure: *const crate::closure::VmClosure,
     pub self_depth: usize,
     pub raised_ip: usize,
-    pub raise_pushed: bool,
+    pub unframed_args: [u64; vn_jit_image::UNFRAMED_ARGS],
     pub unwound: Vec<usize>,
     pub exit: vn_jit_image::stack_roots::JitExit,
     pub exits_saved: Vec<vn_jit_image::stack_roots::JitExit>,
     pub osr_request: Option<vn_types::mir::OsrRequest>,
-    pub generator_frame: *const std::cell::Cell<VmValue>,
+    pub(crate) generator: *const crate::generator::GenState,
 }
 
 impl JitState {
@@ -51,7 +51,7 @@ impl JitState {
         Self {
             panic_error: None,
             panic_obj: None,
-            generator_frame: std::ptr::null(),
+            generator: std::ptr::null(),
             native_result: VmValue::null(),
             error_flag: 0,
             leave_at: 0,
@@ -62,7 +62,7 @@ impl JitState {
             self_closure: std::ptr::null(),
             self_depth: 0,
             raised_ip: 0,
-            raise_pushed: false,
+            unframed_args: [0; vn_jit_image::UNFRAMED_ARGS],
             unwound: Vec::new(),
             exit: vn_jit_image::stack_roots::JitExit::default(),
             exits_saved: Vec::new(),
@@ -74,7 +74,7 @@ impl JitState {
         Self {
             panic_error: None,
             panic_obj: None,
-            generator_frame: std::ptr::null(),
+            generator: std::ptr::null(),
             native_result: VmValue::null(),
             error_flag: 0,
             leave_at: 0,
@@ -85,7 +85,7 @@ impl JitState {
             self_closure: std::ptr::null(),
             self_depth: 0,
             raised_ip: 0,
-            raise_pushed: false,
+            unframed_args: [0; vn_jit_image::UNFRAMED_ARGS],
             unwound: Vec::new(),
             exit: vn_jit_image::stack_roots::JitExit::default(),
             exits_saved: Vec::new(),
@@ -194,7 +194,6 @@ pub struct ExecCtx {
         rustc_hash::FxHashMap<usize, std::rc::Rc<super::ctx_json::DeclaredObject>>,
     pub resources: Rc<std::cell::UnsafeCell<vn_types::ResourceStore>>,
 
-    pub(crate) running_generators: Vec<std::rc::Rc<crate::generator::GenState>>,
     pub(crate) core_cache: super::core_export::CoreCache,
     pub capabilities: Rc<vn_types::capabilities::CapabilitySet>,
     pub print_silent: bool,
@@ -250,7 +249,6 @@ impl ExecCtx {
             json_scratch: Default::default(),
             declared_objects: Default::default(),
             resources: Rc::new(std::cell::UnsafeCell::new(vn_types::ResourceStore::new())),
-            running_generators: Vec::new(),
             capabilities: Rc::new(vn_types::capabilities::CapabilitySet::allow_all()),
             print_silent: false,
             fs_root: None,
@@ -278,16 +276,15 @@ impl ExecCtx {
                 self.heap.rcbox_ptr_for_validation(),
                 "JIT safepoint: ExecCtx.heap does not point at the expected RcBox"
             );
-            let len = *(rcbox.add(Heap::young_len_byte_offset_from_rcbox()) as *const usize);
+            let opened = *(rcbox.add(Heap::NURSERY_OPENED_OFFSET) as *const u64);
             assert_eq!(
-                len,
-                self.heap.young.len(),
-                "JIT safepoint: young length offset chain is stale"
+                opened, self.heap.cells.opened,
+                "JIT safepoint: nursery size offset chain is stale"
             );
-            let limit = *(rcbox.add(Heap::young_limit_byte_offset_from_rcbox()) as *const u64);
+            let limit = *(rcbox.add(Heap::NURSERY_LIMIT_OFFSET) as *const u64);
             assert_eq!(
-                limit, self.heap.young.limit_cells,
-                "JIT safepoint: young limit offset chain is stale"
+                limit, self.heap.young.limit,
+                "JIT safepoint: nursery limit offset chain is stale"
             );
         }
     }
@@ -428,7 +425,6 @@ impl ExecCtx {
             json_scratch: Default::default(),
             declared_objects: Default::default(),
             resources: Rc::clone(&self.resources),
-            running_generators: Vec::new(),
             capabilities: Rc::clone(&self.capabilities),
             print_silent: self.print_silent,
             fs_root: self.fs_root.clone(),

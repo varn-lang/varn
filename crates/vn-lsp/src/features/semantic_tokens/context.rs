@@ -1,9 +1,8 @@
 use vn_core::TokenKind;
-use vn_sem::resolver::ImportResolver;
 use vn_sem::symbol::{SymbolId, SymbolKind};
 
 use super::modifiers::DeclarationIndex;
-use crate::document::DocumentState;
+use crate::document::{Declared, DocumentState};
 
 pub struct TokenContext {
     pub prev_is_dot: bool,
@@ -18,7 +17,7 @@ pub struct TokenContext {
     pub enum_member_declaration: bool,
     pub declared: Option<SymbolId>,
     pub soft_as_identifier: bool,
-    pub specifier_kind: Option<SymbolKind>,
+    pub declaration: Option<Declared>,
     pub prev_is_colon_colon: bool,
     pub pattern: Option<super::roles::PatternRole>,
     pub member: Option<super::roles::MemberRole>,
@@ -33,13 +32,7 @@ impl TokenContext {
         let next = kind_at(Some(index + 1));
         let prev_is_dot = prev == Some(TokenKind::Dot);
 
-        let in_specifier_list = in_specifier_list(state, index);
-        let specifier_kind =
-            if in_specifier_list && !state.symbol_map.contains_key(state.lexeme(tok)) {
-                exported_kind(state, index)
-            } else {
-                None
-            };
+        let names = tok.kind == TokenKind::Identifier || tok.kind.can_be_identifier();
 
         Self {
             prev_is_dot,
@@ -57,13 +50,13 @@ impl TokenContext {
             getset_as_ident: matches!(tok.kind, TokenKind::Get | TokenKind::Set)
                 && !prev_is_dot
                 && next != Some(TokenKind::Identifier),
-            in_specifier_list,
+            in_specifier_list: state.in_specifier_list(index),
             function_type_parameter: function_type_parameter(state, index),
             signature_parameter: signature_parameter(state, index),
             enum_member_declaration: declarations.is_enum_member(tok.offset),
             declared: declarations.symbol_at(tok.offset),
             soft_as_identifier: soft_as_identifier(tok.kind, next, kind_at(Some(index + 2))),
-            specifier_kind,
+            declaration: names.then(|| state.declaration_at(tok)).flatten(),
             prev_is_colon_colon: prev == Some(TokenKind::ColonColon),
             pattern: declarations.pattern_role(tok.offset),
             member: declarations.member_role(tok.offset),
@@ -213,58 +206,6 @@ pub(crate) fn parameter_signature(state: &DocumentState, index: usize) -> Option
     }
     let text = &state.source[tokens[index].offset as usize..tokens[last].end as usize];
     Some(text.split_whitespace().collect::<Vec<_>>().join(" "))
-}
-
-fn in_specifier_list(state: &DocumentState, index: usize) -> bool {
-    let tokens = &state.tokens;
-    for j in (0..index).rev() {
-        let kind = tokens[j].kind;
-        if matches!(
-            kind,
-            TokenKind::Identifier | TokenKind::Comma | TokenKind::As | TokenKind::Type
-        ) {
-            continue;
-        }
-        if kind != TokenKind::LBrace {
-            return false;
-        }
-        let kind_before = |back: usize| {
-            j.checked_sub(back)
-                .and_then(|k| tokens.get(k))
-                .map(|t| t.kind)
-        };
-        let before = match kind_before(1) {
-            Some(TokenKind::Type) => kind_before(2),
-            other => other,
-        };
-        return matches!(before, Some(TokenKind::Import | TokenKind::Export));
-    }
-    false
-}
-
-fn exported_kind(state: &DocumentState, index: usize) -> Option<SymbolKind> {
-    let tokens = &state.tokens;
-    let close = tokens[index..]
-        .iter()
-        .position(|t| t.kind == TokenKind::RBrace)?
-        + index;
-    let from = tokens
-        .get(close + 1)
-        .filter(|t| t.kind == TokenKind::From)?;
-    let literal = tokens
-        .get(close + 2)
-        .filter(|t| t.kind == TokenKind::Str && t.offset > from.offset)?;
-    let specifier = state.lexeme(literal).trim_matches(['"', '\'']);
-    let name = state.lexeme(&tokens[index]);
-    let exports = if specifier.starts_with("std:") {
-        state.resolver.stdlib_exports(specifier)
-    } else {
-        let path = crate::document::uri_to_path(&state.uri);
-        let base = std::path::Path::new(&path).parent()?;
-        let resolved = state.resolver.resolve_specifier(base, specifier)?;
-        state.resolver.module_exports(&resolved, &mut Vec::new())
-    };
-    exports.get(name).map(|symbol| symbol.kind)
 }
 
 fn soft_as_identifier(

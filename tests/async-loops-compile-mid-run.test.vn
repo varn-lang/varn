@@ -60,7 +60,7 @@ async function guarded(): Task<str> {
             if(i % 1000 == 9) {
                 throw new Error("now");
             }
-        } catch (e) {
+        } catch {
             caught = caught + 1;
         } finally {
             closed = closed + 1;

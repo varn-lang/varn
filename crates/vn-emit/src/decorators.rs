@@ -55,7 +55,7 @@ pub(super) fn emit_fn_decorator_app(
         return;
     };
     let declared = top
-        .declared_ty(f.id_offset)
+        .declared_ty(f.id_at.offset)
         .unwrap_or_else(|| unreachable!("the checker types every decorated function"));
     let global_ref = || TirExpr {
         kind: TirExprKind::Var,

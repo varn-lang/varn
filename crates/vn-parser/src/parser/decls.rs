@@ -275,7 +275,7 @@ pub(super) fn parse_function_decl(
     s.expect(TokenKind::Function)?;
     let is_generator = s.eat(TokenKind::Star);
 
-    let id_offset = s.range().start.offset;
+    let id_at = s.range().start;
     let id = s.expect_id()?;
     let type_params = if s.check(TokenKind::LAngle) {
         parse_type_params(s)?
@@ -309,7 +309,7 @@ pub(super) fn parse_function_decl(
     Ok(FunctionDecl {
         id,
         ast_id: s.next_ast_id(),
-        id_offset,
+        id_at,
         type_params,
         params,
         return_type,

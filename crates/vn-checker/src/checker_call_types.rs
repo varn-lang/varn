@@ -71,8 +71,11 @@ impl<'a> CallTypeCtx<'a> {
             } => infer_member(self, object, property),
             ExprKind::Binary { left, right, op } => infer_binary(self, left, right, op),
             ExprKind::Call {
-                callee, type_args, ..
-            } => infer_invoke(self, callee, &type_args),
+                callee,
+                type_args,
+                args,
+                ..
+            } => infer_invoke(self, callee, &type_args, &args),
             ExprKind::New {
                 callee, type_args, ..
             } => Some(vn_sem::infer::infer_new(

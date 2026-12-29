@@ -106,7 +106,18 @@ impl<'r> Checker<'r> {
             bind,
         );
         let returned = map_generics_cached(self, &Type::resolved(ft.return_type), &mapping);
-        let returned = self.generalize_residual(returned, &ft, &mapping);
+        let closed = returned;
+        let returned = self.generalize_residual(closed, &ft, &mapping);
+        match self
+            .generic_signature(returned)
+            .filter(|_| returned != closed)
+        {
+            Some(open) => rec
+                .desugar
+                .open_results
+                .insert(expr.index(), open.type_params),
+            None => rec.desugar.open_results.remove(&expr.index()),
+        };
         if let TypeKind::TypePredicate { asserts, .. } = self.ty_table.get(returned.0) {
             return if asserts { Type::Void } else { Type::Bool };
         }
@@ -164,15 +175,8 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> Type {
         let expected_params: Vec<FunctionParam> = self
-            .cursor
-            .expected_type
-            .and_then(|t| {
-                if let TypeKind::Fn(fid) = self.ty_table.get(t.0) {
-                    Some(self.ty_table.get_function(fid).params.clone())
-                } else {
-                    None
-                }
-            })
+            .expected_fn_type()
+            .map(|function| function.params)
             .unwrap_or_default();
 
         let ps: Vec<FunctionParam> = params

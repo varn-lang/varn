@@ -25,8 +25,9 @@ impl<'r> super::super::Binder<'r> {
             self.resolve_type(&t.alias)
         };
         let mut sym = Symbol::new(SymbolKind::TypeAlias, t.id, t.range.start.line).with_type(ty);
-        sym.offset = t.id_offset;
-        sym.col = t.range.start.column + (t.id_offset - t.range.start.offset);
+        sym.offset = t.id_at.offset;
+        sym.line = t.id_at.line;
+        sym.col = t.id_at.column;
         sym.doc = self
             .doc_at(t.range.start.offset)
             .map(|s| self.intern_local(&s));
@@ -56,6 +57,7 @@ impl<'r> super::super::Binder<'r> {
                 vn_sem::scope::ScopeKind::Block,
                 Some(saved),
             ));
+            self.arena.get_mut(sym_id).type_params_scope = Some(self.current);
             self.bind_type_params(&t.type_params, t.range.start.line);
             self.reject_forbidden_type_forms(&t.alias);
             self.current = saved;
@@ -71,8 +73,9 @@ impl<'r> super::super::Binder<'r> {
             Some(Arc::from(self.source_file.as_ref())),
             &mut *std::sync::Arc::make_mut(&mut self.ty_table),
         ));
-        sym.offset = e.id_offset;
-        sym.col = e.range.start.column + (e.id_offset - e.range.start.offset);
+        sym.offset = e.id_at.offset;
+        sym.line = e.id_at.line;
+        sym.col = e.id_at.column;
         sym.doc = self
             .doc_at(e.range.start.offset)
             .map(|s| self.intern_local(&s));

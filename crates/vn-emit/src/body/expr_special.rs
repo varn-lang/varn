@@ -1,8 +1,7 @@
 use super::context::FnEmitter;
 use std::sync::Arc;
 use vn_core::ast::ExprId;
-use vn_core::BinOp;
-use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind, TirUnOp};
+use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_decimal_kind(&self, raw: vn_core::Atom) -> Option<TirExprKind> {
@@ -80,33 +79,20 @@ impl<'a> FnEmitter<'a> {
     ) -> Option<TirExpr> {
         use vn_core::RuntimeKind;
         let bool_ty = BackendTy::Bool;
-        let tag = |name: &'static str| {
-            let got = TirExpr {
-                kind: TirExprKind::Unary {
-                    op: TirUnOp::Scalar(vn_core::UnOp::KindOf),
-                    operand: Box::new(v.clone()),
-                },
-                ty: BackendTy::Str,
-                res: Resolution::None,
-                span,
-            };
-            let want = TirExpr {
-                kind: TirExprKind::StrLit(Arc::from(name)),
-                ty: BackendTy::Str,
-                res: Resolution::None,
-                span,
-            };
-            TirExpr {
-                kind: TirExprKind::Binary {
-                    op: BinOp::Eq,
-                    lhs: Box::new(got),
-                    rhs: Box::new(want),
-                },
-                ty: BackendTy::Bool,
-                res: Resolution::None,
-                span,
-            }
+        let tag = |kind: RuntimeKind| TirExpr {
+            kind: TirExprKind::KindTest {
+                value: Box::new(v.clone()),
+                kind: vn_core::KindQuery::Exactly(kind),
+            },
+            ty: BackendTy::Bool,
+            res: Resolution::None,
+            span,
         };
+        if let Some(target) = self.annotation_target(type_ann)
+            && let Some(test) = self.decided_by_its_type(v, target, span)
+        {
+            return Some(test);
+        }
         if !self.names_a_builtin(type_ann)
             && let Some(target) = self.annotation_target(type_ann)
             && self.holds_a_container(target)
@@ -135,8 +121,8 @@ impl<'a> FnEmitter<'a> {
                         span,
                     });
                 }
-                if let Some(name) = self.builtin_tag(type_ann) {
-                    return Some(tag(name));
+                if let Some(kind) = self.builtin_tag(type_ann).and_then(RuntimeKind::named) {
+                    return Some(tag(kind));
                 }
                 let res = self.resolve_name(written);
                 if matches!(res, Resolution::GlobalSlot(_) | Resolution::NativeGlobal(_)) {
@@ -184,9 +170,9 @@ impl<'a> FnEmitter<'a> {
                 }
                 Some(any)
             }
-            vn_core::TypeKind::Array(_) => Some(tag(RuntimeKind::Array.name())),
-            vn_core::TypeKind::Tuple(_) => Some(tag(RuntimeKind::Tuple.name())),
-            vn_core::TypeKind::Fn(_) => Some(tag(RuntimeKind::Function.name())),
+            vn_core::TypeKind::Array(_) => Some(tag(RuntimeKind::Array)),
+            vn_core::TypeKind::Tuple(_) => Some(tag(RuntimeKind::Tuple)),
+            vn_core::TypeKind::Fn(_) => Some(tag(RuntimeKind::Function)),
             vn_core::TypeKind::Primitive(_)
             | vn_core::TypeKind::Unique(..)
             | vn_core::TypeKind::Literal(_)
@@ -194,7 +180,10 @@ impl<'a> FnEmitter<'a> {
             | vn_core::TypeKind::Record(_)
             | vn_core::TypeKind::Interface(_)
             | vn_core::TypeKind::EnumVariant { .. }
-            | vn_core::TypeKind::TypePredicate { .. } => self.builtin_tag(type_ann).map(tag),
+            | vn_core::TypeKind::TypePredicate { .. } => self
+                .builtin_tag(type_ann)
+                .and_then(RuntimeKind::named)
+                .map(tag),
         }
     }
 
@@ -211,7 +200,7 @@ impl<'a> FnEmitter<'a> {
 
     fn holds_a_container(&self, ty: BackendTy) -> bool {
         let claims_arguments = |ty: BackendTy| match ty {
-            BackendTy::Array(_) | BackendTy::Tuple(_) | BackendTy::Map(..) | BackendTy::Set(_) => {
+            BackendTy::Array(..) | BackendTy::Tuple(_) | BackendTy::Map(..) | BackendTy::Set(_) => {
                 true
             }
             BackendTy::Class(_, args) | BackendTy::Enum(_, args) => args != vn_tir::TyListId::NONE,
@@ -255,7 +244,7 @@ impl<'a> FnEmitter<'a> {
             | other @ BackendTy::Bytes
             | other @ BackendTy::Decimal
             | other @ BackendTy::BigInt
-            | other @ BackendTy::Array(_)
+            | other @ BackendTy::Array(..)
             | other @ BackendTy::Map(..)
             | other @ BackendTy::Set(_)
             | other @ BackendTy::Range(_)
@@ -317,7 +306,7 @@ fn shape_test(value: TirExpr, target: BackendTy, span: Span) -> TirExpr {
     }
 }
 
-fn bool_lit_at(value: bool, span: Span) -> TirExpr {
+pub(super) fn bool_lit_at(value: bool, span: Span) -> TirExpr {
     TirExpr {
         kind: TirExprKind::BoolLit(value),
         ty: BackendTy::Bool,

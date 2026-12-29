@@ -13,8 +13,12 @@ function grownSizes(m: Map<int, int>, n: int): int {
 function stillThere(m: Map<int, int>, n: int): int {
     let seen = 0
     for(let i = 0; i < n; i = i + 1) {
-        if(m.has(3)) { seen = seen + 1 }
-        if(i == 10) { m.delete(3) }
+        if(m.has(3)) {
+            seen = seen + 1
+        }
+        if(i == 10) {
+            m.delete(3)
+        }
     }
     return seen
 }
@@ -43,7 +47,9 @@ function throughCalls(m: Map<str, int>, n: int): int {
 function sizeOrNone(m: Map<int, int>?, n: int): int {
     let total = 0
     for(let i = 0; i < n; i = i + 1) {
-        if(m != null) { total = total + m.size }
+        if(m != null) {
+            total = total + m.size
+        }
     }
     return total
 }
@@ -52,7 +58,9 @@ function placeOf(items: int[], n: int): int {
     let total = 0
     for(let i = 0; i < n; i = i + 1) {
         total = total + (items.indexOf(7) ?? -1)
-        if(!items.includes(7)) { items.push(7) }
+        if(!items.includes(7)) {
+            items.push(7)
+        }
     }
     return total
 }
@@ -60,7 +68,9 @@ function placeOf(items: int[], n: int): int {
 function rarelyRead(s: Set<str>, n: int, limit: int): int {
     let total = 0
     for(let i = 0; i < n; i = i + 1) {
-        if(i > limit && s.has("x")) { total = total + s.size }
+        if(i > limit && s.has("x")) {
+            total = total + s.size
+        }
     }
     return total
 }
@@ -115,11 +125,15 @@ await describe("reading a collection again and again", async () => {
 
     await it("numbers that are equal are the same key", async () => {
         const m = new Map<float, int>()
-        for(let i = 0; i < 40; i = i + 1) { m.set(i as float, i) }
+        for(let i = 0; i < 40; i = i + 1) {
+            m.set(i as float, i)
+        }
         m.set(0.5, 100)
         let found = 0
         for(let i = 0; i < 400; i = i + 1) {
-            if(m.get((i % 80) as float) != null) { found = found + 1 }
+            if(m.get((i % 80) as float) != null) {
+                found = found + 1
+            }
         }
         expect(found).toBe(200)
         expect(m.get(0.5)).toBe(100)

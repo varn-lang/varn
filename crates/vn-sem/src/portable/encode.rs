@@ -1,7 +1,7 @@
 use super::model::{PortableCore, PortableModule};
 use crate::bind::{BindResult, TypeMembers};
-use crate::scope::{CheckerScope, ScopeArena};
-use crate::symbol::{Symbol, SymbolArena};
+use crate::scope::{CheckerScope, ScopeArena, ScopeId, ScopeKind};
+use crate::symbol::{Symbol, SymbolArena, SymbolId};
 use crate::types::{CheckerTyId, CheckerTyTable, ClassMemberInfo};
 use std::collections::BTreeSet;
 use vn_core::{Atom, AtomInterner};
@@ -28,6 +28,8 @@ impl Roots {
         self.atoms.extend(s.origin_module);
         self.atoms.extend(s.re_export_path.iter().copied());
         self.atoms.extend(s.original_name);
+        self.atoms
+            .extend(s.alias_node.iter().flat_map(|node| node.written_names()));
     }
 
     fn member(&mut self, m: &ClassMemberInfo) {
@@ -130,41 +132,99 @@ fn injected_global(bind: &BindResult, symbol: &Symbol) -> bool {
         })
 }
 
-fn project_for_importers(bind: &BindResult) -> BindResult {
-    let global = bind.scopes.get(bind.global_scope);
-    let own = |id: &usize| !injected_global(bind, bind.arena.get(*id));
-    let mut arena = SymbolArena::default();
-    let mut remap = rustc_hash::FxHashMap::default();
-    let mut keep = |id: usize, arena: &mut SymbolArena| {
-        *remap
+struct Projection<'b> {
+    bind: &'b BindResult,
+    arena: SymbolArena,
+    scopes: ScopeArena,
+    symbols: rustc_hash::FxHashMap<SymbolId, SymbolId>,
+    kept_scopes: rustc_hash::FxHashMap<ScopeId, ScopeId>,
+}
+
+impl Projection<'_> {
+    fn keep(&mut self, id: SymbolId) -> SymbolId {
+        let bind = self.bind;
+        *self
+            .symbols
             .entry(id)
-            .or_insert_with(|| arena.push(bind.arena.get(id).clone()))
-    };
-    let mut scope = CheckerScope::new(global.kind, None);
-    scope.ordered = global
-        .ordered
-        .iter()
-        .filter(|id| own(id))
-        .map(|&id| keep(id, &mut arena))
-        .collect();
-    let mut bindings: Vec<_> = global.bindings.iter().filter(|(_, id)| own(id)).collect();
-    bindings.sort_by_key(|(atom, _)| **atom);
-    for (atom, &id) in bindings {
-        scope.bindings.insert(*atom, keep(id, &mut arena));
+            .or_insert_with(|| self.arena.push(bind.arena.get(id).clone()))
     }
+
+    fn keep_scope(&mut self, id: ScopeId) -> ScopeId {
+        if let Some(kept) = self.kept_scopes.get(&id) {
+            return *kept;
+        }
+        let bind = self.bind;
+        let source = bind.scopes.get(id);
+        let own = |id: &SymbolId| !injected_global(bind, bind.arena.get(*id));
+        let parent = source.parent.map(|parent| self.keep_scope(parent));
+        let mut scope = CheckerScope::new(source.kind, parent);
+        scope.ordered = source
+            .ordered
+            .iter()
+            .filter(|id| own(id))
+            .map(|&id| self.keep(id))
+            .collect();
+        let mut bindings: Vec<_> = source.bindings.iter().filter(|(_, id)| own(id)).collect();
+        bindings.sort_by_key(|(atom, _)| **atom);
+        for (atom, &id) in bindings {
+            let id = self.keep(id);
+            scope.bindings.insert(*atom, id);
+        }
+        let kept = self.scopes.push(scope);
+        self.kept_scopes.insert(id, kept);
+        kept
+    }
+
+    fn is_importable(&self, id: ScopeId) -> bool {
+        let scope = self.bind.scopes.get(id);
+        match scope.kind {
+            ScopeKind::Global => true,
+            ScopeKind::Namespace => scope.parent.is_none_or(|parent| self.is_importable(parent)),
+            ScopeKind::Function | ScopeKind::Block | ScopeKind::Class | ScopeKind::Interface => {
+                false
+            }
+        }
+    }
+
+    fn keep_alias_scopes(&mut self) {
+        let mut at = 0;
+        while at < self.arena.all().len() {
+            let symbol = self.arena.get(at);
+            if symbol.is_generic_alias() && self.bind.declares(symbol) {
+                let declared_at = symbol.alias_scope;
+                if self.is_importable(declared_at) {
+                    let kept = self.keep_scope(declared_at);
+                    self.arena.get_mut(at).alias_scope = kept;
+                } else {
+                    self.arena.get_mut(at).alias_node = None;
+                }
+            }
+            at += 1;
+        }
+    }
+}
+
+fn project_for_importers(bind: &BindResult) -> BindResult {
+    let mut kept = Projection {
+        bind,
+        arena: SymbolArena::default(),
+        scopes: ScopeArena::default(),
+        symbols: rustc_hash::FxHashMap::default(),
+        kept_scopes: rustc_hash::FxHashMap::default(),
+    };
+    let global_scope = kept.keep_scope(bind.global_scope);
     let mut declared: Vec<_> = bind.type_symbols.iter().collect();
     declared.sort_by(|a, b| a.0.cmp(b.0));
     let type_symbols = declared
         .into_iter()
-        .map(|(name, &id)| (name.clone(), keep(id, &mut arena)))
+        .map(|(name, &id)| (name.clone(), kept.keep(id)))
         .collect();
-    let mut scopes = ScopeArena::default();
-    let global_scope = scopes.push(scope);
+    kept.keep_alias_scopes();
 
     let mut projected = bind.clone();
-    projected.arena = arena;
+    projected.arena = kept.arena;
     projected.type_symbols = type_symbols;
-    projected.scopes = scopes;
+    projected.scopes = kept.scopes;
     projected.global_scope = global_scope;
     freeze_member_effects(bind, &mut projected.type_members);
     projected

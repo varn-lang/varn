@@ -311,7 +311,7 @@ pub fn build_semantic_tokens(state: &DocumentState) -> Painted {
             continue;
         }
 
-        let modifier = modifiers::modifiers_of(state, &declarations, i, tok);
+        let modifier = modifiers::modifiers_of(state, &declarations, i, tok, &context);
 
         let line_start = columns.line_starts.get(tok.line as usize).copied();
         result.push(Colored {

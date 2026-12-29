@@ -40,7 +40,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Tuple(_)
             | BackendTy::Class(..)
             | BackendTy::Record(_)
@@ -56,7 +56,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Never
             | BackendTy::Dynamic(_) => return source,
         };
-        let ty = BackendTy::Array(self.tt.intern(elem));
+        let ty = BackendTy::Array(self.tt.intern(elem), vn_tir::Elements::Covariant);
         self.member_call(source, Arc::from(key.name()), vec![], ty, None, None, span)
     }
 
@@ -120,17 +120,19 @@ impl<'a> FnEmitter<'a> {
             match p {
                 ObjectProp::Property { key, value, .. } => {
                     if let Some(name) = prop_key_name(key) {
-                        entries.push(TirObjectEntry::Field {
-                            name,
-                            value: self.lower_expr(*value),
-                        });
+                        let value = self.lower_expr(*value);
+                        entries.push(TirObjectEntry { name, value });
                     }
                 }
                 ObjectProp::Spread { argument, .. } => {
-                    match self.m.desugar.spread_fields.get(&argument.index()).cloned() {
-                        Some(fields) => self.spread_declared(&mut entries, *argument, fields, span),
-                        None => entries.push(TirObjectEntry::Spread(self.lower_expr(*argument))),
-                    }
+                    let fields = self
+                        .m
+                        .desugar
+                        .spread_fields
+                        .get(&argument.index())
+                        .cloned()
+                        .unwrap_or_else(|| unreachable!("the checker types every spread"));
+                    self.spread_declared(&mut entries, *argument, &fields, span);
                 }
             }
         }
@@ -147,28 +149,64 @@ impl<'a> FnEmitter<'a> {
         &mut self,
         entries: &mut Vec<TirObjectEntry>,
         argument: ExprId,
-        fields: Vec<(Arc<str>, vn_sem::types::Type)>,
+        fields: &[(Arc<str>, vn_sem::types::Type)],
         span: Span,
     ) {
         for entry in entries.iter_mut() {
-            let (TirObjectEntry::Field { value, .. } | TirObjectEntry::Spread(value)) = entry;
-            *value = self.pin(value.clone());
+            entry.value = self.hoist(entry.value.clone());
         }
         let source = self.lower_expr(argument);
         let source = self.pin(source);
-        for (name, checked) in fields {
-            let ty = lower_type(
-                &checked,
-                self.m.checker_table,
-                self.m.interner,
-                self.tt,
-                self.m.names,
-            );
-            let value = self.field_access(source.clone(), name.clone(), ty, span);
-            entries.retain(|entry| {
-                !matches!(entry, TirObjectEntry::Field { name: given, .. } if *given == name)
-            });
-            entries.push(TirObjectEntry::Field { name, value });
+        for read in self.read_fields(&source, fields, span) {
+            match entries.iter_mut().find(|entry| entry.name == read.name) {
+                Some(replaced) => replaced.value = read.value,
+                None => entries.push(read),
+            }
+        }
+    }
+
+    fn read_fields(
+        &mut self,
+        source: &TirExpr,
+        fields: &[(Arc<str>, vn_sem::types::Type)],
+        span: Span,
+    ) -> Vec<TirObjectEntry> {
+        fields
+            .iter()
+            .map(|(name, checked)| {
+                let ty = self.lowered(checked);
+                TirObjectEntry {
+                    name: name.clone(),
+                    value: self.field_access(source.clone(), name.clone(), ty, span),
+                }
+            })
+            .collect()
+    }
+
+    fn lowered(&mut self, checked: &vn_sem::types::Type) -> BackendTy {
+        lower_type(
+            checked,
+            self.m.checker_table,
+            self.m.interner,
+            self.tt,
+            self.m.names,
+        )
+    }
+
+    pub(super) fn remaining_fields(&mut self, source: &TirExpr, rest_offset: u32) -> TirExpr {
+        let rest = self
+            .m
+            .desugar
+            .rest_fields
+            .get(&rest_offset)
+            .cloned()
+            .unwrap_or_else(|| unreachable!("the checker types every object rest"));
+        let entries = self.read_fields(source, &rest.fields, source.span);
+        TirExpr {
+            kind: TirExprKind::ObjectLit { entries },
+            ty: self.lowered(&rest.ty),
+            res: Resolution::None,
+            span: source.span,
         }
     }
 
@@ -181,25 +219,15 @@ impl<'a> FnEmitter<'a> {
         let BackendTy::Record(shape) = ty else {
             return;
         };
-        let spreads = entries
-            .iter()
-            .any(|entry| matches!(entry, TirObjectEntry::Spread(_)));
-        if spreads {
-            return;
-        }
         let omitted: Vec<(Arc<str>, BackendTy)> = self
             .tt
             .get_shape(shape)
             .iter()
-            .filter(|field| {
-                !entries.iter().any(|entry| {
-                    matches!(entry, TirObjectEntry::Field { name, .. } if *name == field.name)
-                })
-            })
+            .filter(|field| !entries.iter().any(|entry| entry.name == field.name))
             .map(|field| (field.name.clone(), field.ty))
             .collect();
         for (name, ty) in omitted {
-            entries.push(TirObjectEntry::Field {
+            entries.push(TirObjectEntry {
                 name,
                 value: TirExpr {
                     kind: TirExprKind::NullLit,
@@ -292,7 +320,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)

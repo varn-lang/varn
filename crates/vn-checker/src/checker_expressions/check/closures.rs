@@ -48,15 +48,13 @@ impl<'r> Checker<'r> {
                 if let vn_core::TypeKind::Named(n, origin) = self.ty_table.get(ep.ty)
                     && !vn_core::is_lang_type(n, origin)
                 {
-                    let n_str = bind.interner.resolve(n);
-                    injected_type_params.push(Arc::from(n_str));
+                    injected_type_params.push(self.resolve_bind_atom(bind, n));
                 }
             }
             if let vn_core::TypeKind::Named(n, origin) = self.ty_table.get(expected_fn.return_type)
                 && !vn_core::is_lang_type(n, origin)
             {
-                let n_str = bind.interner.resolve(n);
-                injected_type_params.push(Arc::from(n_str));
+                injected_type_params.push(self.resolve_bind_atom(bind, n));
             }
             for tp in &injected_type_params {
                 self.generics.active_type_params.insert(tp.clone());
@@ -195,7 +193,7 @@ impl<'r> Checker<'r> {
                 .with_range(range),
             );
         }
-        self.forget_all_members();
+        self.forget_after_suspension(rec, bind);
     }
 
     pub(super) fn check_yield(
@@ -250,7 +248,7 @@ impl<'r> Checker<'r> {
         if let Some(yields) = &mut self.cursor.yielded_types {
             yields.push(ty);
         }
-        self.forget_all_members();
+        self.forget_after_suspension(rec, bind);
     }
 
     fn check_arrow_body(
@@ -271,7 +269,7 @@ impl<'r> Checker<'r> {
                 if let Some(expected) = self.cursor.expected_return_type {
                     let expected_kind = self.ty_table.get(expected.0);
                     let is_tp = !annotated
-                        && matches!(expected_kind, vn_core::TypeKind::Named(n, _) if self.generics.active_type_params.contains(bind.interner.resolve(n)));
+                        && matches!(expected_kind, vn_core::TypeKind::Named(n, _) if self.generics.active_type_params.contains(&self.resolve_bind_atom(bind, n)));
                     let expected = if self.predicate_subject(bind).is_some() {
                         Type::Bool
                     } else {

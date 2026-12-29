@@ -178,8 +178,6 @@ pub(crate) fn exec_float_cmp(
         | OpCode::BuildObjectWithShape
         | OpCode::GetIndex
         | OpCode::SetIndex
-        | OpCode::ObjectRest
-        | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod
         | OpCode::GetPropertyMaybe
@@ -202,6 +200,7 @@ pub(crate) fn exec_float_cmp(
         | OpCode::AllocInstance
         | OpCode::BindMethod
         | OpCode::KindOf
+        | OpCode::KindTest
         | OpCode::TypeTest
         | OpCode::In
         | OpCode::IsNull

@@ -133,6 +133,7 @@ impl<'r> Checker<'r> {
             rec.adopted_literals.insert(expr.index(), Type::Error);
         }
 
+        let mut fits = true;
         for el in elements {
             match el {
                 ArrayEl::Expr(e) => {
@@ -144,6 +145,7 @@ impl<'r> Checker<'r> {
                         if !actual.is_error()
                             && !self.value_fits(rec, expected, &actual, Some(*e), Some(bind))
                         {
+                            fits = false;
                             let (actual_s, expected_s) =
                                 actual.display_pair(&expected, &self.ty_table, &bind.interner);
                             self.emit(
@@ -158,6 +160,9 @@ impl<'r> Checker<'r> {
                 ArrayEl::Spread(e) => {
                     self.check_expr(rec, *e, bind);
                     let spread_ty = self.infer_type(rec, *e, bind);
+                    if let Some(expected) = &elem_expected {
+                        fits &= self.spread_fits(rec, expected, *e, bind);
+                    }
                     if self.reject_unknown_operand(
                         &spread_ty,
                         "spread",
@@ -181,5 +186,17 @@ impl<'r> Checker<'r> {
                 }
             }
         }
+        if let Some(element) = elem_expected.filter(|_| fits && self.expects_an_array(expr, bind)) {
+            let built = Type::array(element, std::sync::Arc::make_mut(&mut self.ty_table));
+            rec.adopt_literal(expr.index(), built);
+        }
+    }
+
+    fn expects_an_array(&mut self, expr: ExprId, bind: &BindResult) -> bool {
+        self.expected_for(expr).is_some_and(|expected| {
+            self.shapes_of(&expected, bind)
+                .iter()
+                .any(|shape| matches!(self.ty_table.get(shape.0), TypeKind::Array(_)))
+        })
     }
 }

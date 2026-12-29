@@ -131,8 +131,6 @@ pub(crate) fn exec_class_op(
         | OpCode::BuildObjectWithShape
         | OpCode::GetIndex
         | OpCode::SetIndex
-        | OpCode::ObjectRest
-        | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod
         | OpCode::GetPropertyMaybe
@@ -146,6 +144,7 @@ pub(crate) fn exec_class_op(
         | OpCode::FreezeClass
         | OpCode::AllocInstance
         | OpCode::KindOf
+        | OpCode::KindTest
         | OpCode::TypeTest
         | OpCode::In
         | OpCode::IsNull

@@ -14,7 +14,7 @@ impl TyTable {
             }
         };
         match ty {
-            BackendTy::Array(inner)
+            BackendTy::Array(inner, _)
             | BackendTy::Set(inner)
             | BackendTy::Range(inner)
             | BackendTy::ClassObject(inner)

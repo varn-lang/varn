@@ -10,6 +10,9 @@ pub struct SymbolView<'a> {
     pub(super) ty: &'a Type,
 
     pub(super) db: &'a SemanticDB,
+
+    pub(super) interner: &'a vn_core::AtomInterner,
+    pub(super) home: Option<&'a str>,
 }
 
 pub(super) static UNKNOWN_TY: Type = Type::Unknown;
@@ -25,7 +28,7 @@ impl std::fmt::Debug for SymbolView<'_> {
 
 impl<'a> SymbolView<'a> {
     fn text(&self, atom: vn_core::Atom) -> &'a str {
-        self.db.bind.interner.resolve(atom)
+        self.interner.resolve(atom)
     }
     pub fn name(&self) -> &'a str {
         self.text(self.sym.name)
@@ -71,7 +74,7 @@ impl<'a> SymbolView<'a> {
         self.sym.doc.map(|a| self.text(a))
     }
     pub fn origin(&self) -> Option<&'a str> {
-        self.sym.origin_module.map(|a| self.text(a))
+        self.sym.origin_module.map(|a| self.text(a)).or(self.home)
     }
     pub fn throws(&self) -> &'a [String] {
         &self.sym.throws

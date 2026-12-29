@@ -81,6 +81,7 @@ pub(super) fn parse_match_fields(s: &mut TokenStream) -> PResult<(Vec<MatchField
         }
         let range = s.range();
         let name = s.expect_id()?;
+        let name_range = s.prev_range();
         if fields.iter().any(|f| f.name == name) {
             return Err(ParseError::invalid(format!(
                 "the pattern already names the field '{}'",
@@ -94,7 +95,7 @@ pub(super) fn parse_match_fields(s: &mut TokenStream) -> PResult<(Vec<MatchField
         };
         fields.push(MatchField {
             name,
-            name_range: s.prev_range(),
+            name_range,
             pattern,
             range,
         });

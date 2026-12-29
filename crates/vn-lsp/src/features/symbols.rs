@@ -11,6 +11,7 @@ pub fn build_document_symbols(state: &DocumentState) -> DocumentSymbolResponse {
         .symbols()
         .filter(|s| s.line() != u32::MAX && !s.is_from_stdlib())
         .filter(|s| is_outlinable(s.name(), s.kind(), s.is_synthetic()))
+        .filter(|s| !state.matches_a_variant(*s))
         .collect();
     sorted.sort_by_key(|s| (s.line(), s.col()));
 
@@ -88,7 +89,7 @@ fn summary_to_doc(
     state: &DocumentState,
     m: &vn_sem::semantic_info::ResolvedMemberSummary,
 ) -> Option<DocumentSymbol> {
-    let line = m.def_line?.saturating_sub(1);
+    let line = m.def_line?;
     let name_end = m.def_col + m.name.chars().count() as u32;
     let kind = summary_to_symbol_kind(m.kind);
     let range = range_on_line(line, m.def_col, name_end);

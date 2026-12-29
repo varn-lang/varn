@@ -42,7 +42,9 @@ function failedAssignmentKeepsTheOldValue(): int {
     let x = 7;
     try {
         x = stopAt(3, 3);
-    } catch {}
+    } catch {
+        // the failure is expected: what matters is the value `x` still holds
+    }
     return x;
 }
 

@@ -7,7 +7,7 @@ pub const PACKAGE_NODE_BUDGET: usize = 4 * NODE_BUDGET;
 
 pub fn absent_param(cond: &TirExpr) -> Option<u32> {
     let TirExprKind::Unary {
-        op: TirUnOp::IsNull,
+        op: TirUnOp::IsAbsent,
         operand,
     } = &cond.kind
     else {
@@ -115,6 +115,7 @@ impl Census {
             | TirExprKind::VariantName { .. }
             | TirExprKind::VariantPayload { .. }
             | TirExprKind::TypeTest { .. }
+            | TirExprKind::KindTest { .. }
             | TirExprKind::DynamicTypeTest { .. }
             | TirExprKind::ShapeTest { .. }
             | TirExprKind::Cast { .. }
@@ -123,7 +124,6 @@ impl Census {
             | TirExprKind::MakeVariant { .. }
             | TirExprKind::Select { .. }
             | TirExprKind::RangeLit { .. }
-            | TirExprKind::ObjectRest { .. }
             | TirExprKind::ExtensionCall { .. }
             | TirExprKind::BindExtension { .. }
             | TirExprKind::Length { .. }

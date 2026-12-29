@@ -104,27 +104,6 @@ impl<'r> Checker<'r> {
                 self.with_expected(ann_ty_opt, |c| c.check_expr(rec, init_expr, bind));
                 let init_rejected = self.errors_since(mark);
 
-                if matches!(
-                    &self.ast_arena.expr(init_expr).kind,
-                    ExprKind::Function { .. } | ExprKind::Arrow { .. }
-                ) && let Some(effects) = self.closure_def_effects(init_expr, bind)
-                {
-                    let mut bound = Vec::new();
-                    Self::pattern_bound_atoms(&d.id, &mut bound);
-                    for name in bound {
-                        if let Some(id) = bind
-                            .scopes
-                            .get(self.cursor.current_scope)
-                            .resolve(name, &bind.scopes)
-                        {
-                            let entry = self.narrow.closure_effects.entry(id).or_default();
-                            entry.vars.extend(effects.vars.iter().copied());
-                            entry.vars.sort();
-                            entry.vars.dedup();
-                        }
-                    }
-                }
-
                 if let vn_core::ast::Pattern::Identifier { name, .. } = &d.id {
                     self.record_condition_alias(rec, *name, init_expr, bind);
                 }

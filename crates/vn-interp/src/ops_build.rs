@@ -105,42 +105,6 @@ pub(crate) fn exec_build_op(
             )?;
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
-        OpCode::ObjectRest => {
-            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
-            *ip += 1;
-            let w2 = vn_vm::exec::fetch::peek_word(code, *ip);
-            *ip += 1;
-            let (dest, src) = (hi(w1), lo(w1));
-            let skip_count = hi(w2);
-            let mut skip_keys = Vec::with_capacity(skip_count);
-            for _ in 0..skip_count {
-                let k_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
-                *ip += 1;
-                let key_nv = closure.constants[k_idx];
-                skip_keys.push(cx.heap.str_val(key_nv).unwrap_or_else(|| {
-                    closure.proto.chunk.constants[k_idx]
-                        .as_str()
-                        .unwrap_or("")
-                        .into()
-                }));
-            }
-            let obj = cx.stack.box_reg(base, src);
-            let r = cx.exec_object_rest(obj, &skip_keys)?;
-            cx.stack.unbox_into_reg(base, dest, r)?;
-            Ok(Some(ObjectFlow::ContinueInstruction))
-        }
-        OpCode::ObjectMerge => {
-            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
-            *ip += 1;
-            let dest_nv = cx.stack.box_reg(base, first_reg);
-            let src_nv = cx.stack.box_reg(base, src);
-            cx.stack.unbox_into_reg(
-                base,
-                first_reg,
-                vn_vm::exec::collections::object_merge(dest_nv, src_nv, &mut cx.heap)?,
-            )?;
-            Ok(Some(ObjectFlow::ContinueInstruction))
-        }
         OpCode::WrapSpread => {
             let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
@@ -218,6 +182,16 @@ pub(crate) fn exec_build_op(
             let s = cx.exec_kind_of(v);
             cx.stack
                 .unbox_into_reg(base, first_reg, cx.heap.alloc_str(s))?;
+            Ok(Some(ObjectFlow::ContinueInstruction))
+        }
+        OpCode::KindTest => {
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
+            *ip += 1;
+            let v = cx.stack.box_reg(base, hi(w1));
+            let holds = vn_core::KindQuery::from_bits(lo(w1) as u8)
+                .is_some_and(|query| vn_vm::exec::advanced::answers(v, query, &cx.heap));
+            cx.stack
+                .unbox_into_reg(base, first_reg, VmValue::from_bool(holds))?;
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::IsNull => {

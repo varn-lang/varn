@@ -70,7 +70,9 @@ impl TyTable {
             | BackendTy::BigInt
             | BackendTy::Void
             | BackendTy::Never => Some(ty),
-            BackendTy::Array(inner) => Some(BackendTy::Array(self.import_id(from, inner)?)),
+            BackendTy::Array(inner, elements) => {
+                Some(BackendTy::Array(self.import_id(from, inner)?, elements))
+            }
             BackendTy::Set(inner) => Some(BackendTy::Set(self.import_id(from, inner)?)),
             BackendTy::Range(bound) => Some(BackendTy::Range(self.import_id(from, bound)?)),
             BackendTy::Task(result) => Some(BackendTy::Task(self.import_id(from, result)?)),

@@ -111,9 +111,6 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         SsaOp::GetProperty { .. } | SsaOp::MethodCall { .. } => {
             u16::from(has_dest || crate::passes::dce::dest_droppable(kind))
         }
-        SsaOp::BuildObjectSpread { parts } if has_dest => {
-            parts.iter().filter(|p| p.key.is_some()).count() as u16
-        }
         SsaOp::ConstInt(_)
         | SsaOp::ConstU64(_)
         | SsaOp::ConstF32(_)
@@ -128,6 +125,7 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::Binary { .. }
         | SsaOp::Unary { .. }
         | SsaOp::KindOf { .. }
+        | SsaOp::KindTest { .. }
         | SsaOp::LoadGlobal(_)
         | SsaOp::LoadGlobalIdx(_)
         | SsaOp::LoadNativeGlobalIdx(_)
@@ -150,7 +148,6 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::BytesSetIndex { .. }
         | SsaOp::MapSetIndex { .. }
         | SsaOp::ArrayPush { .. }
-        | SsaOp::ObjectMerge { .. }
         | SsaOp::IsNull { .. }
         | SsaOp::TypeTest { .. }
         | SsaOp::Cast { .. }
@@ -159,7 +156,6 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::BuildTuple { .. }
         | SsaOp::BuildObject { .. }
         | SsaOp::BuildMap { .. }
-        | SsaOp::ObjectRest { .. }
         | SsaOp::ToString { .. }
         | SsaOp::BuildStr { .. }
         | SsaOp::MakeClosure { .. }
@@ -211,7 +207,6 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }
         | SsaOp::CallNativeSpread { .. }
-        | SsaOp::BuildArraySpread { .. }
-        | SsaOp::BuildObjectSpread { .. } => 0,
+        | SsaOp::BuildArraySpread { .. } => 0,
     }
 }

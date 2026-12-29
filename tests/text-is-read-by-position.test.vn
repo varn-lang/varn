@@ -49,7 +49,7 @@ function joined(parts: int): str {
 function failure(text: str, at: int): str {
     try {
         return text[at];
-    } catch (e) {
+    } catch {
         return "outside";
     }
 }
@@ -57,7 +57,7 @@ function failure(text: str, at: int): str {
 function codeFailure(text: str, at: int): int {
     try {
         return text.charCodeAt(at);
-    } catch (e) {
+    } catch {
         return -1;
     }
 }
@@ -87,20 +87,22 @@ const emoji = "a😀b😀c texto largo para salir del corto";
 await describe("a text is read by position", async () => {
     await it("in every way it can be stored", async () => {
         for(let round = 0; round < 300; round++) {
-            for(const text of [
-                "",
-                short,
-                fourteen,
-                inline,
-                PLAIN,
-                long,
-                view,
-                piece,
-                joined(9),
-                accents,
-                shortAccents,
-                emoji,
-            ]) {
+            for(
+                const text of [
+                    "",
+                    short,
+                    fourteen,
+                    inline,
+                    PLAIN,
+                    long,
+                    view,
+                    piece,
+                    joined(9),
+                    accents,
+                    shortAccents,
+                    emoji,
+                ]
+            ) {
                 expect(rebuilt(text)).toBe(text);
             }
         }

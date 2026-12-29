@@ -6,17 +6,17 @@ class Item {
 
 function items(n: int): Item[] {
     const out: Item[] = [];
-    for (let i = 0; i < n; i++) {
+    for(let i = 0; i < n; i++) {
         out.push(new Item((i * 31 + 7) % 4, i));
     }
     return out;
 }
 
 function ordered(list: Item[]): bool {
-    for (let i = 1; i < list.length; i++) {
+    for(let i = 1; i < list.length; i++) {
         const a = list[i - 1];
         const b = list[i];
-        if (a.key > b.key || (a.key == b.key && a.tag > b.tag)) {
+        if(a.key > b.key || (a.key == b.key && a.tag > b.tag)) {
             return false;
         }
     }
@@ -25,29 +25,29 @@ function ordered(list: Item[]): bool {
 
 await describe("a sort by short runs", async () => {
     await it("toSorted orders a copy and leaves the source alone", async () => {
-        for (let n = 0; n < 40; n++) {
+        for(let n = 0; n < 40; n++) {
             const source = items(n);
             const copy = source.toSorted((a: Item, b: Item) => a.key - b.key);
             expect(copy.length).toBe(n);
             expect(ordered(copy)).toBeTruthy();
-            for (let i = 0; i < n; i++) {
+            for(let i = 0; i < n; i++) {
                 expect(source[i].tag).toBe(i);
             }
         }
     });
 
     await it("a comparator that throws halfway loses no element", async () => {
-        for (const size of [2, 6, 8, 9, 17, 40]) {
-            for (let stop = 1; stop < 300; stop = stop + 3) {
+        for(const size of [2, 6, 8, 9, 17, 40]) {
+            for(let stop = 1; stop < 300; stop = stop + 3) {
                 const xs: int[] = [];
-                for (let i = 0; i < size; i++) {
+                for(let i = 0; i < size; i++) {
                     xs.push(size - i);
                 }
                 let calls = 0;
                 try {
                     xs.sort((a: int, b: int) => {
                         calls = calls + 1;
-                        if (calls == stop) {
+                        if(calls == stop) {
                             throw new Error("stop");
                         }
                         return a - b;
@@ -76,7 +76,9 @@ await describe("a sort by short runs", async () => {
 
     await it("orders texts and floats across the run boundary", async () => {
         const words = ["i", "h", "g", "f", "e", "d", "c", "b", "a"];
-        expect(words.toSorted((a: str, b: str) => a < b ? -1 : a > b ? 1 : 0).join("")).toBe("abcdefghi");
+        expect(words.toSorted((a: str, b: str) => a < b ? -1 : a > b ? 1 : 0).join("")).toBe(
+            "abcdefghi",
+        );
         const fs = [2.5, -1.0, 9.5, 0.0];
         expect(fs.toSorted((a: float, b: float) => a < b ? 1 : -1)[0]).toBe(9.5);
     });

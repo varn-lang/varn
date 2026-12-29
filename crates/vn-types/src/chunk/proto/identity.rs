@@ -7,7 +7,7 @@ impl PartialEq for FunctionProto {
             && self.export_names == other.export_names
             && self.import_layouts == other.import_layouts
             && self.register_count == other.register_count
-            && self.has_rest == other.has_rest
+            && self.rest == other.rest
             && self.type_args == other.type_args
             && self.is_async == other.is_async
             && self.is_generator == other.is_generator
@@ -30,7 +30,7 @@ impl std::hash::Hash for FunctionProto {
         self.export_names.hash(state);
         self.import_layouts.hash(state);
         self.register_count.hash(state);
-        self.has_rest.hash(state);
+        self.rest.hash(state);
         self.type_args.hash(state);
         self.is_async.hash(state);
         self.is_generator.hash(state);

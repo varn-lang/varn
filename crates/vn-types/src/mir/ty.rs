@@ -12,8 +12,15 @@ pub enum MirTy {
     Variant,
     Text { nullable: bool },
     Ref { shape: RefShape, nullable: bool },
+    Optional(SlotKind),
     Boxed,
     View(super::ViewKind),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HeldElements {
+    pub storage: ArrayStorage,
+    pub settled: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -21,7 +28,7 @@ pub enum RefShape {
     Instance,
     EnumCell,
     Record,
-    Array(ArrayStorage),
+    Array(HeldElements),
     Tuple,
     Map,
     Set,
@@ -52,9 +59,10 @@ impl MirTy {
             MirTy::Ref {
                 nullable: false, ..
             } => SlotKind::Ref,
-            MirTy::Text { nullable: true } | MirTy::Ref { nullable: true, .. } | MirTy::Boxed => {
-                SlotKind::Dynamic
-            }
+            MirTy::Text { nullable: true }
+            | MirTy::Ref { nullable: true, .. }
+            | MirTy::Optional(_)
+            | MirTy::Boxed => SlotKind::Dynamic,
         }
     }
 
@@ -68,6 +76,7 @@ impl MirTy {
             | MirTy::Text { .. }
             | MirTy::Ref { .. }
             | MirTy::View(_)
+            | MirTy::Optional(_)
             | MirTy::Boxed => None,
         };
         narrow

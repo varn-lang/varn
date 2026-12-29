@@ -2,14 +2,8 @@ use crate::error::VmResult;
 use crate::exec::ctx::ExecCtx;
 use crate::heap::HeapObj;
 use crate::value::VmValue;
-use std::sync::Arc;
 
 impl ExecCtx {
-    pub fn exec_object_rest(&mut self, obj: VmValue, skip_keys: &[Arc<str>]) -> VmResult<VmValue> {
-        let owned: Vec<String> = skip_keys.iter().map(|s| s.to_string()).collect();
-        crate::exec::collections::object_rest(obj, &owned, &mut self.heap)
-    }
-
     pub fn exec_array_length(&mut self, arr: VmValue) -> VmResult<VmValue> {
         crate::exec::collections::array_length(arr, &self.heap)
     }

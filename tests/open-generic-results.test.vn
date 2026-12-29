@@ -1,0 +1,149 @@
+import { describe, it, expect } from "std:test";
+import { compose, record } from "./helpers/open-generics.vn";
+
+class Box<T> {
+    items: T[];
+    constructor(value: T) {
+        this.items = [value];
+    }
+    all(): T[] {
+        return this.items;
+    }
+}
+class Wide<T> extends Box<T[]> {
+    extra: T[];
+    constructor(value: T) {
+        super([value]);
+        this.extra = [value];
+    }
+}
+enum Held<T> {
+    Many(T[]),
+    None
+}
+
+function same<T>(value: T): T {
+    return value;
+}
+function box<T>(value: T): T[] {
+    return [value];
+}
+function boxed<T>(value: T): Box<T> {
+    return new Box<T>(value);
+}
+function widened<T>(value: T): Wide<T> {
+    return new Wide<T>(value);
+}
+function held<T>(value: T): Held<T> {
+    return Held.Many([value]);
+}
+function pair<T>(value: T): [T[], T] {
+    return [[value], value];
+}
+async function later<T>(value: T): Task<T[]> {
+    return [value];
+}
+function around<A, B>(f: (a: A) => B): (a: A, inside: (() => void)?) => B[] {
+    return (a: A, inside: (() => void)?) => {
+        const before = f(a);
+        if(inside != null) {
+            inside();
+        }
+        return [before, f(a)];
+    };
+}
+
+const maybe: int? = 1;
+
+await describe("a result that is still generic keeps the type of each call", async () => {
+    await it("a record and a tuple hold arrays of the type of the call", async () => {
+        const records = compose(record, same);
+        const pairs = compose(pair, same);
+        for(let i = 0; i < 300; i++) {
+            expect(records(i).a[0]).toBe(i);
+            expect(records(0.5).a[0]).toBe(0.5);
+            expect(records(maybe).a[0]).toBe(1);
+            expect(pairs(i)[0][0]).toBe(i);
+        }
+        const ints: unknown = records(1).a;
+        const texts: unknown = records("a").a;
+        const nullable: unknown = records(maybe).a;
+        expect(ints is int[]).toBe(true);
+        expect(texts is str[]).toBe(true);
+        expect(nullable is int?[]).toBe(true);
+        expect(nullable is int[]).toBe(false);
+    });
+
+    await it("classes and enums know their type arguments", async () => {
+        const box1 = compose(boxed, same)(1);
+        const known: unknown = box1;
+        expect(known is Box<int>).toBe(true);
+        expect(known is Box<str>).toBe(false);
+        box1.all().push(2);
+        expect(box1.items.join(",")).toBe("1,2");
+        const wide = compose(widened, same)(1);
+        const kept: unknown = wide;
+        expect(kept is Wide<int>).toBe(true);
+        expect(kept is Box<int[]>).toBe(true);
+        expect(wide.items[0][0] + wide.extra[0]).toBe(2);
+        const many = compose(held, same)(4);
+        const chosen: unknown = many;
+        expect(chosen is Held<int>).toBe(true);
+        const first = match (many) {
+            Held.Many(xs) => xs[0],
+            Held.None => 0
+        };
+        expect(first).toBe(4);
+    });
+
+    await it("nested compositions, callbacks and pipelines pass the type on", async () => {
+        const deep = compose(compose(box, box), box);
+        const cube: unknown = deep(1);
+        expect(cube is int[][][]).toBe(true);
+        const wrap = compose(record, box);
+        const mapped: unknown = [1, 2].map(wrap)[1][0].a;
+        expect(mapped is int[]).toBe(true);
+        const typed: (text: str) => { a: str[] } [] = wrap;
+        const named: unknown = typed("k")[0].a;
+        expect(named is str[]).toBe(true);
+        const piped: unknown = (3 |> wrap)[0].a;
+        expect(piped is int[]).toBe(true);
+    });
+
+    await it("a call inside another call, or one that throws, does not change the type", async () => {
+        const twice = around(record);
+        const outer = twice(1, () => {
+            const inner: unknown = twice("a", null)[1].a;
+            expect(inner is str[]).toBe(true);
+            try {
+                twice(true, () => {
+                    throw new Error("stop");
+                });
+            } catch(e: Error) {
+                expect(e.message).toBe("stop");
+            }
+        });
+        const before: unknown = outer[0].a;
+        const after: unknown = outer[1].a;
+        expect(before is int[] && after is int[]).toBe(true);
+        expect(outer[1].a[0]).toBe(1);
+    });
+
+    await it("written type arguments reach code that runs later", async () => {
+        const made = compose<int, int[], Task<int[][]>>(box, later);
+        const rows: unknown = await made(1);
+        expect(rows is int[][]).toBe(true);
+    });
+
+    await it("a parenthesised generic function receives its type arguments", async () => {
+        const make = <T>(value: T): { a: T[] } => ({ a: [value] });
+        const made: unknown = (make)(1).a;
+        expect(made is int[]).toBe(true);
+    });
+
+    await it("a generic function given inside another generic function", async () => {
+        const rows = <T>(xs: T[]): T[][] => xs.map(box);
+        const made: unknown = rows([1, 2]);
+        expect(made is int[][]).toBe(true);
+    });
+});

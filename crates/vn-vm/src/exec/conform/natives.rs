@@ -22,9 +22,11 @@ pub(crate) fn conform_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> Nativ
 }
 
 pub(crate) fn fits_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let (value, text) = descriptor_args(ctx, args)?;
+    let [value, token] = args else {
+        return Err(mismatch("fits: expected a value and a type".to_string()));
+    };
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.fits(value, &text).map(VmValue::from_bool),
+        Some(boundary) => boundary.fits_token(*value, *token).map(VmValue::from_bool),
         None => Err(mismatch("fits: this context has no heap".to_string())),
     }
 }

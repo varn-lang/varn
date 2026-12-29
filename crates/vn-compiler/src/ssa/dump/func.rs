@@ -50,7 +50,7 @@ fn dump_block(out: &mut String, func: &SsaFunc, id: u32, block: &Block) {
                 | BackendTy::Bytes
                 | BackendTy::Decimal
                 | BackendTy::BigInt
-                | BackendTy::Array(_)
+                | BackendTy::Array(..)
                 | BackendTy::Map(..)
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)

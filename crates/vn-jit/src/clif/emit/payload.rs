@@ -115,7 +115,29 @@ pub(in crate::clif) fn emit_array_payload(
     let ok = b.create_block();
     b.ins().brif(indexable, ok, &[], slow, &[]);
     b.switch_to_block(ok);
-    b.ins().load(types::I64, m, slot, lay.payload_off as i32)
+    load_array_payload(b, slot, lay)
+}
+
+pub(in crate::clif) fn trusted_array_payload(
+    b: &mut FunctionBuilder,
+    obj: cranelift_codegen::ir::Value,
+    lay: &vn_jit_image::JitArrayLayout,
+) -> cranelift_codegen::ir::Value {
+    let (_, slot) = b.ins().isplit(obj);
+    load_array_payload(b, slot, lay)
+}
+
+fn load_array_payload(
+    b: &mut FunctionBuilder,
+    slot: cranelift_codegen::ir::Value,
+    lay: &vn_jit_image::JitArrayLayout,
+) -> cranelift_codegen::ir::Value {
+    b.ins().load(
+        types::I64,
+        cranelift_codegen::ir::MemFlagsData::trusted(),
+        slot,
+        lay.payload_off as i32,
+    )
 }
 
 pub(in crate::clif) fn array_disc(
@@ -152,8 +174,8 @@ pub(crate) enum Site {
     Unframed {
         closure: RunningClosure,
         ip: u32,
-        enter: usize,
-        leave: usize,
+        caller: usize,
+        args_offset: usize,
     },
 }
 
@@ -181,42 +203,60 @@ impl RunningClosure {
     }
 }
 
-pub(crate) fn enter_site(
+pub(crate) fn note_ip(
     b: &mut FunctionBuilder,
-    cc: cranelift_codegen::isa::CallConv,
     exec_ctx: cranelift_codegen::ir::Value,
-    site: &Site,
+    offset: usize,
+    ip: u32,
 ) {
-    match *site {
-        Site::Framed { offset, ip } => {
-            let at = b.ins().iconst(types::I64, i64::from(ip));
-            b.ins().store(
-                cranelift_codegen::ir::MemFlagsData::trusted(),
-                at,
-                exec_ctx,
-                offset as i32,
-            );
-        }
-        Site::Unframed {
-            closure, ip, enter, ..
-        } => {
-            let closure = closure.value(b, exec_ctx);
-            let at = b.ins().iconst(types::I64, i64::from(ip));
-            call_helper_void(b, cc, enter, &[exec_ctx, closure, at]);
-        }
-    }
+    let at = b.ins().iconst(types::I64, i64::from(ip));
+    b.ins().store(
+        cranelift_codegen::ir::MemFlagsData::trusted(),
+        at,
+        exec_ctx,
+        offset as i32,
+    );
 }
 
-pub(crate) fn leave_site(
+pub(crate) fn call_from_site(
     b: &mut FunctionBuilder,
     cc: cranelift_codegen::isa::CallConv,
     exec_ctx: cranelift_codegen::ir::Value,
-    site: &Site,
-) {
-    match *site {
-        Site::Framed { .. } => {}
-        Site::Unframed { leave, .. } => call_helper_void(b, cc, leave, &[exec_ctx]),
+    site: Option<&Site>,
+    helper: usize,
+    given: &[cranelift_codegen::ir::Value],
+) -> cranelift_codegen::ir::Value {
+    match site {
+        None => {}
+        Some(Site::Framed { offset, ip }) => note_ip(b, exec_ctx, *offset, *ip),
+        Some(Site::Unframed {
+            closure,
+            ip,
+            caller,
+            args_offset,
+        }) => {
+            assert!(
+                given.len() <= vn_jit_image::UNFRAMED_ARGS,
+                "a function without a frame passes more arguments than the context holds"
+            );
+            for (at, value) in given.iter().enumerate() {
+                let offset = args_offset + at * std::mem::size_of::<u64>();
+                b.ins().store(
+                    cranelift_codegen::ir::MemFlagsData::trusted(),
+                    *value,
+                    exec_ctx,
+                    offset as i32,
+                );
+            }
+            let closure = closure.value(b, exec_ctx);
+            let at = b.ins().iconst(types::I64, i64::from(*ip));
+            let target = crate::clif::reloc::helper_value(b, helper);
+            return call_helper(b, cc, *caller, &[exec_ctx, closure, at, target]);
+        }
     }
+    let mut args = vec![exec_ctx];
+    args.extend_from_slice(given);
+    call_helper(b, cc, helper, &args)
 }
 
 pub(in crate::clif) fn guard_overflow(
@@ -252,7 +292,7 @@ pub(in crate::clif) fn guard_overflow(
         cc,
         exec_ctx,
         helper,
-        &[exec_ctx, a_tag, a_payload, b_tag, b_payload],
+        &[a_tag, a_payload, b_tag, b_payload],
         error_flag_offset,
         native_result_offset,
         landing,
@@ -278,15 +318,9 @@ pub(in crate::clif) fn raise_and_leave(
     site: Option<&Site>,
 ) {
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
-    if let Some(site) = site {
-        enter_site(b, cc, exec_ctx, site);
-    }
     let zero = b.ins().iconst(types::I64, 0);
     b.ins().store(m, zero, exec_ctx, error_flag_offset);
-    call_helper_void(b, cc, helper, args);
-    if let Some(site) = site {
-        leave_site(b, cc, exec_ctx, site);
-    }
+    call_from_site(b, cc, exec_ctx, site, helper, args);
     let flag = b.ins().load(types::I64, m, exec_ctx, error_flag_offset);
     let silent = cold_block(b);
     let raised = cold_block(b);

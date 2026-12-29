@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::{inst, new_value};
-use crate::ssa::ir::{BlockId, Inst, SsaFunc, Value};
+use crate::ssa::ir::{Inst, SsaFunc, Value};
 use vn_types::ssa::{generator_slot, SsaOp};
 
 struct Slots {
@@ -10,28 +10,22 @@ struct Slots {
     home: BTreeMap<Value, usize>,
 }
 
-pub(super) fn run(func: &mut SsaFunc, frame: Value, survivors: &BTreeSet<Value>, body: BlockId) {
-    if survivors.is_empty() {
-        return;
-    }
+pub(super) fn run(func: &mut SsaFunc, frame: Value, survivors: &BTreeSet<Value>) {
+    let entry = func.entry;
+    let given = std::mem::take(&mut func.block_mut(entry).params);
+    let kept = survivors.iter().filter(|value| !given.contains(value));
     let slots = Slots {
         frame,
-        of: survivors
+        of: given
             .iter()
+            .chain(kept)
             .zip(generator_slot::FIRST_VALUE..)
             .map(|(&v, slot)| (v, slot))
             .collect(),
         home: definition_blocks(func, survivors),
     };
-    let entry_params = func.block(func.entry).params.clone();
     for b in 0..func.blocks.len() {
-        let params = if b == body.0 as usize {
-            entry_params.clone()
-        } else if b == func.entry.0 as usize {
-            Vec::new()
-        } else {
-            func.blocks[b].params.clone()
-        };
+        let params = func.blocks[b].params.clone();
         rewrite_block(func, &slots, b, &params);
     }
 }

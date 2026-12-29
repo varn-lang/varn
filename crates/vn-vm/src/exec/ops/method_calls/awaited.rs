@@ -13,7 +13,7 @@ use vn_types::value::ClassObj;
 
 fn enters_directly(closure: &VmClosure) -> bool {
     let proto = &closure.proto;
-    proto.is_async && !proto.is_generator && !proto.has_rest
+    proto.is_async && !proto.is_generator && !proto.has_rest()
 }
 
 impl ExecCtx {

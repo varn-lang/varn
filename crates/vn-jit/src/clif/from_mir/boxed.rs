@@ -4,7 +4,7 @@ use vn_types::ssa::SsaBinOp;
 
 use super::Ctx;
 
-use super::super::emit::{box_f64, box_int, unbox_f64_coerce, unbox_int};
+use super::super::emit::{box_f64, box_int, unbox_float, unbox_int};
 
 pub(super) fn emit_bin(
     b: &mut FunctionBuilder,
@@ -33,7 +33,7 @@ pub(super) fn emit_bin(
     super::exceptions::call_checked(b, ctx, helper, &[live, a_tag, a_payload, b_tag, b_payload])?;
     let boxed = crate::clif::emit::load_native_result(b, helpers, live);
     Ok(if dest_float {
-        unbox_f64_coerce(b, boxed)
+        unbox_float(b, boxed)
     } else {
         unbox_int(b, boxed)
     })

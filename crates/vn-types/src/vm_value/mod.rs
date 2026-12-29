@@ -26,7 +26,41 @@ pub const KIND_ENUM: u64 = 9;
 
 pub const TYPE_SHIFT: u32 = 32;
 
+pub enum FormWord {
+    Tag(u64),
+    Cell(u8),
+    Text,
+}
+
+impl FormWord {
+    pub const fn of(form: vn_core::ValueForm) -> Self {
+        use crate::cell;
+        use vn_core::ValueForm;
+        match form {
+            ValueForm::Null => FormWord::Tag(KIND_NULL),
+            ValueForm::Bool => FormWord::Tag(KIND_BOOL),
+            ValueForm::Int => FormWord::Tag(KIND_INT),
+            ValueForm::Float => FormWord::Tag(KIND_FLOAT),
+            ValueForm::Char => FormWord::Tag(KIND_CHAR),
+            ValueForm::U64 => FormWord::Tag(KIND_U64),
+            ValueForm::F32 => FormWord::Tag(KIND_F32),
+            ValueForm::PlainEnum => FormWord::Tag(KIND_ENUM),
+            ValueForm::Text => FormWord::Text,
+            ValueForm::EnumCell => FormWord::Cell(cell::CELL_KIND_VARIANT),
+            ValueForm::Instance => FormWord::Cell(cell::CELL_KIND_INSTANCE),
+            ValueForm::Array => FormWord::Cell(cell::CELL_KIND_ARRAY),
+            ValueForm::Map => FormWord::Cell(cell::CELL_KIND_MAP),
+            ValueForm::Set => FormWord::Cell(cell::CELL_KIND_SET),
+            ValueForm::Bytes => FormWord::Cell(cell::CELL_KIND_BYTES),
+            ValueForm::Decimal => FormWord::Cell(cell::CELL_KIND_DECIMAL),
+            ValueForm::BigInt => FormWord::Cell(cell::CELL_KIND_BIGINT),
+        }
+    }
+}
+
 pub const TOKEN_ELEMENT_SHIFT: u32 = 32;
+pub const TOKEN_STORAGE_SHIFT: u32 = 56;
+pub const TOKEN_ELEMENT_LIMIT: u32 = 1 << (TOKEN_STORAGE_SHIFT - TOKEN_ELEMENT_SHIFT);
 
 const SSO_LEN_SHIFT: u32 = 8;
 
@@ -129,10 +163,39 @@ impl VmValue {
     }
 
     #[inline(always)]
-    pub const fn type_token(type_id: u32, element: u32) -> Self {
+    pub const fn type_token(
+        type_id: u32,
+        element: u32,
+        storage: Option<vn_core::ArrayStorage>,
+    ) -> Self {
+        let settled = match storage {
+            Some(storage) => storage.bits() as u64 + 1,
+            None => 0,
+        };
         Self {
             tag: KIND_NULL,
-            payload: type_id as u64 | (element as u64) << TOKEN_ELEMENT_SHIFT,
+            payload: type_id as u64
+                | (element as u64) << TOKEN_ELEMENT_SHIFT
+                | settled << TOKEN_STORAGE_SHIFT,
+        }
+    }
+
+    #[inline(always)]
+    pub fn is_heap_text(self) -> bool {
+        self.is_cell_of(crate::cell::CELL_KIND_TEXT)
+    }
+
+    #[inline(always)]
+    fn is_cell_of(self, kind: u8) -> bool {
+        self.is_heap()
+            && unsafe { *(self.payload as *const u8).add(crate::cell::HEADER_KIND_OFF) == kind }
+    }
+
+    pub fn has_form(self, form: vn_core::ValueForm) -> bool {
+        match FormWord::of(form) {
+            FormWord::Tag(kind) => self.kind() == kind,
+            FormWord::Cell(kind) => self.is_cell_of(kind),
+            FormWord::Text => self.is_sso() || self.is_heap_text(),
         }
     }
 

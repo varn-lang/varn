@@ -115,9 +115,16 @@ fn reclass(desc: &TypeDesc, map: &mut dyn FnMut(&ClassRef) -> ClassRef) -> TypeD
                     .collect(),
             });
         }
-        if let TypeDesc::Enum { class, name, args } = node {
+        if let TypeDesc::Enum {
+            class,
+            name,
+            plain,
+            args,
+        } = node
+        {
             let class = map(class);
             return Some(TypeDesc::Enum {
+                plain: *plain,
                 class,
                 name: name.clone(),
                 args: args.iter().map(|arg| reclass(arg, map)).collect(),
@@ -185,18 +192,11 @@ pub(crate) fn born(heap: &Heap, value: VmValue, desc: &'static TypeDesc, scope: 
 }
 
 pub(crate) fn constant(heap: &Heap, text: &str) -> VmValue {
-    if let Some(birth) = heap.birth(text, &[]) {
-        return heap.type_token(birth.type_id);
-    }
-    let type_id = parse_descriptor(text).map_or(0, |desc| identity(heap, desc, None));
-    heap.remember_birth(
-        text,
-        &[],
-        Birth {
-            type_id,
-            nested: false,
-        },
-    );
+    let type_id = parse_descriptor(text).map_or(0, |desc| {
+        let type_id = identity(heap, desc, None);
+        heap.remember_spelling(desc, type_id);
+        type_id
+    });
     heap.type_token(type_id)
 }
 

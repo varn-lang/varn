@@ -12,7 +12,7 @@ pub(super) fn emit_scoped_function(
 ) -> TirFunction {
     let fn_ty = ctx
         .declared_types
-        .get(&f.id_offset)
+        .get(&f.id_at.offset)
         .copied()
         .filter(|t| matches!(t.kind(ctx.checker_table), TypeKind::Fn(_)));
     let arity = f.params.len();

@@ -1,0 +1,112 @@
+import { describe, it, expect } from "std:test"
+
+class Box {
+    value: int;
+    constructor(value: int) {
+        this.value = value
+    }
+}
+
+function* upTo(end: int): Generator<int> {
+    for(let i = 0; i < end; i = i + 1) {
+        yield i
+    }
+}
+
+function* boxes(end: int, label: str): Generator<Box> {
+    for(let i = 0; i < end; i = i + 1) {
+        const box = new Box(i + label.length)
+        yield box
+        if(box.value != i + label.length) {
+            throw new Error("the box changed")
+        }
+    }
+}
+
+function* chained(end: int): Generator<int> {
+    for(const value of upTo(end)) {
+        yield value * 2
+    }
+}
+
+function* failsAt(limit: int): Generator<int> {
+    let i = 0
+    while(true) {
+        if(i == limit) {
+            throw new RangeError(`stopped at ${i}`)
+        }
+        yield i
+        i = i + 1
+    }
+}
+
+class Source {
+    base: int
+    constructor(base: int) {
+        this.base = base
+    }
+    * from(count: int): Generator<int> {
+        for(let i = 0; i < count; i = i + 1) {
+            yield this.base + i
+        }
+    }
+}
+
+function total(values: Generator<int>): int {
+    let sum = 0
+    for(const value of values) {
+        sum = sum + value
+    }
+    return sum
+}
+
+function untilFailure(limit: int): str {
+    let seen = 0
+    try {
+        for(const _value of failsAt(limit)) {
+            seen = seen + 1
+        }
+    } catch(e) {
+        return `${seen} ${(e as Error).message}`
+    }
+    return "finished"
+}
+
+await describe("resuming generators", async () => {
+    await it("every value arrives", async () => {
+        for(let i = 0; i < 50; i = i + 1) {
+            expect(total(upTo(1000))).toBe(499500)
+            expect(total(chained(1000))).toBe(999000)
+            expect(total(new Source(5).from(1000))).toBe(504500)
+            expect(total(upTo(0))).toBe(0)
+        }
+    })
+
+    await it("objects held across a pause survive collections", async () => {
+        let sum = 0
+        for(const box of boxes(200000, "abc")) {
+            sum = sum + box.value
+        }
+        expect(sum).toBe(19999900000 + 600000)
+    })
+
+    await it("an error leaves the loop with its message", async () => {
+        for(let i = 0; i < 300; i = i + 1) {
+            expect(untilFailure(i)).toBe(`${i} stopped at ${i}`)
+        }
+    })
+
+    await it("two walks advance on their own", async () => {
+        const first = upTo(1000).iter()
+        const second = upTo(1000).iter()
+        for(let i = 0; i < 1000; i = i + 1) {
+            expect(first.next().unwrap()).toBe(i)
+            if(i % 2 == 0) {
+                expect(second.next().unwrap()).toBe(i / 2)
+            }
+        }
+        expect(first.next().isDone()).toBe(true)
+        expect(first.next().isDone()).toBe(true)
+        expect(second.next().unwrap()).toBe(500)
+    })
+})

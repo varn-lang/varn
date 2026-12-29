@@ -120,6 +120,25 @@ impl CheckerTyTable {
         }
     }
 
+    pub fn unions(&self) -> Vec<TyListId> {
+        let mut unions: Vec<TyListId> = self
+            .base
+            .entries
+            .values()
+            .chain(self.delta_entries.values())
+            .filter_map(|kind| {
+                if let TypeKind::Union(members) = kind {
+                    Some(*members)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        unions.sort_unstable();
+        unions.dedup();
+        unions
+    }
+
     pub fn len(&self) -> usize {
         self.base.entries.len() + self.delta_entries.len()
     }

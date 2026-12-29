@@ -19,7 +19,6 @@ crate::named_enum! {
         Copy => "copy",
         Parallel => "parallel",
         ParallelEntry => "parallel-entry",
-        AdoptElements => "adopt-elements",
         Fits => "fits",
         FitsIn => "fits-in",
         Reify => "reify",

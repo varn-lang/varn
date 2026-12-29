@@ -88,6 +88,7 @@ impl SsaOp {
             | SsaOp::LoadUpvalue { .. }
             | SsaOp::IsNull { .. }
             | SsaOp::TypeTest { .. }
+            | SsaOp::KindTest { .. }
             | SsaOp::IsArray { .. }
             | SsaOp::GetEnumTag { .. }
             | SsaOp::InstanceClass { .. }
@@ -133,9 +134,6 @@ impl SsaOp {
             | SsaOp::GetSuper { .. }
             | SsaOp::GetSuperSlot { .. }
             | SsaOp::BuildArraySpread { .. }
-            | SsaOp::BuildObjectSpread { .. }
-            | SsaOp::ObjectMerge { .. }
-            | SsaOp::ObjectRest { .. }
             | SsaOp::GetPropertyMaybe { .. }
             | SsaOp::SuperCall { .. }
             | SsaOp::SuperMethodCall { .. }
@@ -198,7 +196,7 @@ fn native(op_id: u64) -> Effects {
 }
 
 fn may_call_back(op_id: u64) -> bool {
-    if [RuntimeOp::StrIndex, RuntimeOp::Stamp]
+    if [RuntimeOp::StrIndex, RuntimeOp::Stamp, RuntimeOp::Fits]
         .iter()
         .any(|op| op.id() == op_id)
     {

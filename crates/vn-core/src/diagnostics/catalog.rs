@@ -59,6 +59,7 @@ crate::named_enum! {
         IsNeverTrue = 3043 => "is-never-true",
         ImportCycle = 3044 => "import-cycle",
         TypeArgumentsNotForwarded = 3045 => "type-arguments-not-forwarded",
+        SpreadNeedsFields = 3046 => "spread-needs-fields",
         TypeArgInferenceFailed = 3201 => "type-arg-inference-failed",
         ConstraintViolation = 3202 => "constraint-violation",
         WrongTypeArgCount = 3203 => "wrong-type-arg-count",

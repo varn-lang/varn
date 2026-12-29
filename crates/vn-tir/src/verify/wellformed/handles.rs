@@ -62,7 +62,7 @@ fn missing_handles(m: &TirModule, ty: BackendTy) -> Vec<String> {
                 .then(|| format!("SigId({})", signature.0)),
             None,
         ],
-        BackendTy::Array(inner)
+        BackendTy::Array(inner, _)
         | BackendTy::Set(inner)
         | BackendTy::Range(inner)
         | BackendTy::Task(inner)
@@ -141,7 +141,7 @@ pub(super) fn check_res(
                             | BackendTy::Bytes
                             | BackendTy::Decimal
                             | BackendTy::BigInt
-                            | BackendTy::Array(_)
+                            | BackendTy::Array(..)
                             | BackendTy::Map(..)
                             | BackendTy::Set(_)
                             | BackendTy::Range(_)
@@ -212,7 +212,7 @@ pub(super) fn check_res(
                             | BackendTy::Bytes
                             | BackendTy::Decimal
                             | BackendTy::BigInt
-                            | BackendTy::Array(_)
+                            | BackendTy::Array(..)
                             | BackendTy::Map(..)
                             | BackendTy::Set(_)
                             | BackendTy::Range(_)

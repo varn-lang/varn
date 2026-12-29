@@ -3,7 +3,7 @@ use cranelift_frontend::FunctionBuilder;
 
 use super::{load_value, Ctx};
 
-use super::super::emit::{box_bool, box_f64, box_int, call_helper, unbox_f64_coerce, unbox_int};
+use super::super::emit::{box_bool, box_f64, box_int, call_helper, unbox_float, unbox_int};
 use vn_types::ssa::ValueId;
 
 pub(super) fn exec_ctx(ctx: &Ctx<'_>) -> Value {
@@ -58,7 +58,7 @@ pub(super) fn unbox_dest(
             unbox_int(b, boxed)
         }
         vn_types::register_meta::SlotKind::Float | vn_types::register_meta::SlotKind::F32 => {
-            unbox_f64_coerce(b, boxed)
+            unbox_float(b, boxed)
         }
         vn_types::register_meta::SlotKind::Bool => super::super::emit::unbox_bool(b, boxed),
         vn_types::register_meta::SlotKind::Char => super::super::emit::unbox_char(b, boxed),
@@ -98,13 +98,31 @@ pub(super) fn emit_unary_boxed(
     Ok(crate::clif::emit::load_native_result(b, ctx.helpers, ectx))
 }
 
+pub(super) fn is_surely_an_enum(mir: &vn_types::mir::MirProto, operand: ValueId) -> bool {
+    use vn_types::mir::{MirTy, RefShape};
+    matches!(
+        mir.values[operand.0 as usize].ty,
+        MirTy::Variant
+            | MirTy::Ref {
+                shape: RefShape::EnumCell,
+                nullable: false,
+            }
+    )
+}
+
 pub(super) fn emit_enum_tag(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     values: &[Option<Value>],
     operand: ValueId,
 ) -> Result<Value, String> {
+    if ctx.mir.value_ty(operand) == vn_types::register_meta::SlotKind::Variant {
+        let payload = load_value(b, ctx, values, operand)?;
+        let low = b.ins().ireduce(types::I32, payload);
+        return Ok(b.ins().sextend(types::I64, low));
+    }
     let (tag, payload) = boxed_parts(b, ctx, values, operand)?;
+    let certain = is_surely_an_enum(ctx.mir, operand);
     let is_variant = b.ins().icmp_imm_u(
         cranelift_codegen::ir::condcodes::IntCC::Equal,
         tag,
@@ -112,35 +130,39 @@ pub(super) fn emit_enum_tag(
     );
     let fast = b.create_block();
     let other = b.create_block();
-    let on_heap = b.create_block();
     let in_cell = b.create_block();
-    let slow = crate::clif::emit::cold_block(b);
     let cont = b.create_block();
     b.append_block_param(cont, types::I64);
     b.ins().brif(is_variant, fast, &[], other, &[]);
 
     let flags = cranelift_codegen::ir::MemFlagsData::trusted();
+    let slow = (!certain).then(|| crate::clif::emit::cold_block(b));
     b.switch_to_block(other);
-    let is_heap = b.ins().icmp_imm_u(
-        cranelift_codegen::ir::condcodes::IntCC::Equal,
-        tag,
-        vn_types::vm_value::KIND_HEAP as i64,
-    );
-    b.ins().brif(is_heap, on_heap, &[], slow, &[]);
+    if let Some(slow) = slow {
+        let is_heap = b.ins().icmp_imm_u(
+            cranelift_codegen::ir::condcodes::IntCC::Equal,
+            tag,
+            vn_types::vm_value::KIND_HEAP as i64,
+        );
+        let on_heap = b.create_block();
+        b.ins().brif(is_heap, on_heap, &[], slow, &[]);
 
-    b.switch_to_block(on_heap);
-    let cell_kind = b.ins().uload8(
-        types::I64,
-        flags,
-        payload,
-        vn_types::cell::HEADER_KIND_OFF as i32,
-    );
-    let is_cell = b.ins().icmp_imm_u(
-        cranelift_codegen::ir::condcodes::IntCC::Equal,
-        cell_kind,
-        i64::from(vn_types::cell::CELL_KIND_VARIANT),
-    );
-    b.ins().brif(is_cell, in_cell, &[], slow, &[]);
+        b.switch_to_block(on_heap);
+        let cell_kind = b.ins().uload8(
+            types::I64,
+            flags,
+            payload,
+            vn_types::cell::HEADER_KIND_OFF as i32,
+        );
+        let is_cell = b.ins().icmp_imm_u(
+            cranelift_codegen::ir::condcodes::IntCC::Equal,
+            cell_kind,
+            i64::from(vn_types::cell::CELL_KIND_VARIANT),
+        );
+        b.ins().brif(is_cell, in_cell, &[], slow, &[]);
+    } else {
+        b.ins().jump(in_cell, &[]);
+    }
 
     b.switch_to_block(in_cell);
     let def = b.ins().load(
@@ -162,12 +184,14 @@ pub(super) fn emit_enum_tag(
     let wide = b.ins().sextend(types::I64, low);
     b.ins().jump(cont, &[wide.into()]);
 
-    b.switch_to_block(slow);
-    let ectx = exec_ctx(ctx);
-    super::exceptions::call_checked(b, ctx, ctx.helpers.get_enum_tag, &[ectx, tag, payload])?;
-    let boxed = crate::clif::emit::load_native_result(b, ctx.helpers, ectx);
-    let from_helper = unbox_int(b, boxed);
-    b.ins().jump(cont, &[from_helper.into()]);
+    if let Some(slow) = slow {
+        b.switch_to_block(slow);
+        let ectx = exec_ctx(ctx);
+        super::exceptions::call_checked(b, ctx, ctx.helpers.get_enum_tag, &[ectx, tag, payload])?;
+        let boxed = crate::clif::emit::load_native_result(b, ctx.helpers, ectx);
+        let from_helper = unbox_int(b, boxed);
+        b.ins().jump(cont, &[from_helper.into()]);
+    }
 
     b.switch_to_block(cont);
     Ok(b.block_params(cont)[0])

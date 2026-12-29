@@ -23,21 +23,6 @@ impl<'m> Builder<'m> {
         ))
     }
 
-    pub(super) fn lower_object_rest(
-        &mut self,
-        object: &TirExpr,
-        skip_keys: &[std::sync::Arc<str>],
-    ) -> Result<Value> {
-        let o = self.lower_expr(object)?;
-        Ok(self.emit(
-            SsaOp::ObjectRest {
-                object: o,
-                skip_keys: skip_keys.to_vec(),
-            },
-            BackendTy::Dynamic(DynReason::Runtime),
-        ))
-    }
-
     pub(super) fn lower_bind_extension(
         &mut self,
         func: &std::sync::Arc<str>,

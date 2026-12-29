@@ -17,7 +17,7 @@ pub(super) fn is_structural(ty: BackendTy) -> bool {
     matches!(
         ty,
         BackendTy::Literal(_)
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Tuple(_)
@@ -71,6 +71,7 @@ fn may_hold_an_untyped_container(kind: &TirExprKind) -> bool {
         | TirExprKind::VariantName { .. }
         | TirExprKind::VariantPayload { .. }
         | TirExprKind::TypeTest { .. }
+        | TirExprKind::KindTest { .. }
         | TirExprKind::ShapeTest { .. }
         | TirExprKind::DynamicTypeTest { .. }
         | TirExprKind::Closure { .. }
@@ -81,7 +82,6 @@ fn may_hold_an_untyped_container(kind: &TirExprKind) -> bool {
         | TirExprKind::SuperField { .. }
         | TirExprKind::RangeLit { .. }
         | TirExprKind::TypeArgs(_)
-        | TirExprKind::ObjectRest { .. }
         | TirExprKind::BindExtension { .. } => false,
     }
 }
@@ -138,7 +138,7 @@ impl<'m> Builder<'m> {
                 && self.tir.types.get(id) == BackendTy::Dynamic(DynReason::Opaque)
         };
         let claimed = match ty {
-            BackendTy::Array(el) | BackendTy::Set(el) => !opaque(el),
+            BackendTy::Array(el, _) | BackendTy::Set(el) => !opaque(el),
             BackendTy::Map(key, val) => !opaque(key) && !opaque(val),
             BackendTy::Unique(..)
             | BackendTy::Literal(_)
@@ -171,6 +171,7 @@ impl<'m> Builder<'m> {
         let held = self.value_ty(value);
         let mut describer = self.describer();
         let desc = describer.describe(ty)?;
+        self.agree_on_storage(ty, &desc)?;
         let born = if let TypeDesc::Nullable(inner) = &desc {
             inner
         } else {
@@ -187,6 +188,21 @@ impl<'m> Builder<'m> {
         Ok(self.call_typed_op(value, &[], &desc, &sources, held, op.id()))
     }
 
+    fn agree_on_storage(&self, ty: BackendTy, desc: &TypeDesc) -> Result<()> {
+        let sealed = if let TypeDesc::Array(element) = desc {
+            element.element_storage()
+        } else {
+            None
+        };
+        let built = self.array_storage(ty);
+        match sealed {
+            Some(sealed) if sealed != built => Err(crate::OptError::Internal(format!(
+                "an array of '{desc}' is built as {built:?} and sealed as {sealed:?}"
+            ))),
+            Some(_) | None => Ok(()),
+        }
+    }
+
     pub(super) fn lower_conform_op(
         &mut self,
         v: Value,
@@ -201,8 +217,21 @@ impl<'m> Builder<'m> {
                 "a function that a decorator or `@parallel` replaces cannot test or cast against its own type parameter: the call's type arguments do not reach it",
             ));
         }
-        let Some(sources) = self.type_sources(&describer)? else {
-            return Ok(self.call_typed_op(v, &[], &desc, &[], ty, op_id));
+        if op_id == RuntimeOp::Fits.id() && is_constant(&describer, &desc) {
+            let token = self.constant_type(&desc);
+            return Ok(self.emit(
+                SsaOp::CallNativeOp {
+                    object: v,
+                    args: vec![token],
+                    op_id,
+                },
+                ty,
+            ));
+        }
+        let sources = match self.type_sources(&describer)? {
+            Some(sources) => sources,
+            None if op_id == RuntimeOp::Fits.id() => [self.null_value(), self.null_value()],
+            None => return Ok(self.call_typed_op(v, &[], &desc, &[], ty, op_id)),
         };
         let closing = if op_id == RuntimeOp::Conform.id() || op_id == RuntimeOp::Decode.id() {
             RuntimeOp::DecodeIn.id()

@@ -1,39 +1,26 @@
 use super::*;
 
 impl CellSpace {
-    #[inline]
     pub(super) fn used_of(&self, class_index: usize, block: NonNull<Block>) -> usize {
         let b = block_ref(block);
-        if self.classes[class_index].active == Some(block) {
-            let cell = CELL_CLASSES[b.class as usize] as u64;
-            ((self.classes[class_index].lane.bump - b.cells_start()) / cell) as usize
+        let class = &self.classes[class_index];
+        if class.active == Some(block) && class.at_the_end {
+            let cell = CELL_CLASSES[class_index] as u64;
+            ((class.lane.bump - b.cells_start()) / cell) as usize
         } else {
             b.used as usize
         }
     }
 
-    #[inline]
-    pub(super) fn free_head_of(&self, class_index: usize, block: NonNull<Block>) -> u64 {
-        if self.classes[class_index].active == Some(block) {
-            self.classes[class_index].lane.free
+    pub(super) fn free_count_of(&self, class_index: usize, block: NonNull<Block>) -> usize {
+        let class = &self.classes[class_index];
+        let unopened = if class.active == Some(block) && !class.at_the_end {
+            ((class.limit - class.lane.bump) / CELL_CLASSES[class_index] as u64) as usize
         } else {
-            block_ref(block).free_head
-        }
-    }
-
-    pub(super) fn free_count_of(
-        &self,
-        class_index: usize,
-        block: NonNull<Block>,
-        cell: usize,
-    ) -> usize {
-        let mut n = 0;
-        let mut r = self.free_head_of(class_index, block);
-        while r != 0 && n <= cells_per_block(cell) {
-            n += 1;
-            r = unsafe { *blocks::next_free(r) };
-        }
-        n
+            0
+        };
+        let holes = block_ref(block).holes();
+        unopened + holes.map(|(_, hole)| hole.cells as usize).sum::<usize>()
     }
 
     fn new_block(&mut self, class: usize) -> NonNull<Block> {
@@ -45,7 +32,7 @@ impl CellSpace {
 
     pub(super) fn has_room(block: NonNull<Block>, cell: usize) -> bool {
         let b = block_ref(block);
-        b.free_head != 0 || b.used < cells_per_block(cell) as u32
+        b.is_vacant() || b.hole != 0 || b.used < cells_per_block(cell) as u32
     }
 
     fn block_with_room(&mut self, class: usize) -> NonNull<Block> {
@@ -77,51 +64,98 @@ impl CellSpace {
     }
 
     fn activate(&mut self, class: usize, block: NonNull<Block>) {
-        let cell = CELL_CLASSES[class];
-        let b = block_ref(block);
-        let start = b.cells_start();
-        let lane = &mut self.classes[class].lane;
-        lane.free = b.free_head;
-        lane.bump = start + b.used as u64 * cell as u64;
-        lane.end = start + cells_span(cell);
+        let b = block_ref_mut(block);
+        if b.is_vacant() {
+            b.start_over();
+        }
         self.classes[class].active = Some(block);
+        self.open_run(class);
+    }
+
+    fn open_run(&mut self, class: usize) -> bool {
+        let cell = CELL_CLASSES[class];
+        let Some(block) = self.classes[class].active else {
+            return false;
+        };
+        let b = block_ref_mut(block);
+        let hole = b.first_hole();
+        let (start, limit) = match hole {
+            Some((at, hole)) => {
+                b.hole = hole.next;
+                (at, at + (hole.cells as usize * cell) as u64)
+            }
+            None => (b.used_end(cell), b.cells_start() + cells_span(cell)),
+        };
+        if start == limit {
+            return false;
+        }
+        let held = &mut self.classes[class];
+        held.at_the_end = hole.is_none();
+        held.limit = limit;
+        held.lane.start = start;
+        held.lane.bump = start;
+        held.lane.end = start;
+        self.widen_run(class);
+        true
+    }
+
+    fn widen_run(&mut self, class: usize) {
+        const RUN_BYTES: usize = 16 * 1024;
+        let cell = CELL_CLASSES[class];
+        let cells = self.run_cells.unwrap_or((RUN_BYTES / cell).max(1));
+        let held = &mut self.classes[class];
+        let end = held.limit.min(held.lane.end + (cells * cell) as u64);
+        self.opened += end - held.lane.end;
+        held.lane.end = end;
+    }
+
+    fn close_run(&mut self, class: usize) {
+        let cell = CELL_CLASSES[class];
+        let held = &mut self.classes[class];
+        let Some(block) = held.active else {
+            return;
+        };
+        let lane = std::mem::take(&mut held.lane);
+        let limit = std::mem::take(&mut held.limit);
+        let b = block_ref_mut(block);
+        if lane.bump > lane.start {
+            b.nursing = true;
+            self.runs.push(Run {
+                start: lane.start,
+                end: lane.bump,
+            });
+        }
+        if std::mem::take(&mut held.at_the_end) {
+            b.used = ((lane.bump - b.cells_start()) / cell as u64) as u32;
+        } else if lane.bump < limit {
+            b.give_back(lane.bump, limit, cell);
+        }
     }
 
     pub(super) fn detach(&mut self, class: usize) {
-        let Some(block) = self.classes[class].active else {
-            return;
-        };
-        let cell = CELL_CLASSES[class];
-        let lane = &mut self.classes[class].lane;
-        let free = lane.free;
-        let bump = lane.bump;
-        lane.free = 0;
-        lane.bump = 0;
-        lane.end = 0;
-        self.classes[class].active = None;
-        let b = block_ref_mut(block);
-        b.free_head = free;
-        b.used = ((bump - b.cells_start()) / cell as u64) as u32;
+        self.close_run(class);
+        if let Some(block) = self.classes[class].active.take()
+            && Self::has_room(block, CELL_CLASSES[class])
+        {
+            self.queue_reusable(class, block);
+        }
+    }
+
+    pub(in crate::heap) fn detach_all(&mut self) {
+        for class in 0..self.classes.len() {
+            self.detach(class);
+        }
     }
 
     #[inline]
     fn take(&mut self, class: usize) -> HeapRef {
-        let cell = CELL_CLASSES[class];
+        let cell = CELL_CLASSES[class] as u64;
         loop {
-            if self.classes[class].active.is_some() {
-                let lane = &mut self.classes[class].lane;
-                if lane.free != 0 {
-                    let r = lane.free;
-                    let next = unsafe { *blocks::next_free(r) };
-                    lane.free = next;
-                    blocks::prefetch_cell(next, cell);
-                    return unsafe { HeapRef::from_addr_unchecked(r) };
-                }
-                if lane.bump + cell as u64 <= lane.end {
-                    let r = lane.bump;
-                    lane.bump += cell as u64;
-                    return unsafe { HeapRef::from_addr_unchecked(r) };
-                }
+            let lane = &mut self.classes[class].lane;
+            if lane.bump < lane.end {
+                let r = lane.bump;
+                lane.bump += cell;
+                return unsafe { HeapRef::from_addr_unchecked(r) };
             }
             self.refill(class);
         }
@@ -129,7 +163,16 @@ impl CellSpace {
 
     #[cold]
     fn refill(&mut self, class: usize) {
-        self.detach(class);
+        let held = &self.classes[class];
+        if held.lane.end < held.limit {
+            self.widen_run(class);
+            return;
+        }
+        self.close_run(class);
+        if self.open_run(class) {
+            return;
+        }
+        self.classes[class].active = None;
         let block = self.block_with_room(class);
         self.activate(class, block);
     }
@@ -156,6 +199,15 @@ impl CellSpace {
         if state == SlotState::Old {
             self.old_births += 1;
         }
+        if class == CELL_CLASS_LARGE {
+            if state == SlotState::Young {
+                self.large_born.push(r);
+            }
+        } else if state == SlotState::Old {
+            let b = block_ref_mut(block_of(r.addr()));
+            b.tenured += 1;
+            b.fresh += 1;
+        }
         if self.native {
             self.native_roots.push(r);
         }
@@ -173,6 +225,7 @@ impl CellSpace {
             .unwrap_or_else(|| std::alloc::handle_alloc_error(large_layout(bytes)));
         let r = unsafe { HeapRef::from_addr_unchecked(ptr.as_ptr() as u64) };
         self.large.insert(r.addr(), bytes);
+        self.opened += bytes as u64;
         r
     }
 
@@ -216,19 +269,78 @@ impl CellSpace {
                     );
                 }
             }
-            let active = self.classes[class as usize].active == Some(block);
-            let head = if active {
-                self.classes[class as usize].lane.free
-            } else {
-                block_ref(block).free_head
-            };
-            unsafe { *blocks::next_free(r.addr()) = head };
-            block_ref_mut(block).free_head = r.addr();
-            if active {
-                self.classes[class as usize].lane.free = r.addr();
-            } else if block_ref(block).swept != 0 {
+            let b = block_ref_mut(block);
+            let cell = CELL_CLASSES[class as usize];
+            b.tenured -= 1;
+            b.give_back(r.addr(), r.addr() + cell as u64, cell);
+            if b.swept != 0 {
                 self.queue_reusable(class as usize, block);
             }
         }
+    }
+
+    pub(in crate::heap) fn lies_dead(&self, run: Run) -> bool {
+        let b = block_ref(block_of(run.start));
+        b.fresh == 0 && b.visit == 0 && !self.check_allocs
+    }
+
+    pub(in crate::heap) fn cells_of(&self, run: Run) -> (usize, u64) {
+        let cell = CELL_CLASSES[block_ref(block_of(run.start)).class as usize];
+        ((run.end - run.start) as usize / cell, run.end - run.start)
+    }
+
+    pub(in crate::heap) fn cell_in(&self, run: Run, index: usize) -> HeapRef {
+        let cell = CELL_CLASSES[block_ref(block_of(run.start)).class as usize];
+        unsafe { HeapRef::from_addr_unchecked(run.start + (index * cell) as u64) }
+    }
+
+    pub(in crate::heap) fn give_back(&mut self, run: Run, cells: std::ops::Range<usize>) {
+        if cells.is_empty() {
+            return;
+        }
+        let b = block_ref_mut(block_of(run.start));
+        let cell = CELL_CLASSES[b.class as usize];
+        let at = |index: usize| run.start + (index * cell) as u64;
+        b.give_back(at(cells.start), at(cells.end), cell);
+    }
+
+    pub(in crate::heap) fn bury(&mut self, r: HeapRef) {
+        let h = header(r);
+        if h.state & NEEDS_DROP != 0 {
+            unsafe { Self::drop_object(r) };
+        }
+        h.state = SlotState::Free as u8;
+    }
+
+    pub(in crate::heap) fn settle_young(&mut self, r: HeapRef) {
+        set_age(r, SlotState::Survivor);
+        if header(r).class != CELL_CLASS_LARGE {
+            block_ref_mut(block_of(r.addr())).tenured += 1;
+        }
+    }
+
+    pub(in crate::heap) fn end_runs(&mut self, runs: &[Run]) {
+        for run in runs {
+            let block = block_of(run.start);
+            let b = block_ref_mut(block);
+            b.fresh = 0;
+            b.nursing = false;
+            let class = b.class as usize;
+            if Self::has_room(block, CELL_CLASSES[class]) {
+                self.queue_reusable(class, block);
+            }
+        }
+        self.opened = 0;
+    }
+
+    pub(crate) fn young_cells(&self) -> usize {
+        let closed: usize = self.runs.iter().map(|&run| self.cells_of(run).0).sum();
+        let open = self
+            .classes
+            .iter()
+            .zip(CELL_CLASSES)
+            .map(|(class, cell)| (class.lane.bump - class.lane.start) as usize / cell)
+            .sum::<usize>();
+        closed + open + self.large_born.len()
     }
 }

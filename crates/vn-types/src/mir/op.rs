@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 use vn_core::intrinsic_ops::math::{MathArity, MathOp};
+use vn_core::op_id::KnownOp;
+use vn_core::runtime_ops::RuntimeOp;
 use vn_core::{ArrayStorage, IntKind, NumKind, ValueConv};
 
 use super::MirProto;
@@ -10,13 +12,35 @@ use crate::ssa::{SsaOp, ValueId, Views};
 pub enum ViewKind {
     Array(ArrayStorage),
     Bytes,
+    Text,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum TextRead {
+    Code,
+    Step,
+    Letter,
+}
+
+impl TextRead {
+    pub fn of_native(op_id: u64) -> Option<Self> {
+        if op_id == KnownOp::StrCharCodeAt.id() {
+            Some(TextRead::Code)
+        } else if op_id == RuntimeOp::StrStep.id() {
+            Some(TextRead::Step)
+        } else if op_id == RuntimeOp::StrIndex.id() {
+            Some(TextRead::Letter)
+        } else {
+            None
+        }
+    }
 }
 
 impl ViewKind {
     pub fn element(self) -> ArrayStorage {
         match self {
             ViewKind::Array(storage) => storage,
-            ViewKind::Bytes => ArrayStorage::U8,
+            ViewKind::Bytes | ViewKind::Text => ArrayStorage::U8,
         }
     }
 }
@@ -45,6 +69,12 @@ pub enum MirOp {
         value: ValueId,
         checked: bool,
     },
+    TextLoad {
+        view: ValueId,
+        text: ValueId,
+        index: ValueId,
+        read: TextRead,
+    },
     Covers {
         guards: Vec<(ValueId, i64)>,
     },
@@ -62,6 +92,7 @@ impl MirOp {
             | MirOp::RefreshView { .. }
             | MirOp::ElementLoad { .. }
             | MirOp::ElementStore { .. }
+            | MirOp::TextLoad { .. }
             | MirOp::Covers { .. }
             | MirOp::Forward { .. } => None,
         }
@@ -94,6 +125,13 @@ impl MirOp {
                 f(index);
                 f(value);
             }
+            MirOp::TextLoad {
+                view, text, index, ..
+            } => {
+                f(view);
+                f(text);
+                f(index);
+            }
             MirOp::Covers { guards } => guards.iter_mut().for_each(|(view, _)| f(view)),
             MirOp::Forward { value } => f(value),
         }
@@ -108,6 +146,13 @@ impl MirOp {
                 f(*array);
             }
             MirOp::Forward { value } => f(*value),
+            MirOp::TextLoad {
+                view, text, index, ..
+            } => {
+                f(*view);
+                f(*text);
+                f(*index);
+            }
             MirOp::Covers { guards } => guards.iter().for_each(|(view, _)| f(*view)),
             MirOp::ElementLoad {
                 view, array, index, ..
@@ -157,6 +202,7 @@ impl MirProto {
             | MirOp::RefreshView { .. }
             | MirOp::ElementLoad { .. }
             | MirOp::ElementStore { .. }
+            | MirOp::TextLoad { .. }
             | MirOp::Covers { .. }
             | MirOp::Forward { .. } => true,
         }
@@ -192,6 +238,15 @@ impl MirProto {
             .iter()
             .all(|arg| self.value_ty(*arg) == SlotKind::Float);
         (arity_fits && all_float).then_some(op)
+    }
+
+    pub fn is_certain_cast(&self, dest: Option<ValueId>) -> bool {
+        dest.is_some_and(|dest| {
+            self.facts
+                .certain_casts
+                .binary_search_by_key(&dest.0, |value| value.0)
+                .is_ok()
+        })
     }
 
     pub fn is_inline_convert(&self, operand: ValueId, conv: ValueConv) -> bool {

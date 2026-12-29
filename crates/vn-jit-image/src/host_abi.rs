@@ -1,10 +1,12 @@
 use vn_types::{NativeCallee, VmValue};
 
-pub const JIT_HELPERS_VERSION: u32 = 38;
+pub const JIT_HELPERS_VERSION: u32 = 41;
 
 pub const NATIVE_FRAMELESS: u64 = 1 << 63;
 
 pub const NATIVE_REST: u64 = 1 << 62;
+
+pub const NATIVE_GENERATOR: u64 = 1 << 61;
 
 #[derive(Debug, Clone, Copy)]
 #[repr(C)]
@@ -35,6 +37,8 @@ pub struct JitArrayLayout {
     pub elems_owned_bit: usize,
 }
 
+pub const UNFRAMED_ARGS: usize = 6;
+
 #[derive(Debug, Clone, Copy)]
 #[repr(C)]
 pub struct JitBufferLayout {
@@ -55,14 +59,23 @@ pub struct JitBufferLayout {
     pub vec_len_off: usize,
 }
 
+#[derive(Debug, Clone, Copy, Default, Hash)]
+pub struct JitGeneratorLayout {
+    pub running_off: usize,
+    pub cell_off: usize,
+    pub status_off: usize,
+    pub suspended: usize,
+    pub in_progress: usize,
+    pub slots_off: usize,
+    pub closure_off: usize,
+    pub outer_off: usize,
+}
+
 #[derive(Debug, Clone, Copy, Default)]
 #[repr(C)]
 pub struct JitInstanceAlloc {
     pub cells_off: usize,
     pub classes_off: usize,
-
-    pub young_off: usize,
-    pub born_off: usize,
 
     pub native_off: usize,
 
@@ -70,6 +83,8 @@ pub struct JitInstanceAlloc {
 
     pub class_ref_off: usize,
     pub class_id_off: usize,
+    pub class_extended_off: usize,
+    pub type_answers_off: usize,
 
     pub hotspot_off: usize,
 }
@@ -189,6 +204,7 @@ pub struct JitHelpers {
     pub await_helper: usize,
     pub generator_enter: usize,
     pub generator_leave: usize,
+    pub generator_settle: usize,
     pub generator_save: usize,
     pub generator_restore: usize,
     pub bind_method: usize,
@@ -199,7 +215,6 @@ pub struct JitHelpers {
     pub bit_or: usize,
     pub bit_xor: usize,
     pub build_array_window: usize,
-    pub build_empty_object: usize,
     pub build_map_window: usize,
     pub array_index_of: usize,
     pub build_object_window: usize,
@@ -225,6 +240,7 @@ pub struct JitHelpers {
     pub gte: usize,
     pub inherit: usize,
     pub type_test: usize,
+    pub type_fits: usize,
     pub intrinsic_window: usize,
     pub math_floor: usize,
     pub math_ceil: usize,
@@ -249,12 +265,10 @@ pub struct JitHelpers {
     pub jit_super_invoke_slot_window: usize,
     pub jit_call_native_spread_window: usize,
     pub jit_call_native_window: usize,
-    pub jit_call_self_window: usize,
     pub jit_call_spread_window: usize,
     pub jit_invoke_window: usize,
     pub jit_note_slow_call: usize,
-    pub jit_enter_raise: usize,
-    pub jit_leave_raise: usize,
+    pub jit_call_unframed: usize,
     pub jit_unwind_self: usize,
     pub jit_push_native_frame: usize,
     pub jit_release_closure: usize,
@@ -273,9 +287,6 @@ pub struct JitHelpers {
     pub mul: usize,
     pub negate: usize,
     pub neq: usize,
-    pub object_merge: usize,
-    pub object_rest: usize,
-    pub object_rest_window: usize,
     pub op_in: usize,
     pub pow: usize,
     pub range: usize,
@@ -295,7 +306,6 @@ pub struct JitHelpers {
     pub store_upvalue: usize,
     pub str_append: usize,
     pub str_ascii_bytes: usize,
-    pub str_ascii_len: usize,
     pub str_char_at: usize,
     pub str_char_code_at: usize,
     pub str_concat: usize,
@@ -318,6 +328,7 @@ pub struct JitHelpers {
     pub sub: usize,
     pub to_string: usize,
     pub kind_of_val: usize,
+    pub kind_test: usize,
     pub ushr: usize,
     pub wrap_spread: usize,
     pub resolve_native_op: fn(u64) -> Option<&'static NativeCallee>,
@@ -326,11 +337,12 @@ pub struct JitHelpers {
     pub object_layout: JitObjectLayout,
     pub instance_alloc: JitInstanceAlloc,
     pub heap_field_offset: usize,
-    pub young_len_offset: usize,
-    pub young_limit_offset: usize,
+    pub nursery_opened_offset: usize,
+    pub nursery_limit_offset: usize,
     pub jit_native_result_offset: usize,
-    pub generator_frame_offset: usize,
+    pub generator_layout: JitGeneratorLayout,
     pub jit_error_flag_offset: usize,
+    pub jit_unframed_args_offset: usize,
     pub jit_leave_at_offset: usize,
     pub jit_suspended_offset: usize,
     pub jit_osr_ip_offset: usize,
@@ -363,14 +375,15 @@ impl JitHelpers {
             &self.frame_layout,
             &self.call_layout,
             &self.str_layout,
+            &self.generator_layout,
         );
         let offsets = [
             self.heap_field_offset,
-            self.young_len_offset,
-            self.young_limit_offset,
+            self.nursery_opened_offset,
+            self.nursery_limit_offset,
             self.jit_native_result_offset,
-            self.generator_frame_offset,
             self.jit_error_flag_offset,
+            self.jit_unframed_args_offset,
             self.jit_leave_at_offset,
             self.jit_suspended_offset,
             self.jit_osr_ip_offset,

@@ -64,7 +64,7 @@ pub(super) fn collect_extension_members(
                 is_static: false,
                 optional: false,
                 readonly: false,
-                def_line: (sym.line > 0).then_some(sym.line),
+                def_line: sym.line.checked_sub(1),
                 def_col: sym.col,
                 is_async: sym.is_async,
                 is_generator: sym.is_generator,

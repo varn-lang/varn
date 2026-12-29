@@ -9,40 +9,45 @@ impl CellSpace {
             panic!("sweeping the active block");
         }
         let cell = CELL_CLASSES[class];
-        let used = self.used_of(class, block);
+        Self::settle_holes(block);
+        let b = block_ref_mut(block);
+        let used = b.used as usize;
+        b.hole = 0;
+        b.visit = 0;
+        b.fresh = 0;
+        b.nursing = false;
         let mut live = 0usize;
         let mut freed = 0usize;
-        let mut free_head = 0u64;
+        let mut dead_until = used;
         for i in (0..used).rev() {
-            let b = block_ref(block);
             let r = b.cell_at(i, cell);
+            let h = header(r);
             if b.is_marked(i) {
                 live += 1;
-            } else {
-                let h = header(r);
-                let state = SlotState::from_byte(h.state);
-                if state != SlotState::Free {
-                    if matches!(state, SlotState::Old | SlotState::Remembered) {
-                        let bytes =
-                            self.cell_bytes(r) + crate::heap::bytes::external_bytes(self, r);
-                        self.old_bytes = self.old_bytes.saturating_sub(bytes);
-                    }
-                    if h.state & NEEDS_DROP != 0 {
-                        unsafe { Self::drop_object(r) };
-                    }
-                    h.state = SlotState::Free as u8;
-                    freed += 1;
+                b.visit |= h.state & (NEEDS_DROP | SIDE_TABLE);
+                Self::free_between(b, i + 1, dead_until, cell);
+                dead_until = i;
+                continue;
+            }
+            let state = SlotState::from_byte(h.state);
+            if state != SlotState::Free {
+                if matches!(state, SlotState::Old | SlotState::Remembered) {
+                    let bytes = self.cell_bytes(r) + crate::heap::bytes::external_bytes(self, r);
+                    self.old_bytes = self.old_bytes.saturating_sub(bytes);
                 }
-                unsafe { *blocks::next_free(r.addr()) = free_head };
-                free_head = r.addr();
+                if h.state & NEEDS_DROP != 0 {
+                    unsafe { Self::drop_object(r) };
+                }
+                h.state = SlotState::Free as u8;
+                freed += 1;
             }
         }
+        Self::free_between(b, 0, dead_until, cell);
         self.swept_freed += freed as u64;
-        let b = block_ref_mut(block);
         b.clear_marks();
         let was_empty = b.live == 0;
         b.live = live as u32;
-        b.free_head = free_head;
+        b.tenured = live as u32;
         if b.swept == 0 {
             self.dirty_count -= 1;
         }
@@ -51,6 +56,25 @@ impl CellSpace {
             (true, false) => self.empty_blocks -= 1,
             (false, true) => self.empty_blocks += 1,
             (true, true) | (false, false) => {}
+        }
+    }
+
+    fn free_between(b: &mut Block, from: usize, to: usize, cell: usize) {
+        if from < to {
+            let at = |index: usize| b.cells_start() + (index * cell) as u64;
+            let (start, end) = (at(from), at(to));
+            b.give_back(start, end, cell);
+        }
+    }
+
+    pub(super) fn settle_holes(block: NonNull<Block>) {
+        let b = block_ref(block);
+        let cell = CELL_CLASSES[b.class as usize];
+        for (at, hole) in b.holes() {
+            for i in 0..hole.cells as usize {
+                let r = unsafe { HeapRef::from_addr_unchecked(at + (i * cell) as u64) };
+                header(r).state = SlotState::Free as u8;
+            }
         }
     }
 
@@ -94,16 +118,10 @@ impl CellSpace {
                 freed += 1;
             }
         }
-        let actives: Vec<usize> = self
-            .classes
-            .iter()
-            .enumerate()
-            .filter(|(_, class)| class.active.is_some())
-            .map(|(index, _)| index)
-            .collect();
-        for class in actives {
-            self.detach(class);
-        }
+        self.detach_all();
+        self.runs.clear();
+        self.large_born.clear();
+        self.opened = 0;
         for class in 0..self.classes.len() {
             for block in self.reusable[class].drain(..) {
                 block_ref_mut(block).queued = 0;
@@ -154,6 +172,7 @@ impl CellSpace {
     }
 
     pub(in crate::heap) fn force_sweep(&mut self) {
+        self.detach_all();
         for (class, &cell) in CELL_CLASSES.iter().enumerate() {
             while let Some(block) = self.dirty[class].pop() {
                 if block_ref(block).swept != 0 {
@@ -164,6 +183,9 @@ impl CellSpace {
                     self.queue_reusable(class, block);
                 }
             }
+        }
+        for class in &self.classes {
+            class.blocks.iter().copied().for_each(Self::settle_holes);
         }
     }
 }

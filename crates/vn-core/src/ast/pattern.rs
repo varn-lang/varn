@@ -26,7 +26,7 @@ impl BindingOrigin {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Pattern {
     Identifier {
         name: Atom,
@@ -99,12 +99,12 @@ impl Pattern {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ArrayPatternEl {
     pub pattern: Pattern,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ObjPatternProp {
     pub key: Atom,
     pub value: Pattern,
@@ -112,7 +112,7 @@ pub struct ObjPatternProp {
     pub range: SourceRange,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Param {
     pub pattern: Pattern,
     pub type_ann: Option<TypeNode>,
@@ -142,6 +142,7 @@ pub enum MatchPattern {
     EnumVariant {
         enum_name: Option<Atom>,
         variant_name: Atom,
+        variant_range: SourceRange,
         payload: VariantPayload,
     },
 }

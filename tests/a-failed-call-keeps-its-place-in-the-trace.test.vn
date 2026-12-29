@@ -1,68 +1,94 @@
 import { describe, expect, it } from "std:test";
 
-const top = 9223372036854775807;
-
 function callsIn(run: () => int): str[] {
-  try {
-    run();
-  } catch (error) {
-    if (error is Error) {
-      return error.stack.split("\n").map((line) => line.trim().split(" ")[1]);
+    try {
+        run();
+    } catch(error) {
+        if(error is Error) {
+            return error.stack.split("\n").map((line) => line.trim().split(" ")[1]);
+        }
     }
-  }
-  return [];
+    return [];
 }
 
 function named(run: () => int, name: str): int {
-  return callsIn(run).filter((call) => call == name).length;
+    return callsIn(run).filter((call) => call == name).length;
 }
 
 const picks: ((a: int) => int)[] = [
-  function add(a: int): int { return a * 9223372036854775807 + 1; },
-  function twice(a: int): int { return a * 2; },
+    function add(a: int): int {
+        return a * 9223372036854775807 + 1;
+    },
+    function twice(a: int): int {
+        return a * 2;
+    },
 ];
 
-function apply(a: int, at: int): int { return picks[at](a); }
-
-function down(n: int): int {
-  if (n == 0) { return 9223372036854775807 + (n + 1); }
-  return down(n - 1) + 1;
+function apply(a: int, at: int): int {
+    return picks[at](a);
 }
 
-function grow(n: int): int { return grow(n + 1) + grow(n + 2); }
+function down(n: int): int {
+    if(n == 0) {
+        return 9223372036854775807 + (n + 1);
+    }
+    return down(n - 1) + 1;
+}
+
+function grow(n: int): int {
+    return grow(n + 1) + grow(n + 2);
+}
 
 function lines(run: () => int): str {
-  try { run(); } catch (error) { if (error is Error) { return error.stack; } }
-  return "";
+    try {
+        run();
+    } catch(error) {
+        if(error is Error) {
+            return error.stack;
+        }
+    }
+    return "";
 }
 
 await describe("a failed call keeps its place in the trace", async () => {
-  await it("a function called through a value", async () => {
-    for (let i = 0; i < 3000; i++) { apply(0, i & 1); }
-    for (let i = 0; i < 300; i++) {
-      const calls = callsIn(() => apply(1, 0));
-      expect(calls[0]).toBe("add");
-      expect(calls[1]).toBe("apply");
-    }
-  });
+    await it("a function called through a value", async () => {
+        for(let i = 0; i < 3000; i++) {
+            apply(0, i & 1);
+        }
+        for(let i = 0; i < 300; i++) {
+            const calls = callsIn(() => apply(1, 0));
+            expect(calls[0]).toBe("add");
+            expect(calls[1]).toBe("apply");
+        }
+    });
 
-  await it("every level of a recursion", async () => {
-    for (let i = 0; i < 400; i++) { expect(named(() => down(5), "down")).toBe(6); }
-    expect(named(() => down(0), "down")).toBe(1);
-  });
+    await it("every level of a recursion", async () => {
+        for(let i = 0; i < 400; i++) {
+            expect(named(() => down(5), "down")).toBe(6);
+        }
+        expect(named(() => down(0), "down")).toBe(1);
+    });
 
-  await it("a long recursion leaves out the middle", async () => {
-    const seen: str[] = [];
-    for (let i = 0; i < 200; i++) { seen.push(lines(() => down(500))); }
-    expect(new Set(seen).size).toBe(1);
-    expect(seen[0].includes("calls omitted")).toBe(true);
-  });
+    await it("a long recursion leaves out the middle", async () => {
+        const seen: str[] = [];
+        for(let i = 0; i < 200; i++) {
+            seen.push(lines(() => down(500)));
+        }
+        expect(new Set(seen).size).toBe(1);
+        expect(seen[0].includes("calls omitted")).toBe(true);
+    });
 
-  await it("a runaway recursion that branches stops at the first failure", async () => {
-    for (let i = 0; i < 20; i++) {
-      let message = "";
-      try { grow(1); } catch (error) { if (error is Error) { message = error.message; } }
-      expect(message.includes("call depth exceeded")).toBe(true);
-    }
-  });
+    await it("a runaway recursion that branches stops at the first failure", async () => {
+        for(let i = 0; i < 20; i++) {
+            let message = "";
+            try {
+                grow(1);
+            } catch(error) {
+                if(error is Error) {
+                    message = error.message;
+                }
+            }
+            expect(message.includes("call depth exceeded")).toBe(true);
+        }
+    });
 });

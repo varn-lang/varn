@@ -20,8 +20,9 @@ impl<'r> super::Binder<'r> {
             origin_rc,
             &mut *std::sync::Arc::make_mut(&mut self.ty_table),
         ));
-        sym.col = i.range.start.column + (i.id_offset - i.range.start.offset);
-        sym.offset = i.id_offset;
+        sym.line = i.id_at.line;
+        sym.col = i.id_at.column;
+        sym.offset = i.id_at.offset;
         sym.doc = self
             .doc_at(i.range.start.offset)
             .map(|s| self.intern_local(&s));

@@ -81,7 +81,7 @@ pub(crate) fn parse_array_type(s: &mut TokenStream, ctx: TypeContext) -> PResult
             if matches!(index.kind, TypeKind::Literal(vn_core::TypeLiteral::Int(_))) {
                 s.push_diagnostic(
                     vn_core::ErrorCode::InvalidTypeOperator,
-                    "a type has no fixed length: write `T[]`, or a tuple `(T, T, T)` for a fixed set of values".to_owned(),
+                    "a type has no fixed length: write `T[]`, or a tuple `[T, T, T]` for a fixed set of values".to_owned(),
                     s.span_from(start),
                 );
             } else {

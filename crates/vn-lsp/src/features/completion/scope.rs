@@ -77,7 +77,7 @@ pub fn build_scope_completions(
     items
 }
 
-fn scope_group(kind: SymbolKind) -> u8 {
+pub(crate) fn scope_group(kind: SymbolKind) -> u8 {
     match kind {
         SymbolKind::Var
         | SymbolKind::Let

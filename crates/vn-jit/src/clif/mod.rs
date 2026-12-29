@@ -142,6 +142,7 @@ fn generate(
     let stencil = isa.compile_function(
         &ctx.func,
         &ctx.domtree,
+        &ctx.loop_analysis,
         &mut regalloc2::Ctx::default(),
         false,
         &mut control,

@@ -19,16 +19,14 @@ pub fn fetch_and_extract(
         DepOrigin::Remote { .. } => {
             let url = origin.tarball_url(version);
 
-            let response = ureq::AgentBuilder::new()
-                .timeout(std::time::Duration::from_secs(10))
-                .build()
+            let response = super::http_agent()
                 .get(&url)
-                .set("User-Agent", "vn-pm/0.1")
                 .call()
                 .map_err(|e| format!("cannot download {url}: {e}"))?;
 
             let mut bytes = Vec::new();
             response
+                .into_body()
                 .into_reader()
                 .read_to_end(&mut bytes)
                 .map_err(|e| format!("cannot read download body: {e}"))?;

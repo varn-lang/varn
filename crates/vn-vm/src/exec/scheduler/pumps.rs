@@ -1,4 +1,3 @@
-use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -14,13 +13,26 @@ pub(crate) struct Pump {
     awaited: Rc<TaskCell>,
 }
 
-struct Hosts {
+pub(super) struct Hosts {
     wakes: Arc<WakeQueue>,
     cells: Vec<Option<Rc<TaskCell>>>,
     free: Vec<u32>,
     outstanding: usize,
     unscanned: Vec<u32>,
     scanned_once: Vec<u32>,
+}
+
+impl Default for Hosts {
+    fn default() -> Self {
+        Self {
+            wakes: WakeQueue::new(),
+            cells: Vec::new(),
+            free: Vec::new(),
+            outstanding: 0,
+            unscanned: Vec::new(),
+            scanned_once: Vec::new(),
+        }
+    }
 }
 
 impl Hosts {
@@ -38,82 +50,69 @@ impl Hosts {
             Reach::Whole => out.extend(self.cells.iter().flatten().map(Rc::clone)),
         }
     }
-}
 
-thread_local! {
-    static HOSTS: RefCell<Option<Hosts>> = const { RefCell::new(None) };
-}
-
-fn with_hosts<R>(f: impl FnOnce(&mut Hosts) -> R) -> R {
-    HOSTS.with(|hosts| {
-        let mut guard = hosts.borrow_mut();
-        let state = guard.get_or_insert_with(|| Hosts {
-            wakes: WakeQueue::new(),
-            cells: Vec::new(),
-            free: Vec::new(),
-            outstanding: 0,
-            unscanned: Vec::new(),
-            scanned_once: Vec::new(),
-        });
-        f(state)
-    })
-}
-
-pub(crate) fn adopt_host(cell: Rc<TaskCell>, promise: &HostPromise) {
-    let (wakes, index) = with_hosts(|hosts| {
-        hosts.outstanding += 1;
-        let index = match hosts.free.pop() {
+    fn adopt(&mut self, cell: Rc<TaskCell>) -> WakeToken {
+        self.outstanding += 1;
+        let index = match self.free.pop() {
             Some(index) => {
-                hosts.cells[index as usize] = Some(cell);
+                self.cells[index as usize] = Some(cell);
                 index
             }
             None => {
-                hosts.cells.push(Some(cell));
-                hosts.cells.len() as u32 - 1
+                self.cells.push(Some(cell));
+                self.cells.len() as u32 - 1
             }
         };
-        hosts.unscanned.push(index);
-        (Arc::clone(&hosts.wakes), index)
-    });
-    promise.watch(WakeToken::new(&wakes, u64::from(index)));
-}
+        self.unscanned.push(index);
+        WakeToken::new(&self.wakes, u64::from(index))
+    }
 
-pub(crate) fn season(queue: &TaskQueue) {
-    queue.season();
-    with_hosts(Hosts::season);
-}
-
-pub(crate) fn host_generation() -> u64 {
-    with_hosts(|hosts| hosts.wakes.generation())
-}
-
-pub(crate) fn host_wait(entered: u64, done: impl Fn() -> bool) {
-    let wakes = with_hosts(|hosts| Arc::clone(&hosts.wakes));
-    wakes.wait_past(entered, done);
-}
-
-pub(crate) fn drain_hosts() -> Vec<Rc<TaskCell>> {
-    with_hosts(|hosts| {
-        if hosts.outstanding == 0 {
+    fn drain(&mut self) -> Vec<Rc<TaskCell>> {
+        if self.outstanding == 0 {
             return Vec::new();
         }
         let mut tokens = std::collections::VecDeque::new();
-        hosts.wakes.drain_into(&mut tokens);
+        self.wakes.drain_into(&mut tokens);
         let mut done = Vec::with_capacity(tokens.len());
         for token in tokens {
             let index = token as u32;
-            if let Some(cell) = hosts.cells.get_mut(index as usize).and_then(Option::take) {
-                hosts.outstanding -= 1;
-                hosts.free.push(index);
+            if let Some(cell) = self.cells.get_mut(index as usize).and_then(Option::take) {
+                self.outstanding -= 1;
+                self.free.push(index);
                 done.push(cell);
             }
         }
         done
-    })
+    }
 }
 
-pub(super) fn has_pending_hosts() -> bool {
-    with_hosts(|hosts| hosts.outstanding > 0)
+pub(crate) fn season(queue: &TaskQueue) {
+    queue.season();
+    queue.hosts().borrow_mut().season();
+}
+
+impl TaskQueue {
+    pub(crate) fn adopt_host(&self, cell: Rc<TaskCell>, promise: &HostPromise) {
+        let token = self.hosts().borrow_mut().adopt(cell);
+        promise.watch(token);
+    }
+
+    pub(super) fn host_generation(&self) -> u64 {
+        self.hosts().borrow().wakes.generation()
+    }
+
+    pub(super) fn host_wait(&self, entered: u64, done: impl Fn() -> bool) {
+        let wakes = Arc::clone(&self.hosts().borrow().wakes);
+        wakes.wait_past(entered, done);
+    }
+
+    pub(super) fn drain_hosts(&self) -> Vec<Rc<TaskCell>> {
+        self.hosts().borrow_mut().drain()
+    }
+
+    pub(super) fn has_pending_hosts(&self) -> bool {
+        self.hosts().borrow().outstanding > 0
+    }
 }
 
 pub(super) struct PumpGuard(Rc<TaskQueue>);
@@ -161,6 +160,6 @@ pub(crate) fn gc_scope(me: &ExecCtx, reach: Reach) -> GcScope {
         lazies: roots.lazies,
         gens: roots.gens,
     };
-    with_hosts(|hosts| hosts.collect_into(reach, &mut scope.cells));
+    queue.hosts().borrow().collect_into(reach, &mut scope.cells);
     scope
 }

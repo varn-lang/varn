@@ -107,13 +107,12 @@ fn plain_sendable(ctx: &ExecCtx, val: VmValue) -> Result<vn_types::value::SendVa
         }
         match ctx.heap.get(val.as_heap()) {
             Some(HeapObj::Str(_, s)) => Ok(vn_types::value::SendValue::Str(s.to_string())),
-            Some(HeapObj::Array(arr)) => {
-                let mut items = Vec::with_capacity(arr.len());
-                for i in 0..arr.len() {
-                    items.push(ctx.to_sendable(arr.get_vm(i).unwrap())?);
-                }
-                Ok(vn_types::value::SendValue::Array(items))
-            }
+            Some(HeapObj::Array(arr)) => Ok(vn_types::value::SendValue::Array(sendable_items(
+                ctx, *arr,
+            )?)),
+            Some(HeapObj::Tuple(slots)) => Ok(vn_types::value::SendValue::Tuple(sendable_items(
+                ctx, *slots,
+            )?)),
             Some(HeapObj::Object(obj)) => {
                 let borrow = obj.borrow();
 
@@ -141,27 +140,9 @@ fn plain_sendable(ctx: &ExecCtx, val: VmValue) -> Result<vn_types::value::SendVa
             }
             Some(HeapObj::BigInt(b)) => Ok(vn_types::value::SendValue::BigInt((**b).clone())),
             Some(HeapObj::Decimal(d)) => Ok(vn_types::value::SendValue::Decimal((**d).clone())),
-            Some(HeapObj::Range(r)) => {
-                let fields = vec![
-                    (
-                        vn_core::MemberKey::Start.name().to_string(),
-                        vn_types::value::SendValue::Int(r.start),
-                    ),
-                    (
-                        vn_core::MemberKey::End.name().to_string(),
-                        vn_types::value::SendValue::Int(r.end),
-                    ),
-                    (
-                        vn_core::MemberKey::Inclusive.name().to_string(),
-                        vn_types::value::SendValue::Bool(r.inclusive),
-                    ),
-                    ("step".to_string(), vn_types::value::SendValue::Int(r.step)),
-                ];
-                Ok(vn_types::value::SendValue::Object(fields))
-            }
             Some(
-                HeapObj::Tuple(_)
-                | HeapObj::Buffer(_)
+                HeapObj::Buffer(_)
+                | HeapObj::Range(_)
                 | HeapObj::Module(_)
                 | HeapObj::FrozenModule(_)
                 | HeapObj::VmClosure(_)
@@ -179,4 +160,14 @@ fn plain_sendable(ctx: &ExecCtx, val: VmValue) -> Result<vn_types::value::SendVa
     } else {
         Err("Value cannot be sent to an isolate".to_string())
     }
+}
+
+fn sendable_items(
+    ctx: &ExecCtx,
+    items: vn_types::vm_value::VmArray,
+) -> Result<Vec<vn_types::value::SendValue>, String> {
+    (0..items.len())
+        .filter_map(|at| items.get_vm(at))
+        .map(|item| ctx.to_sendable(item))
+        .collect()
 }

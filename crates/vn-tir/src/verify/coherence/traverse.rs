@@ -1,7 +1,7 @@
 use super::bindings::{check_condition, check_let, check_return, check_return_none};
 use super::calls::{check_direct_call, check_method_call};
 use super::ops::{check_binary, check_field, check_index, check_variant_payload};
-use crate::node::{TirArg, TirArrayEl, TirExpr, TirExprKind, TirObjectEntry, TirStmt, TirUnOp};
+use crate::node::{TirArg, TirArrayEl, TirExpr, TirExprKind, TirStmt, TirUnOp};
 use crate::ty::BackendTy;
 use crate::verify::VerifyError;
 use crate::{TirFunction, TirModule};
@@ -87,7 +87,7 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
         }
         TirExprKind::Unary { op, operand } => {
             walk_expr(m, f, operand, errors);
-            if *op == TirUnOp::IsNull && e.ty != BackendTy::Bool {
+            if matches!(op, TirUnOp::IsNull | TirUnOp::IsAbsent) && e.ty != BackendTy::Bool {
                 errors.push(VerifyError::new(
                     format!("IsNull must produce Bool, node says {:?}", e.ty),
                     e.span,
@@ -130,11 +130,7 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
         }
         TirExprKind::ObjectLit { entries } => {
             for entry in entries {
-                match entry {
-                    TirObjectEntry::Field { value, .. } | TirObjectEntry::Spread(value) => {
-                        walk_expr(m, f, value, errors)
-                    }
-                }
+                walk_expr(m, f, &entry.value, errors);
             }
         }
         TirExprKind::New { args, .. } | TirExprKind::MakeVariant { args } => {
@@ -211,11 +207,14 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
                 ));
             }
         }
-        TirExprKind::ShapeTest { value, .. } => {
+        TirExprKind::KindTest { value, .. } | TirExprKind::ShapeTest { value, .. } => {
             walk_expr(m, f, value, errors);
             if e.ty != BackendTy::Bool {
                 errors.push(VerifyError::new(
-                    format!("ShapeTest must produce Bool, node says {:?}", e.ty),
+                    format!(
+                        "a shape or kind test must produce Bool, node says {:?}",
+                        e.ty
+                    ),
                     e.span,
                 ));
             }
@@ -242,7 +241,6 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
             walk_expr(m, f, end, errors);
         }
         TirExprKind::DecimalLit(_) | TirExprKind::BigIntLit(_) => {}
-        TirExprKind::ObjectRest { object, .. } => walk_expr(m, f, object, errors),
         TirExprKind::BindExtension { recv, .. } => walk_expr(m, f, recv, errors),
         TirExprKind::ExtensionCall { recv, args, .. } => {
             walk_expr(m, f, recv, errors);

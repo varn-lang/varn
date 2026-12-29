@@ -61,7 +61,7 @@ pub(crate) fn slot_kind_of(
 
         BackendTy::Class(..)
         | BackendTy::Enum(..)
-        | BackendTy::Array(_)
+        | BackendTy::Array(..)
         | BackendTy::Bytes
         | BackendTy::Record(_)
         | BackendTy::Fn(_)

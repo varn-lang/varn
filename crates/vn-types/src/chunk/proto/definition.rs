@@ -24,7 +24,7 @@ pub struct FunctionProto {
     pub import_layouts: Vec<ImportLayout>,
 
     pub register_count: u16,
-    pub has_rest: bool,
+    pub rest: Option<vn_core::ArrayStorage>,
     #[serde(default)]
     pub type_args: bool,
     #[serde(default)]

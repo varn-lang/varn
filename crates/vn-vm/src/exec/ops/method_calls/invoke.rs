@@ -165,7 +165,7 @@ impl ExecCtx {
         if self.call_depth() >= crate::frame::MAX_CALL_DEPTH {
             return Err(crate::frame::call_depth_exceeded());
         }
-        let alloc = if !nc.proto.has_rest {
+        let alloc = if !nc.proto.has_rest() {
             self.push_call_frame_with_this(&nc.proto, this_val, args)?
         } else {
             let alloc = self.stack.push_frame(&nc.proto);
@@ -189,20 +189,9 @@ impl ExecCtx {
                 failed = Some(e);
             }
             if failed.is_none() {
-                let passed: Vec<VmValue> = if arg_count > rest_idx {
-                    (rest_idx..arg_count)
-                        .map(|i| args.get(&self.stack, i))
-                        .collect()
-                } else {
-                    vec![]
-                };
-                let rest_items: Vec<VmValue> = passed
-                    .into_iter()
-                    .filter(|v| v.token_type().is_none())
-                    .collect();
-                let rest_nv = self
-                    .heap
-                    .alloc_array_repr(false, vn_types::vm_value::ArrayRepr::boxed(rest_items));
+                let stack = &self.stack;
+                let passed = (rest_idx..arg_count).map(|i| args.get(stack, i));
+                let rest_nv = self.heap.alloc_rest_array(&nc.proto, passed);
                 if let Err(e) = self.stack.unbox_into_reg(alloc, 1 + rest_idx, rest_nv) {
                     failed = Some(e);
                 }

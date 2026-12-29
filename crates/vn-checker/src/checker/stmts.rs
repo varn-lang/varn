@@ -1,5 +1,4 @@
 pub(crate) mod assigned_targets;
-pub(crate) mod closure_effects;
 mod completion;
 mod control;
 mod discarded_task;
@@ -11,3 +10,4 @@ mod jumps;
 pub(crate) mod reassignment;
 mod resource;
 mod sequence;
+pub(crate) mod shared_writes;

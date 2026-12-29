@@ -107,6 +107,8 @@ pub(in crate::clif) fn try_lower(
     } else {
         None
     };
+    let collects = flags.frame_aware
+        || (super::frame_policy::allocates(mir) && (self_body || !reach.loops.is_empty()));
     let try_live = exceptions::try_live_set(mir);
     let ctx = Ctx {
         cc,
@@ -147,6 +149,7 @@ pub(in crate::clif) fn try_lower(
             2 + super::super::native_abi::NativeClass::of(shape.params[0]).words()
         },
         exec_ctx: est.exec_ctx,
+        collects,
         frame: est.frame,
         running: est.running,
         activation,

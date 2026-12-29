@@ -83,9 +83,11 @@ pub(crate) fn emit_direct(
     b.switch_to_block(fast_blk);
     let cached_sig = b.ins().load(types::I64, m, site_base, 32);
     let target = Compiled {
-        entry: cached_entry,
+        entry: Entry::At {
+            address: cached_entry,
+            signature: cached_sig,
+        },
         closure: cached_closure,
-        signature: cached_sig,
         receiver: callee_v,
         args: call.args,
         shape: &shape,

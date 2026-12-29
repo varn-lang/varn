@@ -22,51 +22,66 @@ pub(crate) fn held_name(val: VmValue, heap: &Heap) -> String {
 }
 
 pub(crate) fn kind_of_val(val: VmValue, heap: &Heap) -> &'static str {
+    held_kind(val, heap).map_or(vn_core::UNKNOWN, RuntimeKind::name)
+}
+
+pub fn answers(val: VmValue, query: vn_core::KindQuery, heap: &Heap) -> bool {
+    match query {
+        vn_core::KindQuery::Exactly(kind) => kind_test(val, kind, heap),
+        vn_core::KindQuery::Form(form) => val.has_form(form),
+    }
+}
+
+pub fn kind_test(val: VmValue, kind: RuntimeKind, heap: &Heap) -> bool {
+    held_kind(val, heap).is_some_and(|held| held.name() == kind.name())
+}
+
+fn held_kind(val: VmValue, heap: &Heap) -> Option<RuntimeKind> {
     if val.is_null() {
-        return RuntimeKind::Null.name();
+        return Some(RuntimeKind::Null);
     }
     let held = crate::exec::reified::held_type(heap, val);
     if held != 0 {
         match heap.type_desc(held).as_deref() {
-            Some(vn_core::TypeDesc::Num(kind)) => return kind.name(),
-            Some(vn_core::TypeDesc::Unique { .. }) => return RuntimeKind::Unique.name(),
+            Some(vn_core::TypeDesc::Num(kind)) => return Some(RuntimeKind::storage_of_num(*kind)),
+            Some(vn_core::TypeDesc::Unique { .. }) => return Some(RuntimeKind::Unique),
             Some(_) | None => {}
         }
     }
     if val.is_bool() {
-        return RuntimeKind::Bool.name();
+        return Some(RuntimeKind::Bool);
     }
     if val.is_int() {
-        return RuntimeKind::Int.name();
+        return Some(RuntimeKind::Int);
     }
     if val.is_f32() {
-        return RuntimeKind::F32.name();
+        return Some(RuntimeKind::F32);
     }
     if val.is_f64() {
-        return RuntimeKind::Float.name();
+        return Some(RuntimeKind::Float);
     }
     if val.is_u64() {
-        return RuntimeKind::U64.name();
+        return Some(RuntimeKind::U64);
     }
     if val.is_sso() {
-        return RuntimeKind::Str.name();
+        return Some(RuntimeKind::Str);
     }
     if val.is_char() {
-        return RuntimeKind::Char.name();
+        return Some(RuntimeKind::Char);
     }
     if val.is_variant() {
-        return RuntimeKind::Enum.name();
+        return Some(RuntimeKind::Enum);
     }
     if val.is_heap() {
         let r = val.as_heap();
         return match heap.get(r) {
-            Some(obj) => obj.tag().name(),
-            None if heap.instance(r).is_some() => RuntimeKind::Object.name(),
-            None if heap.variant(r).is_some() => RuntimeKind::Enum.name(),
-            None => vn_core::UNKNOWN,
+            Some(obj) => Some(obj.tag()),
+            None if heap.instance(r).is_some() => Some(RuntimeKind::Object),
+            None if heap.variant(r).is_some() => Some(RuntimeKind::Enum),
+            None => None,
         };
     }
-    vn_core::UNKNOWN
+    None
 }
 
 pub fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
@@ -109,31 +124,6 @@ pub fn class_test(obj: VmValue, cls: &ClassObj, heap: &Heap) -> bool {
             .is_some_and(|inst| inst.class_id == cls.id)
     {
         return true;
-    }
-    match cls.name.as_str() {
-        n if n == vn_core::RuntimeKind::Str.name() => {
-            return obj.is_sso()
-                || (obj.is_heap() && matches!(heap.get(obj.as_heap()), Some(HeapObj::Str(..))))
-        }
-        n if n == vn_core::RuntimeKind::Int.name() => {
-            return obj.is_int()
-                || (obj.is_f64() && {
-                    let f = obj.as_f64();
-                    f == f.floor()
-                })
-        }
-        n if n == vn_core::RuntimeKind::U64.name() => return obj.is_u64(),
-        n if n == vn_core::RuntimeKind::F32.name() => return obj.is_f32(),
-        n if n == vn_core::RuntimeKind::Float.name() => {
-            return obj.kind() == vn_types::vm_value::KIND_FLOAT || obj.is_int()
-        }
-        n if n == vn_core::RuntimeKind::Bool.name() => return obj.is_bool(),
-        n if n == vn_core::RuntimeKind::Null.name() => return obj.is_null(),
-        n if n == vn_core::RuntimeKind::Char.name() => return obj.is_char(),
-        n if n == vn_core::RuntimeKind::Decimal.name() => {
-            return obj.is_heap() && matches!(heap.get(obj.as_heap()), Some(HeapObj::Decimal(_)))
-        }
-        _ => {}
     }
     if let Some(variant) = heap.enum_view(obj) {
         return variant.class_id == cls.id;

@@ -226,10 +226,7 @@ impl<'r> Checker<'r> {
                     return self.member_exists(&named, key, bind);
                 }
 
-                if check_origin_module(self.resolver, &name, &origin, key) {
-                    return true;
-                }
-                false
+                check_origin_module(self.resolver, &name, &origin, key)
             }
             TypeKind::Generic(name_atom, _, origin_atom) => {
                 let name = self.resolve_bind_atom(bind, name_atom).to_string();

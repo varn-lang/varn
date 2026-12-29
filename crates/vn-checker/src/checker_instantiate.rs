@@ -49,6 +49,43 @@ impl Checker<'_> {
         Type::fn_(function, &mut *Arc::make_mut(&mut self.ty_table))
     }
 
+    pub(crate) fn reject_deferred_open_result(
+        &mut self,
+        callee: &FunctionType,
+        mapping: &FxHashMap<Arc<str>, Type>,
+        range: vn_core::SourceRange,
+        bind: &BindResult,
+    ) {
+        let returned = map_generics_cached(self, &Type::resolved(callee.return_type), mapping);
+        let opened = self.generalize_residual(returned, callee, mapping);
+        if opened == returned {
+            return;
+        }
+        let Some(signature) = self.generic_signature(opened) else {
+            return;
+        };
+        let view = vn_sem::bind::BindView::new(bind, self.resolver);
+        if !vn_sem::compat::defers_open_types(
+            Type::resolved(signature.return_type),
+            &signature.type_params,
+            &view,
+            &self.ty_table,
+        ) {
+            return;
+        }
+        let shown = Type::resolved(signature.return_type).display(&self.ty_table, &bind.interner);
+        self.emit(
+            vn_core::Diagnostic::error(
+                vn_core::ErrorCode::TypeArgInferenceFailed,
+                format!(
+                    "this call leaves '{}' open, and '{shown}' holds code that runs later and needs it: write the type arguments of the call, as in `f<Type>(...)`",
+                    signature.type_params.join("', '")
+                ),
+            )
+            .with_range(range),
+        );
+    }
+
     fn is_open_variable(&self, ty: vn_sem::types::CheckerTyId, open: &[Arc<str>]) -> bool {
         matches!(
             self.ty_table.get(ty),
@@ -93,7 +130,6 @@ impl Checker<'_> {
                 type_params,
                 mapping,
                 &mut *Arc::make_mut(&mut self.ty_table),
-                &bind.interner,
             );
         }
     }
@@ -157,7 +193,6 @@ impl Checker<'_> {
                     &names,
                     &mut from_params,
                     &mut *Arc::make_mut(&mut self.ty_table),
-                    &bind.interner,
                 );
             }
             let mut from_return = FxHashMap::default();
@@ -168,7 +203,6 @@ impl Checker<'_> {
                     &names,
                     &mut from_return,
                     &mut *Arc::make_mut(&mut self.ty_table),
-                    &bind.interner,
                 );
             }
             for (name, ty) in from_params.into_iter().chain(from_return) {

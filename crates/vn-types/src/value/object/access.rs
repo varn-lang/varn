@@ -1,5 +1,4 @@
 use super::*;
-use crate::memory::ExternalLedger;
 
 impl ObjData<[Cell<VmValue>]> {
     #[inline(always)]
@@ -23,84 +22,25 @@ impl ObjData<[Cell<VmValue>]> {
     }
 
     #[inline(always)]
-    pub(super) fn overflow(&self) -> Option<&Vec<VmValue>> {
-        unsafe { (*self.overflow.get()).as_deref() }
-    }
-
-    #[allow(clippy::mut_from_ref)]
-    #[inline]
-    pub(super) fn overflow_mut(&self) -> &mut Vec<VmValue> {
-        unsafe { (*self.overflow.get()).get_or_insert_with(Box::default) }
-    }
-
-    pub(super) fn reserve_overflow(&self, len: usize) {
-        let overflow = self.overflow_mut();
-        if overflow.capacity() < len {
-            let before = overflow.capacity();
-            overflow.reserve(len - overflow.len());
-            let after = overflow.capacity();
-            if after != before {
-                ExternalLedger::grow((after - before) * std::mem::size_of::<VmValue>());
-            }
-        }
-    }
-
-    pub fn heap_bytes(&self) -> u64 {
-        self.overflow().map_or(0, |o| {
-            (o.capacity() * std::mem::size_of::<VmValue>()) as u64
-        })
-    }
-
-    #[inline]
-    pub fn slot_count(&self) -> usize {
-        self.inline_len() + self.overflow().map_or(0, |o| o.len())
-    }
-
-    /// Every field, when all of them live in the object's own cell.
-    #[inline(always)]
-    pub fn own_fields(&self) -> Option<&[VmValue]> {
+    pub fn own_fields(&self) -> &[VmValue] {
         let fields = std::ptr::from_ref(&self.values) as *const [VmValue];
-        self.overflow().is_none().then(|| unsafe { &*fields })
+        unsafe { &*fields }
     }
 
     #[inline(always)]
     pub fn field_at(&self, slot: usize) -> Option<VmValue> {
-        match self.values.get(slot) {
-            Some(c) => Some(c.get()),
-            None => self
-                .overflow()
-                .and_then(|o| o.get(slot - self.inline_len()))
-                .copied(),
-        }
+        self.values.get(slot).map(Cell::get)
     }
 
     #[inline(always)]
     pub fn set_field_at(&self, slot: usize, value: VmValue) -> bool {
-        if let Some(c) = self.values.get(slot) {
-            c.set(value);
-            return true;
-        }
-        let off = slot - self.inline_len();
-        let overflow = self.overflow_mut();
-        match overflow.get_mut(off) {
-            Some(s) => {
-                *s = value;
-                true
-            }
-            None => false,
-        }
+        self.values.get(slot).map(|held| held.set(value)).is_some()
     }
 
     #[inline]
     pub fn for_each_field(&self, mut f: impl FnMut(usize, VmValue)) {
         for (i, c) in self.values.iter().enumerate() {
             f(i, c.get());
-        }
-        if let Some(o) = self.overflow() {
-            let base = self.inline_len();
-            for (i, v) in o.iter().enumerate() {
-                f(base + i, *v);
-            }
         }
     }
 }

@@ -1,0 +1,9 @@
+// expect: error[VN3001]
+import { sleep } from "std:task";
+let held: int? = 1;
+async function reader() {
+    if (held != null) { await sleep(2); const n: int = held; print(n); }
+}
+const reading = reader();
+held = null;
+await reading;

@@ -38,7 +38,7 @@ impl<'m> Builder<'m> {
         if !(copies || op_id == KnownOp::ArraySort.id()) || !self.inlining.is_empty() {
             return Ok(None);
         }
-        let BackendTy::Array(element_id) = recv.ty else {
+        let BackendTy::Array(element_id, _) = recv.ty else {
             return Ok(None);
         };
         if !self.tir.types.contains(element_id) {

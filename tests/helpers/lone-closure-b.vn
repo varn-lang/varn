@@ -1,3 +1,7 @@
-function one(): int { return 1; }
-function two(): int { return one() + 1; }
+function one(): int {
+    return 1;
+}
+function two(): int {
+    return one() + 1;
+}
 export const second: (a: int) => int = (a) => a + 4999 + two() - one();

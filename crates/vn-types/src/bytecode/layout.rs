@@ -63,6 +63,7 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
         | O::Await
         | O::Spawn => (2, vec![w(hi(0)), r(hi(1))]),
         O::Convert => (2, vec![w(hi(0)), r(hi(1)), imm(lo(1), I::Conv)]),
+        O::KindTest => (2, vec![w(hi(0)), r(hi(1)), imm(lo(1), I::Kind)]),
         O::BinU64 => (3, vec![w(hi(0)), r(hi(1)), r(lo(1)), imm_word(2, I::Count)]),
         O::AddImm
         | O::SubImm
@@ -137,16 +138,6 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
         }
 
         O::ArrayPush | O::ArrayExtend => (2, vec![r(hi(0)), r(hi(1))]),
-        O::ObjectMerge => (
-            2,
-            vec![
-                Operand::Reg {
-                    at: hi(0),
-                    access: Access::ReadWrite,
-                },
-                r(hi(1)),
-            ],
-        ),
         O::AssertNotNull | O::Throw => (2, vec![r(hi(1))]),
         O::Return => (2, vec![r(lo(1))]),
 
@@ -389,13 +380,6 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
                 ops.push(r(hi(3 + 2 * i)));
             }
             (2 + 2 * pairs, ops)
-        }
-
-        O::ObjectRest => {
-            let skipped = byte(hi(2));
-            let mut ops = vec![w(hi(1)), r(lo(1)), imm(hi(2), I::Count)];
-            ops.extend((0..skipped).map(|i| k(3 + i, K::Name)));
-            (3 + skipped, ops)
         }
 
         O::BuildStr => {

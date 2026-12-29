@@ -36,6 +36,7 @@ impl SsaOp {
             | SsaOp::Convert { operand, .. }
             | SsaOp::IsNull { operand }
             | SsaOp::KindOf { operand }
+            | SsaOp::KindTest { operand, .. }
             | SsaOp::ToString { operand }
             | SsaOp::IsArray { operand }
             | SsaOp::GetEnumTag { operand }
@@ -129,7 +130,6 @@ impl SsaOp {
             | SsaOp::GetSlotMethod { object, .. }
             | SsaOp::InterfaceGet { object, .. }
             | SsaOp::GetFixedField { object, .. }
-            | SsaOp::ObjectRest { object, .. }
             | SsaOp::GetPropertyMaybe { object, .. }
             | SsaOp::ModuleSlot { object, .. } => f(object),
             SsaOp::BindReceiver { receiver, function } => {
@@ -170,15 +170,8 @@ impl SsaOp {
                 f(class);
                 f(member);
             }
-            SsaOp::BuildArraySpread { elements } => {
+            SsaOp::BuildArraySpread { elements, .. } => {
                 elements.iter_mut().for_each(|e| f(&mut e.value))
-            }
-            SsaOp::BuildObjectSpread { parts, .. } => {
-                parts.iter_mut().for_each(|p| f(&mut p.value))
-            }
-            SsaOp::ObjectMerge { target, source } => {
-                f(target);
-                f(source);
             }
             SsaOp::Range { start, end, .. } => {
                 f(start);

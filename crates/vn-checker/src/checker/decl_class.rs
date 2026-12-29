@@ -25,6 +25,7 @@ impl<'r> Checker<'r> {
         let saved_scope = self.cursor.current_scope;
         if let Some(cls_scope) = self.next_child_scope(bind) {
             self.cursor.current_scope = cls_scope;
+            self.record_scope_span(rec, c.range.start.offset, c.range.end.offset, cls_scope);
         }
 
         let mut superclass_members = Vec::new();

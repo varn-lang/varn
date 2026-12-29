@@ -177,6 +177,7 @@ fn bind_typed_pattern_vars(b: &mut Binder, pattern: &MatchPattern, ty: Option<Ty
             enum_name,
             variant_name,
             payload,
+            ..
         } => {
             let variant = b.interner.resolve(*variant_name);
             let owner: Option<Arc<str>> = match enum_name {

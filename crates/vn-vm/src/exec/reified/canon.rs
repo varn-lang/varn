@@ -146,7 +146,13 @@ impl Canon<'_> {
                     })
                     .collect(),
             },
-            TypeDesc::Enum { class, name, args } => TypeDesc::Enum {
+            TypeDesc::Enum {
+                class,
+                name,
+                plain,
+                args,
+            } => TypeDesc::Enum {
+                plain: *plain,
                 class: self.class_identity(class, name),
                 name: name.clone(),
                 args: self.all(args, scope, depth),

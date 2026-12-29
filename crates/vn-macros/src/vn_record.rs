@@ -94,6 +94,7 @@ pub(crate) fn expand(input: TokenStream) -> TokenStream {
 
     let mut decls = Vec::new();
     let mut sets = Vec::new();
+    let mut pairs = Vec::new();
     let mut keys = Vec::new();
     for (vn_name, mapped) in &fields {
         let rust_name = snake(vn_name);
@@ -124,6 +125,7 @@ pub(crate) fn expand(input: TokenStream) -> TokenStream {
         };
         decls.push(quote!(pub #ident: #ty));
         sets.push(quote!(ctx.set_field(obj, Self::#key, #value);));
+        pairs.push(quote!((Self::#key, #value)));
         keys.push(quote!(pub const #key: &'static str = #vn_name;));
     }
 
@@ -133,9 +135,7 @@ pub(crate) fn expand(input: TokenStream) -> TokenStream {
     let alloc = match input.source {
         RecordSource::Interface => quote! {
             pub fn alloc(self, ctx: &mut dyn ::vn_types::NativeCtx) -> ::vn_types::VmValue {
-                let obj = ctx.alloc_object();
-                #(#sets)*
-                obj
+                ctx.alloc_object(&[#(#pairs),*])
             }
         },
         RecordSource::Class => quote! {

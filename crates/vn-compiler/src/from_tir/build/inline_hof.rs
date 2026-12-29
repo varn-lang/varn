@@ -99,7 +99,7 @@ impl<'m> Builder<'m> {
             return Ok(None);
         }
         let (element_id, key_id) =
-            if let BackendTy::Array(element) | BackendTy::Set(element) = recv.ty {
+            if let BackendTy::Array(element, _) | BackendTy::Set(element) = recv.ty {
                 (element, None)
             } else if let BackendTy::Map(key, value) = recv.ty {
                 (value, Some(key))
@@ -327,7 +327,7 @@ impl<'m> Builder<'m> {
                 args: Vec::new(),
                 op_id: of.id(),
             },
-            BackendTy::Array(element),
+            BackendTy::Array(element, vn_tir::Elements::Covariant),
         )
     }
 

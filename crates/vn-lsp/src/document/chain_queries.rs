@@ -14,7 +14,7 @@ fn summary_from_resolution(
         is_static: matches!(res.member_kind, R::StaticMethod | R::StaticProperty),
         optional: false,
         readonly: false,
-        def_line: res.def_range.map(|r| r.start.line),
+        def_line: res.def_range.map(|r| r.start.line.saturating_sub(1)),
         def_col: res.def_range.map(|r| r.start.column).unwrap_or(0),
         is_async: false,
         is_generator: false,
@@ -111,7 +111,7 @@ impl DocumentState {
             });
         }
 
-        if let Some(entry) = self.expr_entry_at_offset(tok.offset) {
+        if let Some(entry) = self.expr_entry_starting_at(tok.offset) {
             let is_fn = matches!(self.db.ty_kind(&entry.ty), vn_core::TypeKind::Fn(_));
 
             if let Some(sid) = entry.symbol_id {
@@ -159,7 +159,7 @@ impl DocumentState {
                                 } else {
                                     vn_sem::semantic_info::ResolvedMemberKind::Property
                                 },
-                                sym.line,
+                                sym.line.saturating_sub(1),
                                 sym.col,
                             ),
                             parent_name,

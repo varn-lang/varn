@@ -11,7 +11,7 @@ pub enum Visibility {
     Protected,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Modifiers {
     pub visibility: Option<Visibility>,
     pub is_static: bool,

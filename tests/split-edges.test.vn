@@ -21,7 +21,8 @@ await describe("split keeps every part, empty ones included", async () => {
     });
 
     await it("with parts long enough to share the original text", async () => {
-        const line = "una primera parte bastante larga;una segunda parte tambien larga;ñ con acentos y larga tambien";
+        const line =
+            "una primera parte bastante larga;una segunda parte tambien larga;ñ con acentos y larga tambien";
         const [a, b, c] = line.split(";");
         expect(a).toBe("una primera parte bastante larga");
         expect(b).toBe("una segunda parte tambien larga");
@@ -30,10 +31,10 @@ await describe("split keeps every part, empty ones included", async () => {
 
     await it("with thousands of parts, reusing the call", async () => {
         let text = "0";
-        for (let i = 1; i < 3000; i++) {
+        for(let i = 1; i < 3000; i++) {
             text = text + `,${i}`;
         }
-        for (let r = 0; r < 20; r++) {
+        for(let r = 0; r < 20; r++) {
             const all = text.split(",");
             expect(all.length).toBe(3000);
             expect(all[2999]).toBe("2999");

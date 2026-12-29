@@ -15,6 +15,7 @@ fn boxed_slots(proto: &FunctionProto) -> bool {
             SlotKind::Int
                 | SlotKind::U64
                 | SlotKind::Float
+                | SlotKind::F32
                 | SlotKind::Bool
                 | SlotKind::Char
                 | SlotKind::Variant
@@ -176,7 +177,7 @@ fn lower_proto(
             }
             let wrapper =
                 build_wrapper(proto, helpers, isa, activation, kind != CompileKind::Call)?;
-            let host = native_callable(proto, activation)
+            let host = (native_callable(proto, activation) && !proto.is_generator)
                 .then(|| build_host_thunk(proto, isa))
                 .transpose()?;
             let image = assemble_image(lowered, wrapper, host, activation);

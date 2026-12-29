@@ -7,12 +7,6 @@ pub struct SsaSpread<V = ValueId> {
     pub spread: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SsaObjectSpreadPart<V = ValueId> {
-    pub key: Option<std::sync::Arc<str>>,
-    pub value: V,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum SsaVar {
     Param(u32),
@@ -31,15 +25,6 @@ impl<V: Copy> SsaSpread<V> {
         SsaSpread {
             value: f(self.value),
             spread: self.spread,
-        }
-    }
-}
-
-impl<V: Copy> SsaObjectSpreadPart<V> {
-    pub fn map<W>(&self, f: impl Fn(V) -> W) -> SsaObjectSpreadPart<W> {
-        SsaObjectSpreadPart {
-            key: self.key.clone(),
-            value: f(self.value),
         }
     }
 }

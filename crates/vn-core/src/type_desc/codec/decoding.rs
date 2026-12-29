@@ -123,11 +123,16 @@ pub(in super::super) fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
                 fields,
             }
         }
-        'E' => {
+        kind @ ('E' | 'e') => {
             let class = ClassRef::decode(rest)?;
             let name = take_until(rest, ';')?.to_string();
             let args = decode_args(rest)?;
-            TypeDesc::Enum { class, name, args }
+            TypeDesc::Enum {
+                class,
+                name,
+                plain: kind == 'e',
+                args,
+            }
         }
         '?' => TypeDesc::Nullable(Box::new(decode_one(rest)?)),
         'n' => TypeDesc::Null,

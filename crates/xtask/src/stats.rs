@@ -181,7 +181,8 @@ pub(super) fn paired_comparison(
         .filter_map(|(&r, &v)| {
             let rival_work = r - rival_offset;
             let varn_work = v - varn_offset;
-            (rival_work >= MIN_WORK_MS && varn_work >= MIN_WORK_MS).then(|| rival_work / varn_work)
+            (rival_work >= MIN_WORK_MS && varn_work >= MIN_WORK_MS)
+                .then_some(rival_work / varn_work)
         })
         .collect();
     if ratios.len() < MIN_PAIRS {

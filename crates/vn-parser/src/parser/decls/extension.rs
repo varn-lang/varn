@@ -149,7 +149,7 @@ fn parse_extension_member(s: &mut TokenStream) -> PResult<ExtensionMember> {
         });
     }
 
-    let id_offset = s.range().start.offset;
+    let id_at = s.range().start;
     let id = s.expect_id()?;
     let type_params = if s.check(TokenKind::LAngle) {
         crate::types::parse_type_params(s)?
@@ -179,7 +179,7 @@ fn parse_extension_member(s: &mut TokenStream) -> PResult<ExtensionMember> {
     Ok(ExtensionMember::Method(FunctionDecl {
         id,
         ast_id: s.next_ast_id(),
-        id_offset,
+        id_at,
         type_params,
         params,
         return_type,

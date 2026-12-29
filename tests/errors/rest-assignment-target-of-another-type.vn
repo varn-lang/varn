@@ -1,0 +1,6 @@
+// expect: error[VN3001]
+let x: int = 0;
+let others: { y: str } = { y: "" };
+const source = { x: 1, y: 2, z: 3 };
+({ x, ...others } = source);
+print(others.y.length + x);

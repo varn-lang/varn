@@ -19,7 +19,8 @@ impl<'r> super::Binder<'r> {
             &mut *std::sync::Arc::make_mut(&mut self.ty_table),
         );
         let mut sym = Symbol::new(SymbolKind::Class, name_atom, line).with_type(cls_type);
-        sym.col = c.range.start.column;
+        sym.line = c.id_at.line;
+        sym.col = c.id_at.column;
         sym.offset = c.range.start.offset;
         sym.doc = self
             .doc_at(c.range.start.offset)

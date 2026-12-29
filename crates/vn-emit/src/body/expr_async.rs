@@ -1,6 +1,6 @@
 use super::context::FnEmitter;
 use vn_core::ast::ExprId;
-use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind, TirStmt};
+use vn_tir::{BackendTy, Resolution, Span, TirExpr, TirExprKind, TirStmt};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_await(&mut self, argument: ExprId, ty: BackendTy, span: Span) -> TirExpr {
@@ -26,7 +26,7 @@ impl<'a> FnEmitter<'a> {
         });
         TirExpr {
             kind: TirExprKind::Yield { value },
-            ty: BackendTy::Dynamic(DynReason::Declared),
+            ty: BackendTy::Bool,
             res: Resolution::None,
             span,
         }

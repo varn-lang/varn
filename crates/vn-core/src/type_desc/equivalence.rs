@@ -202,9 +202,10 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
             class: lc,
             name: ln,
             args: la,
+            ..
         } => matches!(
             right.desc,
-            TypeDesc::Enum { class: rc, name: rn, args: ra }
+            TypeDesc::Enum { class: rc, name: rn, args: ra, .. }
                 if lc == rc
                     && ln == rn
                     && la.len() == ra.len()

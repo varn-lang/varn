@@ -6,7 +6,7 @@ mod suspend;
 
 pub(crate) use drive::request_osr;
 pub(crate) use mount::{mount, mount_call};
-pub(crate) use pumps::{adopt_host, gc_scope, season};
+pub(crate) use pumps::{gc_scope, season};
 pub(crate) use queue::{Reach, ReadyTask, Start, TaskQueue};
 pub(crate) use suspend::Suspended;
 

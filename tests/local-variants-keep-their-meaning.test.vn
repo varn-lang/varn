@@ -14,10 +14,12 @@ function direct(n: int): int {
     let total = 0
     for(let i = 0; i < n; i++) {
         const made: Outcome<int> = Outcome.Done(i)
-        total = total + match (made) {
-            Done(value) => value,
-            Failed(code, _) => code
-        }
+        total =
+            total +
+                match (made) {
+                    Done(value) => value,
+                    Failed(code, _) => code
+                }
     }
     return total
 }
@@ -53,13 +55,16 @@ function nested(n: int): int {
     let total = 0
     for(let i = 0; i < n; i++) {
         const tree = Tree.Node(Tree.Node(Tree.Leaf, i, Tree.Leaf), 1, Tree.Leaf)
-        total = total + match (tree) {
-            Node(left, value, _) => value + match (left) {
-                Node(_, inner, _) => inner,
-                Leaf => 100
-            },
-            Leaf => 1000
-        }
+        total =
+            total +
+                match (tree) {
+                    Node(left, value, _) => value +
+                        match (left) {
+                            Node(_, inner, _) => inner,
+                            Leaf => 100
+                        },
+                    Leaf => 1000
+                }
     }
     return total
 }
@@ -68,10 +73,12 @@ function chosen(n: int): int {
     let total = 0
     for(let i = 0; i < n; i++) {
         const made: Outcome<int> = i % 2 == 0 ? Outcome.Done(i) : Outcome.Failed(1, "odd")
-        total = total + match (made) {
-            Done(value) => value,
-            Failed(code, _) => code
-        }
+        total =
+            total +
+                match (made) {
+                    Done(value) => value,
+                    Failed(code, _) => code
+                }
     }
     return total
 }

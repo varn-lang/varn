@@ -134,8 +134,6 @@ macro_rules! object_ops {
             | OpCode::BuildTuple
             | OpCode::BuildObject
             | OpCode::BuildObjectWithShape
-            | OpCode::ObjectRest
-            | OpCode::ObjectMerge
             | OpCode::WrapSpread
             | OpCode::ArrayLength
             | OpCode::BytesLength
@@ -145,6 +143,7 @@ macro_rules! object_ops {
             | OpCode::In
             | OpCode::TypeTest
             | OpCode::KindOf
+            | OpCode::KindTest
             | OpCode::IsNull
             | OpCode::IsArray
             | OpCode::BuildMap

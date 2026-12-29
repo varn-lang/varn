@@ -239,7 +239,7 @@ impl Checker<'_> {
         self.literal_fits(rec, slot, part, bind, depth + 1)
     }
 
-    pub(super) fn spread_fits(
+    pub(crate) fn spread_fits(
         &mut self,
         rec: &mut Recorder,
         item: &Type,

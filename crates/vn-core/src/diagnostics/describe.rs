@@ -74,6 +74,7 @@ impl ErrorCode {
             | ErrorCode::ImportCycle
             | ErrorCode::TypeArgumentsNotForwarded
             | ErrorCode::StructLiteralCannotSpread
+            | ErrorCode::SpreadNeedsFields
             | ErrorCode::UnknownNeedsCast
             | ErrorCode::TypeArgInferenceFailed
             | ErrorCode::ConstraintViolation
@@ -190,6 +191,7 @@ impl ErrorCode {
             ErrorCode::GeneratorReturnsValue => "A generator returns a value that no caller can read: produce it with `yield`, or stop with a bare `return`.",
             ErrorCode::AsyncReturnNotTask => "An `async` function declares a return type that is not `Task<T>`: the annotation must name the task the caller receives.",
             ErrorCode::StructLiteralCannotSpread => "A struct literal has a fixed layout: it lists every field and does not spread another value.",
+            ErrorCode::SpreadNeedsFields => "A spread or an object rest copies the fields its source declares, and the type of this source names none: a union, a nullable value or a type parameter.",
             ErrorCode::TypeArgInferenceFailed => "The type arguments of a call could not be inferred.",
             ErrorCode::ConstraintViolation => "A type argument does not satisfy the constraint of its type parameter.",
             ErrorCode::WrongTypeArgCount => "A generic is given more or fewer type arguments than it declares.",

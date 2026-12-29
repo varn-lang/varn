@@ -93,7 +93,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
             let operand_const = const_map.get(operand)?;
             fold_unary(*op, operand_const)
         }
-        SsaOp::KindOf { .. } => None,
+        SsaOp::KindOf { .. } | SsaOp::KindTest { .. } => None,
         SsaOp::Binary { op, lhs, rhs } => {
             let lhs_const = const_map.get(lhs)?;
             let rhs_const = const_map.get(rhs)?;
@@ -118,6 +118,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::Binary { .. }
                 | SsaOp::Unary { .. }
                 | SsaOp::KindOf { .. }
+                | SsaOp::KindTest { .. }
                 | SsaOp::LoadGlobal(_)
                 | SsaOp::LoadGlobalIdx(_)
                 | SsaOp::LoadNativeGlobalIdx(_)
@@ -142,7 +143,6 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::ArraySetIndex { .. }
                 | SsaOp::BytesSetIndex { .. }
                 | SsaOp::ArrayPush { .. }
-                | SsaOp::ObjectMerge { .. }
                 | SsaOp::MethodCall { .. }
                 | SsaOp::InvokeSlot { .. }
                 | SsaOp::InterfaceGet { .. }
@@ -156,7 +156,6 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::BuildTuple { .. }
                 | SsaOp::BuildObject { .. }
                 | SsaOp::BuildMap { .. }
-                | SsaOp::ObjectRest { .. }
                 | SsaOp::ToString { .. }
                 | SsaOp::BuildStr { .. }
                 | SsaOp::MakeClosure { .. }
@@ -206,8 +205,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::ExtensionCall { .. }
                 | SsaOp::CallSpread { .. }
                 | SsaOp::CallNativeSpread { .. }
-                | SsaOp::BuildArraySpread { .. }
-                | SsaOp::BuildObjectSpread { .. } => Some(SsaOp::ConstBool(false)),
+                | SsaOp::BuildArraySpread { .. } => Some(SsaOp::ConstBool(false)),
                 SsaOp::MapGetIndex { .. } | SsaOp::MapSetIndex { .. } => None,
             }
         }
@@ -248,7 +246,6 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::BytesSetIndex { .. }
         | SsaOp::MapSetIndex { .. }
         | SsaOp::ArrayPush { .. }
-        | SsaOp::ObjectMerge { .. }
         | SsaOp::MethodCall { .. }
         | SsaOp::InvokeSlot { .. }
         | SsaOp::InterfaceGet { .. }
@@ -259,7 +256,6 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::BuildTuple { .. }
         | SsaOp::BuildObject { .. }
         | SsaOp::BuildMap { .. }
-        | SsaOp::ObjectRest { .. }
         | SsaOp::ToString { .. }
         | SsaOp::BuildStr { .. }
         | SsaOp::MakeClosure { .. }
@@ -309,7 +305,6 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }
         | SsaOp::CallNativeSpread { .. }
-        | SsaOp::BuildArraySpread { .. }
-        | SsaOp::BuildObjectSpread { .. } => None,
+        | SsaOp::BuildArraySpread { .. } => None,
     }
 }

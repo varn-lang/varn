@@ -3,7 +3,7 @@ use super::{BackendTy, DynReason};
 impl BackendTy {
     pub const fn array_element(self) -> Option<super::TyId> {
         match self {
-            Self::Array(element) => Some(element),
+            Self::Array(element, _) => Some(element),
             Self::Literal(_)
             | Self::Unique(..)
             | Self::Num(_)
@@ -45,7 +45,7 @@ impl BackendTy {
             | Self::Bytes
             | Self::Decimal
             | Self::BigInt
-            | Self::Array(_)
+            | Self::Array(..)
             | Self::Set(_)
             | Self::Range(_)
             | Self::ClassObject(_)
@@ -77,7 +77,7 @@ impl BackendTy {
             | Self::Bytes
             | Self::Decimal
             | Self::BigInt
-            | Self::Array(_)
+            | Self::Array(..)
             | Self::Map(..)
             | Self::Set(_)
             | Self::Range(_)
@@ -109,7 +109,7 @@ impl BackendTy {
             | Self::Bytes
             | Self::Decimal
             | Self::BigInt
-            | Self::Array(_)
+            | Self::Array(..)
             | Self::Map(..)
             | Self::Set(_)
             | Self::Range(_)
@@ -142,7 +142,7 @@ impl BackendTy {
             | Self::Bytes
             | Self::Decimal
             | Self::BigInt
-            | Self::Array(_)
+            | Self::Array(..)
             | Self::Map(..)
             | Self::Set(_)
             | Self::Range(_)
@@ -187,7 +187,7 @@ impl BackendTy {
             | Self::Bytes
             | Self::Decimal
             | Self::BigInt
-            | Self::Array(_)
+            | Self::Array(..)
             | Self::Map(..)
             | Self::Set(_)
             | Self::Range(_)
@@ -219,7 +219,7 @@ impl BackendTy {
             | Self::Bytes
             | Self::Decimal
             | Self::BigInt
-            | Self::Array(_)
+            | Self::Array(..)
             | Self::Map(..)
             | Self::Set(_)
             | Self::Range(_)

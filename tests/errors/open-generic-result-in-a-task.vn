@@ -1,0 +1,11 @@
+// expect: error[VN3201]
+function compose<A, B, C>(f: (a: A) => B, g: (b: B) => C): (a: A) => C {
+    return (a: A) => g(f(a));
+}
+function box<T>(value: T): T[] {
+    return [value];
+}
+async function later<T>(value: T): Task<T[]> {
+    return [value];
+}
+const made = compose(box, later);

@@ -67,17 +67,15 @@ pub fn resolve_version(origin: &DepOrigin) -> Result<ResolvedVersion, String> {
 fn fetch_tags(origin: &DepOrigin) -> Result<Vec<(String, String)>, String> {
     let url = origin.tags_api_url();
 
-    let response = ureq::AgentBuilder::new()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
+    let response = super::http_agent()
         .get(&url)
-        .set("User-Agent", "vn-pm/0.1")
-        .set("Accept", "application/json")
+        .header("Accept", "application/json")
         .call()
         .map_err(|e| format!("cannot fetch tags for {url}: {e}"))?;
 
     let json: serde_json::Value = response
-        .into_json()
+        .into_body()
+        .read_json()
         .map_err(|e| format!("invalid tags response: {e}"))?;
 
     let tags = json

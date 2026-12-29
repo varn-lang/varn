@@ -12,6 +12,20 @@ pub(crate) extern "C" fn jit_kind_of_val(ctx: *mut ExecCtx, v_tag: u64, v_payloa
     }
 }
 
+#[vn_macros::jit_slow(field = "kind_test")]
+pub(crate) extern "C" fn jit_kind_test(
+    ctx: *mut ExecCtx,
+    v_tag: u64,
+    v_payload: u64,
+    kind: u64,
+) -> u64 {
+    let heap = unsafe { &(*ctx).heap };
+    let v = VmValue::from_raw_parts(v_tag, v_payload);
+    vn_core::KindQuery::from_bits(kind as u8)
+        .is_some_and(|query| crate::exec::advanced::answers(v, query, heap))
+        .into()
+}
+
 #[vn_macros::jit_slow(field = "type_test")]
 pub(crate) extern "C" fn jit_type_test(
     ctx: *mut ExecCtx,
@@ -31,6 +45,22 @@ pub(crate) extern "C" fn jit_type_test(
             0
         }
     }
+}
+
+#[vn_macros::jit_slow(field = "type_fits")]
+pub(crate) extern "C" fn jit_type_fits(
+    ctx: *mut ExecCtx,
+    v_tag: u64,
+    v_payload: u64,
+    token_tag: u64,
+    token_payload: u64,
+) -> u64 {
+    let ctx_ref = unsafe { &*ctx };
+    let value = VmValue::from_raw_parts(v_tag, v_payload);
+    let token = VmValue::from_raw_parts(token_tag, token_payload);
+    crate::exec::conform::fits_token(&ctx_ref.heap, ctx_ref.jit.stack_floor, value, token)
+        .expect("the constant pool spells the type of every compiled type test")
+        .into()
 }
 
 #[vn_macros::jit_slow(field = "get_enum_name")]

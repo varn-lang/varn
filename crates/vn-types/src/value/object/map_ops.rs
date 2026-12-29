@@ -19,49 +19,10 @@ impl ObjData<[Cell<VmValue>]> {
         self.field_at(self.slot_of(name)?)
     }
 
-    fn write_slot(&self, slot: usize, value: VmValue) {
-        if self.set_field_at(slot, value) {
-            return;
-        }
-        let needs = slot - self.inline_len() + 1;
-        self.reserve_overflow(needs);
-        self.overflow_mut().resize(needs, VmValue::null());
-        self.overflow_mut()[needs - 1] = value;
-    }
-
-    fn open_slot(&self, shape: ShapeRef, slot: usize, value: VmValue) {
-        let count = self.shape().ordered_names().len();
-        self.set_shape(shape);
-        let mut carried = value;
-        for at in slot..count {
-            let displaced = self.field_at(at).unwrap_or_else(VmValue::null);
-            self.write_slot(at, carried);
-            carried = displaced;
-        }
-        self.write_slot(count.max(slot), carried);
-    }
-
-    pub fn insert(&self, name: RuntimeString, value: VmValue) {
-        if let Some(&slot) = self.shape().property_names.get(&name) {
-            self.write_slot(slot, value);
-            return;
-        }
-        let shape = self.shape().transition(Arc::clone(&name));
-        let slot = shape.property_names[&name];
-        self.open_slot(shape, slot, value);
-    }
-
-    pub fn remove(&self, name: &str) -> Option<VmValue> {
-        let removed = self.get(name)?;
-        let remaining: Vec<(RuntimeString, VmValue)> =
-            self.iter().filter(|(k, _)| k.as_ref() != name).collect();
-        let (shape, values) = ObjData::pairs_layout(remaining);
-        let count = self.slot_count();
-        self.set_shape(shape);
-        for at in 0..count {
-            self.write_slot(at, values.get(at).copied().unwrap_or_else(VmValue::null));
-        }
-        Some(removed)
+    #[inline]
+    pub fn set(&self, name: &str, value: VmValue) -> bool {
+        self.slot_of(name)
+            .is_some_and(|slot| self.set_field_at(slot, value))
     }
 
     #[inline]
@@ -104,21 +65,5 @@ impl ObjData<[Cell<VmValue>]> {
     #[inline]
     pub fn get_field(&self, key: &str) -> Option<VmValue> {
         self.get(key)
-    }
-
-    #[inline]
-    pub fn set_field(&self, key: RuntimeString, value: VmValue) {
-        self.insert(key, value);
-    }
-
-    #[inline]
-    pub fn set_field_str(&self, key: &str, value: VmValue) {
-        if let Some(slot) = self.slot_of(key) {
-            self.write_slot(slot, value);
-            return;
-        }
-        let shape = self.shape().transition_str(key);
-        let slot = shape.property_names[key];
-        self.open_slot(shape, slot, value);
     }
 }

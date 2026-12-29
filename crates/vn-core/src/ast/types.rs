@@ -5,24 +5,27 @@ use crate::kinds::TypeKind;
 use crate::source::SourceRange;
 use crate::Atom;
 
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
+pub enum Unwritten {}
+
 pub type AstTypeKind = TypeKind<
     Box<TypeNode>,
     Atom,
     Vec<TypeNode>,
     (Vec<FnTypeParam>, Box<TypeNode>),
     Vec<InterfaceMember>,
-    std::convert::Infallible,
+    Unwritten,
     QualifiedName,
     (),
 >;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct NameSegment {
     pub name: Atom,
     pub range: SourceRange,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct QualifiedName {
     pub segments: Vec<NameSegment>,
 }
@@ -76,7 +79,7 @@ impl QualifiedName {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TypeNode {
     pub id: AstId,
     pub kind: AstTypeKind,
@@ -99,7 +102,7 @@ pub enum DeclaredVariance {
     In,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TypeParam {
     pub variance: Option<DeclaredVariance>,
     pub name: Atom,
@@ -109,7 +112,7 @@ pub struct TypeParam {
     pub range: SourceRange,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct FnTypeParam {
     pub name: Option<Atom>,
     pub ty: TypeNode,

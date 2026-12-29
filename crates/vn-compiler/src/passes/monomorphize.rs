@@ -9,7 +9,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
     let mut map_values: FxHashSet<u32> = FxHashSet::default();
 
     for (i, vdef) in func.values.iter().enumerate() {
-        if matches!(vdef.ty, BackendTy::Array(_)) {
+        if matches!(vdef.ty, BackendTy::Array(..)) {
             array_values.insert(i as u32);
         }
         if matches!(vdef.ty, BackendTy::Map(..)) {
@@ -105,6 +105,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                 | SsaOp::Binary { .. }
                 | SsaOp::Unary { .. }
                 | SsaOp::KindOf { .. }
+                | SsaOp::KindTest { .. }
                 | SsaOp::LoadGlobal(_)
                 | SsaOp::LoadGlobalIdx(_)
                 | SsaOp::LoadNativeGlobalIdx(_)
@@ -131,7 +132,6 @@ pub fn run(func: &mut SsaFunc) -> bool {
                 | SsaOp::BytesSetIndex { .. }
                 | SsaOp::MapSetIndex { .. }
                 | SsaOp::ArrayPush { .. }
-                | SsaOp::ObjectMerge { .. }
                 | SsaOp::MethodCall { .. }
                 | SsaOp::InvokeSlot { .. }
                 | SsaOp::InterfaceGet { .. }
@@ -145,7 +145,6 @@ pub fn run(func: &mut SsaFunc) -> bool {
                 | SsaOp::BuildTuple { .. }
                 | SsaOp::BuildObject { .. }
                 | SsaOp::BuildMap { .. }
-                | SsaOp::ObjectRest { .. }
                 | SsaOp::ToString { .. }
                 | SsaOp::BuildStr { .. }
                 | SsaOp::MakeClosure { .. }
@@ -195,8 +194,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                 | SsaOp::ExtensionCall { .. }
                 | SsaOp::CallSpread { .. }
                 | SsaOp::CallNativeSpread { .. }
-                | SsaOp::BuildArraySpread { .. }
-                | SsaOp::BuildObjectSpread { .. } => {}
+                | SsaOp::BuildArraySpread { .. } => {}
             }
         }
     }

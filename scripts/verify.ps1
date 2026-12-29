@@ -12,9 +12,10 @@
     al inicio (qué corre, qué se omite y por qué) y al final un resumen con el
     tiempo de cada paso.
 
-    Cuadrantes de la suite: Q1 árbol std/ + JIT, Q2 árbol sin JIT, QY JIT síncrono, QS binario
+    Cuadrantes de la suite: Q1 árbol std/ + JIT, Q2 árbol sin JIT, QY JIT síncrono, QT todo
+    optimizado desde la primera llamada, QS binario
     sellado, GC estrés 256 + verificador y Q5 caché JIT tibia de Q1 verificada
-    byte a byte (VN_JIT_CACHE=verify). Cuando corre más de uno, Q1, Q2, QY, QS y GC
+    byte a byte (VN_JIT_CACHE=verify). Cuando corre más de uno, Q1, Q2, QY, QT, QS y GC
     van en paralelo, cada uno con su propio
     VN_HOME/VN_CACHE_DIR y una parte de los cores, y Q5 después sobre la caché
     de Q1.
@@ -143,17 +144,18 @@ $OkPattern = '^\s*(\e\[[\d;]*m)*ok(\e\[[\d;]*m)*\s'
 $FailedPattern = '^\s*(\e\[[\d;]*m)*FAILED(\e\[[\d;]*m)*\s'
 $AlertPattern = '^\s*(\e\[[\d;]*m)*FAILED|panicked|internal compiler error|memory allocation of|stack overflow|STATUS_[A-Z_]+'
 $QuadrantMemoryBudget = 8GB
-$QuadrantEnvKeys = @("VN_STD", "VN_NO_JIT", "VN_JIT_SYNC", "VN_JIT_CACHE", "VN_GC_STRESS", "VN_GC_VERIFY")
+$QuadrantEnvKeys = @("VN_STD", "VN_NO_JIT", "VN_JIT_SYNC", "VN_JIT_TIER", "VN_JIT_TIER_STRAIGHT", "VN_JIT_CACHE", "VN_GC_STRESS", "VN_GC_VERIFY")
 
 $Quadrants = [ordered]@{
     Q1 = @{ Name = "1: [arbol std/] + [JIT Habilitado]"; Env = @{}; TimeoutFactor = 1 }
     Q2 = @{ Name = "2: [arbol std/] + [Interprete Pure (VN_NO_JIT=1)]"; Env = @{ "VN_NO_JIT" = "1" }; TimeoutFactor = 1 }
     QY = @{ Name = "Y: [arbol std/] + [JIT sincrono (VN_JIT_SYNC=1)]"; Env = @{ "VN_JIT_SYNC" = "1" }; TimeoutFactor = 1 }
+    QT = @{ Name = "T: [arbol std/] + [todo optimizado desde la primera llamada]"; Env = @{ "VN_JIT_SYNC" = "1"; "VN_JIT_TIER" = "1"; "VN_JIT_TIER_STRAIGHT" = "1" }; TimeoutFactor = 2 }
     QS = @{ Name = "S: [binario sellado] + [JIT Habilitado]"; Env = @{ "VN_STD" = "@sealed" }; TimeoutFactor = 1; Sealed = $true }
     GC = @{ Name = "GC: [estres GC 256] + [verificador de invariantes]"; Env = @{ "VN_GC_STRESS" = "256"; "VN_GC_VERIFY" = "1" }; TimeoutFactor = 2 }
     Q5 = @{ Name = "5: [cache JIT] + [VN_JIT_CACHE=verify]"; Env = @{ "VN_JIT_CACHE" = "verify" }; TimeoutFactor = 1 }
 }
-$FullMatrix = @("Q1", "Q2", "QY", "QS", "GC", "Q5")
+$FullMatrix = @("Q1", "Q2", "QY", "QT", "QS", "GC", "Q5")
 
 $Reach = @{
     BinaryHost        = "vn-cli"
@@ -168,7 +170,7 @@ $Reach = @{
     GcFiles           = '^crates/vn-vm/src/(heap/|gc_|home_trace\.rs$|closure\.rs$|generator\.rs$|exec/ctx_gc\.rs$|exec/scheduler/suspend\.rs$)'
     WorkspaceFiles    = '^(Cargo\.(toml|lock)|rust-toolchain(\.toml)?|rustfmt\.toml|clippy\.toml|\.cargo/)'
 }
-$GateScripts = @("error-corpus.ps1", "examples-check.ps1", "jit-bails.ps1", "jit-bails.allow", "dyn-ratchet.ps1", "dyn-ratchet.allow", "dap-smoke.js", "layers.ps1", "layers.allow", "rt-link.ps1", "seal-check.ps1")
+$GateScripts = @("error-corpus.ps1", "examples-check.ps1", "jit-bails.ps1", "jit-bails.allow", "machine-code.ps1", "dyn-ratchet.ps1", "dyn-ratchet.allow", "dap-smoke.js", "layers.ps1", "layers.allow", "rt-link.ps1", "seal-check.ps1")
 
 function Write-StepHeader($title) {
     Write-Host ""
@@ -298,6 +300,7 @@ function Get-ChangeFacts($graph, $files) {
         TestFiles   = @()
         TestSupport = $false
         Errors      = $false
+        MachineProbe = $false
         Examples    = $false
         Benches     = $false
         Scripts     = @()
@@ -324,6 +327,7 @@ function Get-ChangeFacts($graph, $files) {
         if ($f.StartsWith("std/")) { $facts.Std = $true; continue }
         if ($f -match '^tests/[^/]+\.test\.vn$') { $facts.TestFiles += $f; continue }
         if ($f.StartsWith("tests/errors/")) { $facts.Errors = $true; continue }
+        if ($f.StartsWith("tests/machine/")) { $facts.MachineProbe = $true; continue }
         if ($f -match '^(tests/examples|examples|tests/planned)/') { $facts.Examples = $true; continue }
         if ($f -match '^tests/benchmarks/vn/bench_[^/]+\.vn$') { $facts.Benches = $true; continue }
         if ($f.StartsWith("tests/benchmarks/")) { $facts.Ignored += $f; continue }
@@ -356,6 +360,7 @@ function Get-Titles {
         "vn-lint"    = "Lint del codigo Varn (vn lint)"
         "vn-fmt"     = "Formato del codigo Varn (vn fmt --check)"
         "jit-bails"  = "Bails del JIT (funciones que el JIT deja al interprete)"
+        "machine-code" = "Codigo maquina de cada tipo (tests/machine)"
         "dyn-ratchet" = "Tipado dinamico en el TIR (trinquete)"
         "dap"        = "Depurador (sesion DAP contra vn dap)"
         "layers"     = "Capas del workspace (dependencias entre crates)"
@@ -374,7 +379,7 @@ function Get-StaticPlan {
     $testsReason = if ($Quick) {
         "solo Q1 (-Quick): correr la matriz completa antes de commitear"
     } elseif ($Fast) {
-        "solo QS, el camino de produccion; Q1, Q2, QY, Q5 y GC los corre el CI (sin banderas al tocar JIT, su cache o el cargador de std)"
+        "solo QS, el camino de produccion; Q1, Q2, QY, QT, Q5 y GC los corre el CI (sin banderas al tocar JIT, su cache o el cargador de std)"
     } else {
         "matriz completa"
     }
@@ -389,6 +394,7 @@ function Get-StaticPlan {
         New-PlanStep "vn-lint" $t["vn-lint"] $true "siempre"
         New-PlanStep "vn-fmt" $t["vn-fmt"] $true "siempre"
         New-PlanStep "jit-bails" $t["jit-bails"] (-not $Quick) $(if ($Quick) { $quickReason } else { "suite y benchmarks" })
+        New-PlanStep "machine-code" $t["machine-code"] (-not $Quick) $(if ($Quick) { $quickReason } else { "una funcion por tipo" })
         New-PlanStep "dyn-ratchet" $t["dyn-ratchet"] (-not $Quick) $(if ($Quick) { $quickReason } else { "suite y std" })
         New-PlanStep "dap" $t["dap"] (-not $Quick) $(if ($Quick) { $quickReason } else { "sesion de depuracion completa" })
         New-PlanStep "layers" $t["layers"] (-not $Quick) $(if ($Quick) { $quickReason } else { "todos los crates" })
@@ -452,6 +458,11 @@ function Get-AffectedPlan($graph, $facts) {
         $(if ($facts.Benches) { "toca benchmarks" })
         $(if ($scripts | Where-Object { $_ -like "jit-bails.*" }) { "toca jit-bails" })
     )
+    $machineWhy = Reason-Of @(
+        (Crates-Reason (Get-Hits $changed $bailsReach) "JIT, frontend o compilador SSA")
+        $(if ($facts.MachineProbe) { "toca tests/machine" })
+        $(if ($scripts -contains "machine-code.ps1") { "toca machine-code.ps1" })
+    )
     $dynWhy = Reason-Of @(
         (Crates-Reason (Get-Hits $changed $bailsReach) "frontend o TIR")
         $stdWhy
@@ -505,6 +516,7 @@ function Get-AffectedPlan($graph, $facts) {
     $steps += New-PlanStep "vn-lint" $t["vn-lint"] ([bool]$vnLintWhy) $(if ($vnLintWhy) { $vnLintWhy } else { "sin cambios en el cierre de ejecucion ni en codigo .vn" })
     $steps += New-PlanStep "vn-fmt" $t["vn-fmt"] ([bool]$vnFmtWhy) $(if ($vnFmtWhy) { $vnFmtWhy } else { "sin cambios en vn-fmt ni en codigo .vn" })
     $steps += New-PlanStep "jit-bails" $t["jit-bails"] ([bool]$bailsWhy) $(if ($bailsWhy) { $bailsWhy } else { "sin cambios en el JIT, el compilador SSA, std ni la suite" })
+    $steps += New-PlanStep "machine-code" $t["machine-code"] ([bool]$machineWhy) $(if ($machineWhy) { $machineWhy } else { "sin cambios en el JIT, el frontend ni la sonda" })
     $steps += New-PlanStep "dyn-ratchet" $t["dyn-ratchet"] ([bool]$dynWhy) $(if ($dynWhy) { $dynWhy } else { "sin cambios en el frontend, std ni la suite" })
     $steps += New-PlanStep "dap" $t["dap"] ([bool]$dapWhy) $(if ($dapWhy) { $dapWhy } else { "sin cambios en el cierre de ejecucion ni en std" })
     $steps += New-PlanStep "layers" $t["layers"] ([bool]$layersWhy) $(if ($layersWhy) { $layersWhy } else { "ningun Cargo.toml ni Cargo.lock cambia" })
@@ -771,6 +783,10 @@ function Invoke-JitBails {
     Complete-Gate (Invoke-Script "jit-bails" "jit-bails.ps1" @("-VnBin", $script:vnBin) $Timeouts.Gate) "El JIT rechazo funciones que debia compilar." "Bails del JIT" "Bails del JIT: solo los previstos (scripts/jit-bails.allow)."
 }
 
+function Invoke-MachineCode {
+    Complete-Gate (Invoke-Script "machine-code" "machine-code.ps1" @("-VnBin", $script:vnBin) $Timeouts.Gate) "Un tipo baja con codigo maquina de mas." "Codigo maquina" "Codigo maquina: cada tipo dentro de tests/machine/types.expect."
+}
+
 function Invoke-DynRatchet {
     Complete-Gate (Invoke-Script "dyn-ratchet" "dyn-ratchet.ps1" @("-VnBin", $script:vnBin) $Timeouts.Gate) "El tipado dinamico del TIR cambio respecto a la linea base." "Tipado dinamico" "Tipado dinamico: igual a la linea base (scripts/dyn-ratchet.allow)."
 }
@@ -896,6 +912,7 @@ $StepActions = @{
     "vn-lint"    = { param($d) Invoke-VnLint }
     "vn-fmt"     = { param($d) Invoke-VnFmt }
     "jit-bails"  = { param($d) Invoke-JitBails }
+    "machine-code" = { param($d) Invoke-MachineCode }
     "dyn-ratchet" = { param($d) Invoke-DynRatchet }
     "dap"        = { param($d) Invoke-Dap }
     "layers"     = { param($d) Invoke-Layers }

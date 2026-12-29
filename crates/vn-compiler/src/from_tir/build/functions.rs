@@ -190,7 +190,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Enum(..)
             | BackendTy::Record(_)
             | BackendTy::Fn(_)
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)

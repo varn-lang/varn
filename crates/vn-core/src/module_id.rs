@@ -197,8 +197,5 @@ fn is_file_specifier(raw: &str) -> bool {
         return true;
     }
     let b = raw.as_bytes();
-    if b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':' {
-        return true;
-    }
-    false
+    b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':'
 }

@@ -1,5 +1,5 @@
 use base64::Engine;
-use rand::RngCore;
+use rand::Rng;
 use sha1::Digest;
 use vn_core::StdErrorClass;
 use vn_macros::natives;
@@ -60,7 +60,7 @@ natives! {
     class WsFrame {}
     wsKey() => {
         let mut key = [0u8; 16];
-        rand::thread_rng().fill_bytes(&mut key);
+        rand::rng().fill_bytes(&mut key);
         Ok(base64::engine::general_purpose::STANDARD.encode(key))
     },
     wsAcceptResponse(request) => {
@@ -132,7 +132,7 @@ natives! {
         }
         let mask_bit: u8 = if mask { 0x80 } else { 0 };
         let mut key = [0u8; 4];
-        rand::thread_rng().fill_bytes(&mut key);
+        rand::rng().fill_bytes(&mut key);
         let mut out = Vec::with_capacity(14 + data.len());
         out.push(0x80 | (opcode as u8));
         if data.len() < 126 {

@@ -122,7 +122,13 @@ impl<'a> FnEmitter<'a> {
         }
         self.close_scope(s.span.end);
 
-        if guard.is_none() && matches!(cond.kind, TirExprKind::BoolLit(true)) {
+        let yields = match dest {
+            MatchDest::Return | MatchDest::Assign(_) => true,
+            MatchDest::Statement => false,
+        };
+        let last_arm = yields && i + 1 == cases.len();
+        let always = last_arm || matches!(cond.kind, TirExprKind::BoolLit(true));
+        if guard.is_none() && always {
             let mut taken = bindings;
             taken.extend(then_body);
             return taken;

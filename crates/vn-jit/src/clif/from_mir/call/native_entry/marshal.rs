@@ -21,15 +21,7 @@ pub(super) fn stage_argv(
     let mut argv = vec![ectx, closure, rtag, rpayload];
     let fixed = rest.map_or(args.len(), |r| usize::from(r.fixed));
     for (v, class) in args[..fixed].iter().zip(&shape.params[1..]) {
-        match crate::clif::native_abi::NativeClass::of(*class) {
-            NativeClass::Word | NativeClass::Float => argv.push(load_value(b, ctx, values, *v)?),
-            NativeClass::Boxed => {
-                let boxed = heap::boxed_value(b, ctx, values, *v)?;
-                let (t, p) = b.ins().isplit(boxed);
-                argv.push(t);
-                argv.push(p);
-            }
-        }
+        push_arg(b, ctx, values, &mut argv, *v, *class)?;
     }
     if let Some(rest) = rest {
         let bundled = new_array::emit(
@@ -44,6 +36,26 @@ pub(super) fn stage_argv(
         argv.push(p);
     }
     Ok(argv)
+}
+
+pub(super) fn push_arg(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    argv: &mut Vec<Value>,
+    arg: ValueId,
+    param: SlotKind,
+) -> Result<(), String> {
+    match NativeClass::of(param) {
+        NativeClass::Word | NativeClass::Float => argv.push(load_value(b, ctx, values, arg)?),
+        NativeClass::Boxed => {
+            let boxed = heap::boxed_value(b, ctx, values, arg)?;
+            let (tag, payload) = b.ins().isplit(boxed);
+            argv.push(tag);
+            argv.push(payload);
+        }
+    }
+    Ok(())
 }
 
 pub(super) struct Declared {

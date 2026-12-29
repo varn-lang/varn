@@ -70,6 +70,7 @@ pub(super) fn run_pass(
         checker.check_generic_type_uses(bind);
         checker.check_definite_assignment(program, bind);
         checker.check_wide_literals(rec);
+        checker.check_early_reads(rec, bind);
     });
 
     if rec.enabled {
@@ -116,6 +117,7 @@ pub(super) fn run_pass(
             break;
         }
     }
+    rec.desugar.reduced_unions = checker.collect_reduced_unions(bind);
     let member_types: Vec<vn_sem::types::Type> = rec
         .desugar
         .foreign_classes
@@ -212,33 +214,7 @@ pub(super) fn assemble(
                 continue;
             }
 
-            let current_is_weak = match &sym.ty {
-                None => true,
-                Some(t) => {
-                    t.awaits_inference()
-                        || match checker.ty_table.get(t.0) {
-                            vn_core::TypeKind::Fn(fid) => vn_sem::types::Type::resolved(
-                                checker.ty_table.get_function(fid).return_type,
-                            )
-                            .awaits_inference(),
-                            vn_core::TypeKind::Primitive(_)
-                            | vn_core::TypeKind::Unique(..)
-                            | vn_core::TypeKind::Literal(_)
-                            | vn_core::TypeKind::This
-                            | vn_core::TypeKind::Array(_)
-                            | vn_core::TypeKind::Union(_)
-                            | vn_core::TypeKind::Tuple(_)
-                            | vn_core::TypeKind::Named(..)
-                            | vn_core::TypeKind::Generic(..)
-                            | vn_core::TypeKind::Record(_)
-                            | vn_core::TypeKind::Interface(_)
-                            | vn_core::TypeKind::EnumVariant { .. }
-                            | vn_core::TypeKind::TypePredicate { .. } => false,
-                        }
-                }
-            };
-
-            if !sym.has_explicit_type && current_is_weak {
+            if !sym.has_explicit_type {
                 sym.ty = Some(*ty);
             }
         }

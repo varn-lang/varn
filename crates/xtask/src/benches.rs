@@ -38,6 +38,11 @@ pub(super) const ALL_BENCHMARKS: &[BenchDef] = &[
     BenchDef::new("new_retained", false),
     BenchDef::new("json_api_payloads", false),
     BenchDef::new("generator", true),
+    BenchDef::new("trees", false),
+    BenchDef::new("recursion_refs", false),
+    BenchDef::new("short_objects", false),
+    BenchDef::new("text_scan", false),
+    BenchDef::new("generator_loop", false),
     BenchDef::new("import_time", false),
     BenchDef::new("import_encoding", false),
 ];

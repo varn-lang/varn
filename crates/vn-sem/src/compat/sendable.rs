@@ -66,7 +66,7 @@ fn sendable_kind(
         }
         TypeKind::Literal(literal) => primitive_is_sendable(literal.base()),
         TypeKind::Array(element) => sendable_in(&Type::resolved(element), bind, visiting, table),
-        TypeKind::Union(list) => all_sendable(list, bind, visiting, table),
+        TypeKind::Union(list) | TypeKind::Tuple(list) => all_sendable(list, bind, visiting, table),
         TypeKind::Record(members) => {
             table
                 .get_object_members(members)
@@ -89,8 +89,7 @@ fn sendable_kind(
                 .collect();
             nominal_is_sendable(name, origin, &args, bind, visiting, table)
         }
-        TypeKind::Tuple(_)
-        | TypeKind::Fn(_)
+        TypeKind::Fn(_)
         | TypeKind::Interface(_)
         | TypeKind::This
         | TypeKind::EnumVariant { .. }

@@ -117,6 +117,7 @@ impl<'a> FnEmitter<'a> {
                 enum_name,
                 variant_name,
                 payload,
+                ..
             } => {
                 let enum_name = enum_name.map(|n| self.m.interner.resolve(n));
                 let variant_name = self.m.interner.resolve(*variant_name);

@@ -67,7 +67,7 @@ fn resumes_a_generator(code: &[u16], pc: usize) -> bool {
     {
         Some(vn_core::OpCode::GenRestore) => true,
         Some(vn_core::OpCode::GenLoad) => {
-            code.get(pc + 2) == Some(&vn_types::ssa::generator_slot::INPUT)
+            code.get(pc + 2) == Some(&vn_types::ssa::generator_slot::CLOSING)
         }
         Some(_) | None => false,
     }

@@ -34,6 +34,7 @@ impl GcTime {
 pub struct HeapInner {
     pub gc_time: GcTime,
     pub jit_epoch: u64,
+    pub(crate) type_answers: vn_types::type_answers::TypeAnswers,
     types: std::cell::RefCell<TypeTable>,
     pub intrinsic_classes: FxHashMap<String, Rc<ClassObj>>,
     pub(crate) kind_classes: [Option<Rc<ClassObj>>; vn_core::RuntimeKind::COUNT],
@@ -71,6 +72,7 @@ type Births = Vec<(Vec<u64>, Birth)>;
 
 #[derive(Clone, Copy, Default)]
 struct Remembered {
+    storage: Option<vn_core::ArrayStorage>,
     entries: [u32; 2],
     array: u32,
 }
@@ -83,6 +85,7 @@ struct TypeTable {
     remembered_elements: Vec<Remembered>,
     homes: FxHashMap<(Box<str>, Box<str>), u32>,
     identities: FxHashMap<*const vn_core::TypeDesc, u32>,
+    spelled: FxHashMap<u32, &'static vn_core::TypeDesc>,
 }
 
 impl TypeTable {
@@ -107,6 +110,7 @@ impl TypeTable {
             elements.entries = [self.remembered(element); 2];
         } else if let vn_core::TypeDesc::Array(element) = container {
             elements.array = self.remembered(element);
+            elements.storage = element.element_storage();
         }
         elements
     }
@@ -144,6 +148,10 @@ impl TypeTable {
             }
         };
         let id = at as u32 + 1;
+        assert!(
+            id < vn_types::vm_value::TOKEN_ELEMENT_LIMIT,
+            "a type token has no room for this many types"
+        );
         self.by_spelling.insert(spelling, id);
         id
     }
@@ -155,6 +163,8 @@ impl Drop for HeapInner {
         crate::clif_link::invalidate_epoch(self.jit_epoch);
     }
 }
+
+const STRESSED_RUNS: u64 = 8;
 
 impl HeapInner {
     pub(crate) fn type_desc(&self, type_id: u32) -> Option<std::rc::Rc<vn_core::TypeDesc>> {
@@ -176,7 +186,8 @@ impl HeapInner {
     }
 
     pub(crate) fn type_token(&self, type_id: u32) -> vn_types::VmValue {
-        vn_types::VmValue::type_token(type_id, self.remembered_in(type_id).array)
+        let held = self.remembered_in(type_id);
+        vn_types::VmValue::type_token(type_id, held.array, held.storage)
     }
 
     pub(crate) fn class_home_id(&self, module: &str, name: &str) -> u32 {
@@ -213,6 +224,14 @@ impl HeapInner {
     pub(crate) fn remember_identity(&self, desc: &'static vn_core::TypeDesc, type_id: u32) {
         let at = std::ptr::from_ref(desc);
         self.types.borrow_mut().identities.insert(at, type_id);
+    }
+
+    pub(crate) fn remember_spelling(&self, desc: &'static vn_core::TypeDesc, type_id: u32) {
+        self.types.borrow_mut().spelled.insert(type_id, desc);
+    }
+
+    pub(crate) fn spelled_type(&self, type_id: u32) -> Option<&'static vn_core::TypeDesc> {
+        self.types.borrow().spelled.get(&type_id).copied()
     }
 
     pub(crate) fn birth(&self, spelling: &str, context: &[vn_types::VmValue]) -> Option<Birth> {
@@ -252,9 +271,12 @@ impl HeapInner {
     pub(crate) fn set_type_id(&self, r: vn_types::HeapRef, type_id: u32) {
         self.cells.set_type_id(r, type_id);
         if let Some(HeapObj::Array(array)) = self.get(r) {
-            let element = self.remembered_in(type_id).array;
-            if element != 0 {
-                array.adopt_element(element);
+            let held = self.remembered_in(type_id);
+            if let Some(storage) = held.storage {
+                array.repack(storage);
+            }
+            if held.array != 0 {
+                array.adopt_element(held.array);
             }
         }
     }
@@ -263,12 +285,16 @@ impl HeapInner {
         let nursery_bytes = settings.nursery_bytes();
         let mut cells = CellSpace::default();
         cells.nursery_bytes = nursery_bytes;
+        cells.run_cells = settings
+            .stress_cells()
+            .map(|cells| (cells / STRESSED_RUNS).max(1) as usize);
         cells.check_allocs = settings.gc_verify;
         Self {
             jit_epoch: crate::clif_link::next_epoch(),
             cells,
             intrinsic_classes: FxHashMap::default(),
             kind_classes: std::array::from_fn(|_| None),
+            type_answers: Default::default(),
             text_keys: Default::default(),
             unobserved_rejections: Vec::new(),
             bigint_interner: FxHashMap::default(),
@@ -368,7 +394,7 @@ impl HeapInner {
     }
 
     pub(crate) fn alloc_count(&self) -> u64 {
-        self.young.alloc_count() + self.cells.old_births
+        self.young_births() + self.cells.old_births
     }
 }
 
@@ -380,7 +406,7 @@ pub struct Heap {
 impl Heap {
     pub(crate) fn new(settings: &crate::settings::ExecSettings) -> Self {
         let inner = Rc::new(std::cell::UnsafeCell::new(HeapInner::new(settings)));
-        let limit = unsafe { std::ptr::addr_of_mut!((*inner.get()).young.limit_cells) };
+        let limit = unsafe { std::ptr::addr_of_mut!((*inner.get()).young.limit) };
         vn_types::memory::ExternalLedger::attach(limit, settings.nursery_bytes());
         let heap = Self { inner };
         unsafe { (*heap.inner.get()).recompute_young_limit() };

@@ -1,10 +1,23 @@
 import { describe, it, expect } from "std:test";
 
-type Wide = { a: int, b: str, c: float, d: bool, e: int[], f: str, g: int, h: int, i: int, j: int, k: str, note?: str };
+type Wide = {
+    a: int,
+    b: str,
+    c: float,
+    d: bool,
+    e: int[],
+    f: str,
+    g: int,
+    h: int,
+    i: int,
+    j: int,
+    k: str,
+    note?: str,
+};
 
 function repeated(piece: str, times: int): str {
     let s = "";
-    for (let i = 0; i < times; i++) {
+    for(let i = 0; i < times; i++) {
         s = s + piece;
     }
     return s;
@@ -12,8 +25,17 @@ function repeated(piece: str, times: int): str {
 
 await describe("texts built in a loop", async () => {
     await it("hold every piece at every length", async () => {
-        for (const piece of ["a", "ab", "ñ", "日", "abcdefghijklmn", "una pieza que no cabe en un valor corto"]) {
-            for (let times = 0; times < 60; times++) {
+        for(
+            const piece of [
+                "a",
+                "ab",
+                "ñ",
+                "日",
+                "abcdefghijklmn",
+                "una pieza que no cabe en un valor corto",
+            ]
+        ) {
+            for(let times = 0; times < 60; times++) {
                 const built = repeated(piece, times);
                 expect(built).toBe(piece.repeat(times));
                 expect(built.length).toBe(piece.length * times);
@@ -24,11 +46,11 @@ await describe("texts built in a loop", async () => {
     await it("leave the earlier texts as they were", async () => {
         const seen: str[] = [];
         let s = "";
-        for (let i = 0; i < 50; i++) {
+        for(let i = 0; i < 50; i++) {
             seen.push(s);
             s = s + "xy";
         }
-        for (let i = 0; i < 50; i++) {
+        for(let i = 0; i < 50; i++) {
             expect(seen[i]).toBe("xy".repeat(i));
         }
     });
@@ -36,15 +58,27 @@ await describe("texts built in a loop", async () => {
 
 await describe("a copied record", async () => {
     await it("keeps its other fields, their order and the original", async () => {
-        const first: Wide = { a: 1, b: "b", c: 2.5, d: true, e: [1, 2], f: "a longer text than a short one", g: 7, h: 8, i: 9, j: 10, k: "k" };
+        const first: Wide = {
+            a: 1,
+            b: "b",
+            c: 2.5,
+            d: true,
+            e: [1, 2],
+            f: "a longer text than a short one",
+            g: 7,
+            h: 8,
+            i: 9,
+            j: 10,
+            k: "k",
+        };
         const kept: Wide[] = [];
-        for (let i = 0; i < 20000; i++) {
+        for(let i = 0; i < 20000; i++) {
             const copy = first with { g: i, f: `text number ${i} of the copies` };
-            if (i % 1777 == 0) {
+            if(i % 1777 == 0) {
                 kept.push(copy);
             }
         }
-        for (let at = 0; at < kept.length; at++) {
+        for(let at = 0; at < kept.length; at++) {
             const i = at * 1777;
             expect(kept[at].g).toBe(i);
             expect(kept[at].f).toBe(`text number ${i} of the copies`);

@@ -104,9 +104,22 @@ pub struct ForeignClass {
     pub type_params: Vec<Arc<str>>,
 }
 
+#[derive(Clone, Debug)]
+pub struct ReducedUnion {
+    pub members: crate::types::TyListId,
+    pub kept: Vec<crate::types::CheckerTyId>,
+}
+
+#[derive(Clone, Debug)]
+pub struct RestFields {
+    pub ty: Type,
+    pub fields: Vec<(Arc<str>, Type)>,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Desugarings {
     pub shapes: Vec<ResolvedShape>,
+    pub reduced_unions: Vec<ReducedUnion>,
     pub extension_calls: FxHashMap<u32, Arc<str>>,
     pub typed_extensions: FxHashSet<u32>,
     pub extension_type_args: FxHashMap<u32, Vec<Type>>,
@@ -118,6 +131,7 @@ pub struct Desugarings {
     pub value_field_places: FxHashSet<vn_core::ast::AstId>,
     pub keyed_members: FxHashSet<u32>,
     pub spread_fields: FxHashMap<vn_core::ast::AstId, Vec<(Arc<str>, Type)>>,
+    pub rest_fields: FxHashMap<u32, RestFields>,
     pub decoded_calls: FxHashSet<vn_core::ast::AstId>,
     pub foreign_enums: Vec<ForeignEnum>,
     pub call_params: FxHashMap<vn_core::ast::AstId, Vec<CheckedParam>>,
@@ -132,6 +146,7 @@ pub struct Desugarings {
     pub spread_methods: FxHashMap<u32, vn_core::MemberKey>,
     pub call_type_args: FxHashMap<vn_core::ast::AstId, Vec<Type>>,
     pub typed_calls: FxHashSet<vn_core::ast::AstId>,
+    pub open_results: FxHashMap<vn_core::ast::AstId, Vec<Arc<str>>>,
     pub value_instances: FxHashMap<vn_core::ast::AstId, ValueInstance>,
     pub getter_type_args: FxHashMap<u32, Vec<Type>>,
     pub setter_type_args: FxHashMap<u32, Vec<Type>>,

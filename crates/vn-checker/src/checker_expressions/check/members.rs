@@ -243,24 +243,11 @@ impl<'r> Checker<'r> {
             };
 
             let check_kind = self.ty_table.get(check_ty.0);
-            let is_enum = matches!(check_kind, TypeKind::EnumVariant { .. })
-                || if let TypeKind::Named(n, _) = check_kind {
-                    let n_str = self.resolve_bind_atom(bind, n);
-                    bind.interner
-                        .get(&n_str)
-                        .and_then(|atom| {
-                            bind.scopes
-                                .get(bind.global_scope)
-                                .resolve(atom, &bind.scopes)
-                        })
-                        .map(|sid| bind.arena.get(sid).kind == vn_sem::symbol::SymbolKind::Enum)
-                        .unwrap_or(false)
-                } else {
-                    false
-                };
+            let is_variant = matches!(check_kind, TypeKind::EnumVariant { .. })
+                || self.names_a_variant(prop_name, &check_ty, bind);
 
             let final_mem_kind = self.ty_table.get(final_mem_ty.0);
-            let member_kind = if is_enum {
+            let member_kind = if is_variant {
                 vn_sem::semantic_info::ResolvedMemberKind::EnumMember
             } else if rec
                 .desugar

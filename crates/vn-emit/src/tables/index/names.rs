@@ -26,6 +26,12 @@ impl NameResolver for NameIndex {
     fn is_type_param(&self, name: &str) -> bool {
         self.type_params.contains(name)
     }
+    fn reduced_union(
+        &self,
+        members: vn_sem::types::TyListId,
+    ) -> Option<&[vn_sem::types::CheckerTyId]> {
+        self.reduced_unions.get(&members).map(Vec::as_slice)
+    }
     fn nominal_shape(
         &self,
         ty: vn_sem::types::Type,

@@ -99,10 +99,10 @@ pub struct Symbol {
     pub origin_module: Option<Atom>,
     pub re_export_path: Vec<Atom>,
     pub original_name: Option<Atom>,
-    #[serde(skip)]
     pub alias_node: Option<Box<TypeNode>>,
-    #[serde(skip)]
     pub alias_scope: crate::scope::ScopeId,
+    #[serde(skip)]
+    pub type_params_scope: Option<crate::scope::ScopeId>,
     pub slot_idx: Option<usize>,
 
     #[serde(default)]
@@ -194,6 +194,7 @@ impl Symbol {
             original_name: None,
             alias_node: None,
             alias_scope: 0,
+            type_params_scope: None,
             slot_idx: None,
             intrinsic_wire: None,
             deprecated: None,

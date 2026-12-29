@@ -237,7 +237,7 @@ impl<'a> FnEmitter<'a> {
             return args;
         };
         let (fixed, rest): (Vec<BackendTy>, Option<BackendTy>) = match params.split_last() {
-            Some((BackendTy::Array(el), head)) if has_rest && self.tt.contains(*el) => {
+            Some((BackendTy::Array(el, _), head)) if has_rest && self.tt.contains(*el) => {
                 (head.to_vec(), Some(self.tt.get(*el)))
             }
             Some(_) | None => (params, None),
@@ -274,7 +274,7 @@ impl<'a> FnEmitter<'a> {
             return args;
         };
         let (fixed, rest) = match sig.params.split_last() {
-            Some((BackendTy::Array(element), fixed)) if sig.has_rest => {
+            Some((BackendTy::Array(element, _), fixed)) if sig.has_rest => {
                 let element = self.tt.contains(*element).then(|| self.tt.get(*element));
                 (fixed, element)
             }

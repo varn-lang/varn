@@ -1,8 +1,21 @@
 use vn_core::OpCode;
 
 use super::definition::FunctionProto;
+use crate::register_meta::SlotKind;
 
 impl FunctionProto {
+    pub fn entry_kinds(&self) -> &[SlotKind] {
+        if self.is_generator {
+            &[]
+        } else {
+            &self.param_kinds
+        }
+    }
+
+    pub fn has_rest(&self) -> bool {
+        self.rest.is_some()
+    }
+
     pub fn rest_register(&self) -> usize {
         self.arity.saturating_sub(1 + usize::from(self.type_args))
     }

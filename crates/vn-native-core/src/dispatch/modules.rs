@@ -1,44 +1,55 @@
 use super::Registry;
-use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_types::{EntryKind, NativeCtx, VmValue};
 
-fn resolve_ns(
-    root: VmValue,
-    ns_path: &str,
-    ctx: &mut dyn NativeCtx,
-    cache: &mut FxHashMap<String, VmValue>,
-) -> VmValue {
-    let parts: Vec<&str> = if ns_path.contains(':') {
-        ns_path.split(':').filter(|p| !p.is_empty()).collect()
-    } else {
-        ns_path.split('.').filter(|p| !p.is_empty()).collect()
-    };
+enum Member<'a> {
+    Value(VmValue),
+    Nested(Namespace<'a>),
+}
 
-    let mut path_key = String::new();
-    let mut current = root;
+#[derive(Default)]
+struct Namespace<'a> {
+    members: Vec<(&'a str, Member<'a>)>,
+}
 
-    for part in parts {
-        let child_key = if path_key.is_empty() {
-            part.to_string()
-        } else {
-            format!("{}.{}", path_key, part)
-        };
-
-        if let Some(&existing) = cache.get(&child_key) {
-            current = existing;
-        } else {
-            let child = ctx.get_field(current, part).unwrap_or_else(|| {
-                let new_obj = ctx.alloc_object();
-                ctx.set_field(current, part, new_obj);
-                new_obj
-            });
-            cache.insert(child_key.clone(), child);
-            current = child;
-        }
-        path_key = child_key;
+impl<'a> Namespace<'a> {
+    fn put(&mut self, name: &'a str, value: VmValue) {
+        self.members.push((name, Member::Value(value)));
     }
-    current
+
+    fn at(&mut self, path: &'a str) -> Option<&mut Self> {
+        let separator = if path.contains(':') { ':' } else { '.' };
+        path.split(separator)
+            .filter(|part| !part.is_empty())
+            .try_fold(self, |namespace, part| namespace.child(part))
+    }
+
+    fn child(&mut self, name: &'a str) -> Option<&mut Self> {
+        let at = match self.members.iter().position(|(known, _)| *known == name) {
+            Some(at) => at,
+            None => {
+                self.members
+                    .push((name, Member::Nested(Namespace::default())));
+                self.members.len() - 1
+            }
+        };
+        match &mut self.members[at].1 {
+            Member::Nested(namespace) => Some(namespace),
+            Member::Value(_) => None,
+        }
+    }
+
+    fn build(self, ctx: &mut dyn NativeCtx) -> VmValue {
+        let fields: Vec<(&str, VmValue)> = self
+            .members
+            .into_iter()
+            .map(|(name, member)| match member {
+                Member::Value(value) => (name, value),
+                Member::Nested(namespace) => (name, namespace.build(ctx)),
+            })
+            .collect();
+        ctx.alloc_object(&fields)
+    }
 }
 
 pub fn build_module(registry: &Registry, id: &str, ctx: &mut dyn NativeCtx) -> Option<VmValue> {
@@ -47,19 +58,10 @@ pub fn build_module(registry: &Registry, id: &str, ctx: &mut dyn NativeCtx) -> O
         return None;
     }
 
-    let root = ctx.alloc_object();
-    let mut ns_cache = FxHashMap::default();
+    let mut root = Namespace::default();
 
     for &entry in entries {
         let symbol = entry.symbol_name();
-        let ns_path = entry.namespace_path();
-
-        let target = if ns_path.is_empty() {
-            root
-        } else {
-            resolve_ns(root, ns_path, ctx, &mut ns_cache)
-        };
-
         let val = match entry.entry_kind {
             EntryKind::ClassDef => (entry.callee.func)(ctx, &[])
                 .into_result()
@@ -72,10 +74,13 @@ pub fn build_module(registry: &Registry, id: &str, ctx: &mut dyn NativeCtx) -> O
             EntryKind::Function => ctx.alloc_fn(entry.callee.func, symbol, entry.callee.mask),
         };
 
-        ctx.set_field(target, symbol, val);
+        if let Some(namespace) = root.at(entry.namespace_path()) {
+            namespace.put(symbol, val);
+        }
     }
 
-    Some(ctx.finalize(root))
+    let built = root.build(ctx);
+    Some(ctx.finalize(built))
 }
 
 const FLOAT_CONSTANTS: &[(&str, f64)] = &[("Infinity", f64::INFINITY), ("NaN", f64::NAN)];

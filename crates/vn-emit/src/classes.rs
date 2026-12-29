@@ -235,7 +235,7 @@ fn emit_class_in_scope(
             Some(parent_sig) => (parent_sig.params.clone(), parent_sig.has_rest),
             None => {
                 let host = types.intern(BackendTy::Dynamic(DynReason::HostBoundary));
-                (vec![BackendTy::Array(host)], true)
+                (vec![BackendTy::Array(host, vn_tir::Elements::Exact)], true)
             }
         };
         let sig = types.intern_signature(Signature {

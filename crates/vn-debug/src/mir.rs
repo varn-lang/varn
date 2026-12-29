@@ -70,6 +70,12 @@ fn function(name: &str, mir: &MirProto, out: &mut String) {
                     array.0,
                     unchecked_mark(*checked)
                 ),
+                MirOp::TextLoad {
+                    view,
+                    text,
+                    index,
+                    read,
+                } => format!("text v{}[v{}] of v{} {read:?}", view.0, index.0, text.0),
                 MirOp::Covers { guards } => format!("covers {}", covers(guards)),
             };
             let text = format!("{text}{}", unwind(mir, inst.dest));

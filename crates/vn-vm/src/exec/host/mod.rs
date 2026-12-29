@@ -137,10 +137,6 @@ impl NativeCtx for ExecCtx {
         crate::heap_array::array_get(&self.heap, arr, idx)
     }
 
-    fn array_repack(&mut self, arr: VmValue, storage: vn_core::ArrayStorage) {
-        self.host_array_repack(arr, storage)
-    }
-
     fn array_set(&mut self, arr: VmValue, idx: usize, val: VmValue) {
         crate::heap_array::array_set(&mut self.heap, arr, idx, val)
     }
@@ -221,8 +217,8 @@ impl NativeCtx for ExecCtx {
         self.host_get_object_shape(obj)
     }
 
-    fn alloc_object(&mut self) -> VmValue {
-        self.heap.alloc_object()
+    fn alloc_object(&mut self, fields: &[(&str, VmValue)]) -> VmValue {
+        self.heap.alloc_object_pairs(fields.iter().copied())
     }
 
     fn alloc_object_with_shape(

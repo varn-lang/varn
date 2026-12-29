@@ -206,10 +206,7 @@ fn check_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Veri
         }
         TirExprKind::ObjectLit { entries } => {
             for entry in entries {
-                match entry {
-                    crate::node::TirObjectEntry::Field { value, .. }
-                    | crate::node::TirObjectEntry::Spread(value) => check_expr(m, f, value, errors),
-                }
+                check_expr(m, f, &entry.value, errors);
             }
         }
         TirExprKind::Closure { func, .. } => {
@@ -255,7 +252,9 @@ fn check_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Veri
             }
             check_expr(m, f, value, errors);
         }
-        TirExprKind::ShapeTest { value, .. } => check_expr(m, f, value, errors),
+        TirExprKind::KindTest { value, .. } | TirExprKind::ShapeTest { value, .. } => {
+            check_expr(m, f, value, errors);
+        }
         TirExprKind::DynamicTypeTest { value, class } => {
             check_expr(m, f, value, errors);
             check_expr(m, f, class, errors);
@@ -295,7 +294,6 @@ fn check_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Veri
             check_expr(m, f, end, errors);
         }
         TirExprKind::DecimalLit(_) | TirExprKind::BigIntLit(_) => {}
-        TirExprKind::ObjectRest { object, .. } => check_expr(m, f, object, errors),
         TirExprKind::BindExtension { recv, .. } => check_expr(m, f, recv, errors),
         TirExprKind::ExtensionCall { recv, args, .. } => {
             check_expr(m, f, recv, errors);

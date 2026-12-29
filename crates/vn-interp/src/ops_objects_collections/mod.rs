@@ -145,8 +145,6 @@ pub(crate) fn exec_objects_collections_op(
         | OpCode::BuildTuple
         | OpCode::BuildObject
         | OpCode::BuildObjectWithShape
-        | OpCode::ObjectRest
-        | OpCode::ObjectMerge
         | OpCode::MakeClass
         | OpCode::Inherit
         | OpCode::Method
@@ -157,6 +155,7 @@ pub(crate) fn exec_objects_collections_op(
         | OpCode::DefineStaticSetter
         | OpCode::BindMethod
         | OpCode::KindOf
+        | OpCode::KindTest
         | OpCode::TypeTest
         | OpCode::In
         | OpCode::IsNull

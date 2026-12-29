@@ -79,7 +79,7 @@ fn render_into(proto: &FunctionProto, out: &mut String) {
         proto.is_async.then_some("async"),
         proto.is_generator.then_some("generator"),
         proto.has_this.then_some("this"),
-        proto.has_rest.then_some("rest"),
+        proto.has_rest().then_some("rest"),
     ]
     .into_iter()
     .flatten()
@@ -237,21 +237,21 @@ fn imm_text(at: At, kind: ImmKind, code: &[u16], offset: usize) -> Option<String
         ImmKind::ModuleSlot => format!("slot{v}"),
         ImmKind::FieldSlot => format!("field{v}"),
         ImmKind::FieldOffset => format!("+{v}"),
-        ImmKind::Tag => {
-            let (place, kind) = match vn_core::FieldAccess::decode(v as u8) {
-                vn_core::FieldAccess::Slot => return Some(":slot".to_owned()),
-                vn_core::FieldAccess::Variant => return Some(":variant".to_owned()),
-                vn_core::FieldAccess::Record(kind) => ("record ", kind),
-                vn_core::FieldAccess::Compact(kind) => ("", kind),
-            };
-            match kind {
-                Some(field) => format!(":{place}{field}"),
-                None => format!(":{place}dynamic"),
-            }
-        }
+        ImmKind::Tag => match vn_core::FieldAccess::decode(v as u8) {
+            vn_core::FieldAccess::Slot => ":slot".to_owned(),
+            vn_core::FieldAccess::Variant(_) => ":variant".to_owned(),
+            vn_core::FieldAccess::Record(_) => ":record".to_owned(),
+            vn_core::FieldAccess::Tuple(_) => ":tuple".to_owned(),
+            vn_core::FieldAccess::Compact(Some(field)) => format!(":{field}"),
+            vn_core::FieldAccess::Compact(None) => ":dynamic".to_owned(),
+        },
         ImmKind::Conv => match vn_core::ValueConv::from_u8(v as u8) {
             Some(conv) => format!("{conv:?}"),
             None => format!("conv{v}"),
+        },
+        ImmKind::Kind => match vn_core::KindQuery::from_bits(v as u8) {
+            Some(kind) => kind.name().to_owned(),
+            None => format!("kind{v}"),
         },
         ImmKind::Intrinsic => format!("math{v:#04x}"),
         ImmKind::Flag => format!("flag{v}"),

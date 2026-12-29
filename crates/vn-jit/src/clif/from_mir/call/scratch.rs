@@ -66,9 +66,6 @@ fn scratch_need(op: &vn_types::ssa::SsaOp) -> usize {
     if let vn_types::ssa::SsaOp::BuildMap { pairs } = op {
         return pairs.len() * 2;
     }
-    if let vn_types::ssa::SsaOp::ObjectRest { skip_keys, .. } = op {
-        return skip_keys.len();
-    }
     0
 }
 

@@ -30,6 +30,9 @@ impl<'r> Checker<'r> {
                         return *ty;
                     }
                     if let Some(ty) = bind.arena.get(sid).ty {
+                        if !bind.arena.get(sid).has_explicit_type {
+                            rec.early_reads.push((sid, ty, arena.expr(expr).range));
+                        }
                         if bind.arena.get(sid).kind == vn_sem::symbol::SymbolKind::Class {
                             return Type::builtin(
                                 vn_core::BuiltinType::Class,
@@ -40,9 +43,19 @@ impl<'r> Checker<'r> {
                         return ty;
                     }
                 }
-                vn_sem::bind::BindView::new(bind, self.resolver)
-                    .resolve_symbol(name_str)
-                    .unwrap_or(Type::Error)
+                if let Some(ty) =
+                    vn_sem::bind::BindView::new(bind, self.resolver).resolve_symbol(name_str)
+                {
+                    return ty;
+                }
+                let range = arena.expr(expr).range;
+                let declared_later = scope
+                    .resolve(*name, &bind.scopes)
+                    .filter(|sid| range.start.offset < bind.arena.get(*sid).offset);
+                if let Some(sid) = declared_later {
+                    rec.early_reads.push((sid, Type::Error, range));
+                }
+                Type::Error
             }
             ExprKind::ImportMeta(property) => {
                 Type::resolved(vn_sem::types::CheckerTyId::primitive(property.value_type()))
@@ -284,7 +297,6 @@ impl<'r> Checker<'r> {
                         &signature.type_params,
                         &mut mapping,
                         &mut *std::sync::Arc::make_mut(&mut self.ty_table),
-                        &bind.interner,
                     );
                     let chosen = signature
                         .type_params

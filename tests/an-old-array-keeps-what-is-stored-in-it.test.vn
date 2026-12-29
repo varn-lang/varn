@@ -1,57 +1,73 @@
 import { describe, expect, it } from "std:test";
 
 class Node {
-  id: int;
-  mut next: Node | null = null;
-  constructor(id: int) { this.id = id; }
+    id: int;
+    mut next: Node | null = null;
+    constructor(id: int) {
+        this.id = id;
+    }
 }
 
 await describe("an old array keeps what is stored in it", async () => {
-  await it("objects stored across many collections", async () => {
-    const kept: Node[] = [];
-    for (let i = 0; i < 512; i++) { kept.push(new Node(-1)); }
-    for (let i = 0; i < 400000; i++) {
-      const node = new Node(i);
-      if (i % 97 == 0) { kept[i & 511] = node; }
-    }
-    let known = 0;
-    for (const node of kept) {
-      if (node.id >= 0 && node.id % 97 == 0) { known++; }
-    }
-    expect(known).toBe(512);
-  });
+    await it("objects stored across many collections", async () => {
+        const kept: Node[] = [];
+        for(let i = 0; i < 512; i++) {
+            kept.push(new Node(-1));
+        }
+        for(let i = 0; i < 400000; i++) {
+            const node = new Node(i);
+            if(i % 97 == 0) {
+                kept[i & 511] = node;
+            }
+        }
+        let known = 0;
+        for(const node of kept) {
+            if(node.id >= 0 && node.id % 97 == 0) {
+                known++;
+            }
+        }
+        expect(known).toBe(512);
+    });
 
-  await it("a reference array takes a null and a text", async () => {
-    const nodes: (Node | null)[] = [new Node(1), new Node(2)];
-    const mixed: (Node | str)[] = [new Node(1), new Node(2)];
-    for (let i = 0; i < 20000; i++) {
-      nodes[i & 1] = i % 3 == 0 ? null : new Node(i);
-      mixed[i & 1] = i % 3 == 0 ? `t${i}` : new Node(i);
-    }
-    expect(nodes[1]?.id).toBe(19999);
-    expect(nodes[0]?.id).toBe(19998 % 3 == 0 ? null : 19998);
-    expect(mixed[0] is str).toBe(true);
-    expect(mixed[1] is Node).toBe(true);
-  });
+    await it("a reference array takes a null and a text", async () => {
+        const nodes: (Node | null)[] = [new Node(1), new Node(2)];
+        const mixed: (Node | str)[] = [new Node(1), new Node(2)];
+        for(let i = 0; i < 20000; i++) {
+            nodes[i & 1] = i % 3 == 0 ? null : new Node(i);
+            mixed[i & 1] = i % 3 == 0 ? `t${i}` : new Node(i);
+        }
+        expect(nodes[1]?.id).toBe(19999);
+        expect(nodes[0]?.id).toBe(19998 % 3 == 0 ? null : 19998);
+        expect(mixed[0] is str).toBe(true);
+        expect(mixed[1] is Node).toBe(true);
+    });
 
-  await it("fields and nested arrays of old owners", async () => {
-    const owner = new Node(0);
-    const rows: int[][] = [[], [], [], []];
-    for (let i = 0; i < 300000; i++) {
-      const next = new Node(i);
-      if (i % 1000 == 0) { owner.next = next; }
-      const row = [i, i + 1];
-      if (i % 1000 < 4) { rows[i % 1000] = row; }
-    }
-    expect(owner.next?.id).toBe(299000);
-    expect(rows[3][1]).toBe(299004);
-  });
+    await it("fields and nested arrays of old owners", async () => {
+        const owner = new Node(0);
+        const rows: int[][] = [[], [], [], []];
+        for(let i = 0; i < 300000; i++) {
+            const next = new Node(i);
+            if(i % 1000 == 0) {
+                owner.next = next;
+            }
+            const row = [i, i + 1];
+            if(i % 1000 < 4) {
+                rows[i % 1000] = row;
+            }
+        }
+        expect(owner.next?.id).toBe(299000);
+        expect(rows[3][1]).toBe(299004);
+    });
 
-  await it("outside the bounds still fails", async () => {
-    const nodes = [new Node(1)];
-    expect(() => { nodes[1] = new Node(2); }).toThrow();
-    const before = nodes.length - 2;
-    expect(() => { nodes[before] = new Node(2); }).toThrow();
-    expect(nodes.length).toBe(1);
-  });
+    await it("outside the bounds still fails", async () => {
+        const nodes = [new Node(1)];
+        expect(() => {
+            nodes[1] = new Node(2);
+        }).toThrow();
+        const before = nodes.length - 2;
+        expect(() => {
+            nodes[before] = new Node(2);
+        }).toThrow();
+        expect(nodes.length).toBe(1);
+    });
 });

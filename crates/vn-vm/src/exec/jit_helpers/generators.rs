@@ -23,7 +23,7 @@ pub(crate) extern "C" fn jit_generator_enter(
         let result = if state.is_async {
             Ok(ctx_ref.step_generator_task(&state))
         } else {
-            match ctx_ref.enter_generator(&state, VmValue::from_bool(false)) {
+            match ctx_ref.enter_generator(&state) {
                 Ok(Entry::Done(v)) => Ok(v),
                 Ok(Entry::Mounted(depth)) => match ctx_ref.compiled_generator(depth) {
                     Some(entry) => {
@@ -56,6 +56,21 @@ pub(crate) extern "C" fn jit_generator_leave(ctx: *mut ExecCtx, tag: u64, payloa
         }
         let returned = VmValue::from_raw_parts(tag, payload);
         match ctx_ref.leave_generator(depth, returned) {
+            Ok(v) => ctx_ref.jit.native_result = v,
+            Err(e) => jit_propagate_error(ctx_ref, e),
+        }
+    }
+}
+
+#[vn_macros::jit_slow(field = "generator_settle")]
+pub(crate) extern "C" fn jit_generator_settle(ctx: *mut ExecCtx, tag: u64, payload: u64) {
+    unsafe {
+        let ctx_ref = &mut *ctx;
+        if ctx_ref.jit.error_flag != 0 {
+            ctx_ref.fail_generator();
+            return;
+        }
+        match ctx_ref.settle_generator(VmValue::from_raw_parts(tag, payload)) {
             Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }

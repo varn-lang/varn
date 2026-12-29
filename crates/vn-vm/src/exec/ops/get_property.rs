@@ -239,7 +239,7 @@ impl ExecCtx {
                     Some(crate::heap::HeapObj::Object(o)) => {
                         let guard = o.read();
                         if let Some(&slot) = guard.shape().property_names.get(name)
-                            && slot < guard.slot_count()
+                            && slot < guard.inline_len()
                         {
                             let shape_id = guard.shape().id;
                             let entry = vn_types::chunk::CacheEntry {

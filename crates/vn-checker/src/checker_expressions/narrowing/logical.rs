@@ -1,5 +1,6 @@
 use crate::checker::places::Place;
 use crate::checker::recorder::Recorder;
+use crate::checker::stmts::assigned_targets::{assigned_in_expr, AssignedTargets};
 use crate::checker::Checker;
 use rustc_hash::{FxHashMap, FxHashSet};
 use vn_core::ast::ExprId;
@@ -17,7 +18,8 @@ impl<'r> Checker<'r> {
         out: &mut Vec<(Place, Type)>,
     ) {
         if is_true_branch {
-            out.extend(self.extract_narrowings(rec, left, bind, true));
+            let left_n = self.extract_narrowings(rec, left, bind, true);
+            out.extend(self.still_standing(left_n, right, bind));
             out.extend(self.extract_narrowings(rec, right, bind, true));
         } else {
             let left_n = self.extract_narrowings(rec, left, bind, false);
@@ -40,9 +42,29 @@ impl<'r> Checker<'r> {
             let right_n = self.extract_narrowings(rec, right, bind, true);
             out.extend(self.merge_alternative_narrowings(left_n, right_n));
         } else {
-            out.extend(self.extract_narrowings(rec, left, bind, false));
+            let left_n = self.extract_narrowings(rec, left, bind, false);
+            out.extend(self.still_standing(left_n, right, bind));
             out.extend(self.extract_narrowings(rec, right, bind, false));
         }
+    }
+
+    fn still_standing(
+        &self,
+        mut facts: Vec<(Place, Type)>,
+        evaluated_after: ExprId,
+        bind: &BindResult,
+    ) -> Vec<(Place, Type)> {
+        let mut targets = AssignedTargets::empty();
+        assigned_in_expr(evaluated_after, self.ast_arena, &mut targets);
+        if targets.runs_code {
+            facts.retain(|(place, _)| {
+                place.path.is_empty()
+                    && !place
+                        .root
+                        .is_some_and(|root| bind.shared_writes.on_captured.contains(&root))
+            });
+        }
+        facts
     }
 
     pub(crate) fn merge_alternative_narrowings(

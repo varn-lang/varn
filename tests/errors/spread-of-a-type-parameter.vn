@@ -1,0 +1,5 @@
+// expect: error[VN3046]
+function f<T>(r: T): int {
+    return { ...r, z: 3 }.z;
+}
+print(f({ z: 1 }));

@@ -1,4 +1,5 @@
 mod analyze;
+mod casts;
 mod facts;
 mod induction;
 mod math;
@@ -13,9 +14,11 @@ pub(crate) fn prove(mir: &mut MirProto) {
     let (no_overflow, versions) =
         analyze::analyze(mir, &graph.preds, &graph.rpo_pos, &graph.reached);
     let in_range = induction::in_range_steps(mir, &graph.preds, &graph.rpo_pos, &graph.reached);
+    let certain_casts = casts::certain(mir, &graph);
     mir.facts = ArithFacts {
         no_overflow: sorted(no_overflow),
         in_range: sorted(in_range),
+        certain_casts: sorted(certain_casts),
     };
     version_loops::version_loops(mir, &versions);
 }

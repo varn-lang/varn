@@ -114,9 +114,11 @@ pub(crate) fn emit(
 
     b.switch_to_block(entered);
     let target = Compiled {
-        entry,
+        entry: Entry::At {
+            address: entry,
+            signature: sig,
+        },
         closure,
-        signature: sig,
         receiver: call.receiver,
         args: call.args,
         shape: &shape,

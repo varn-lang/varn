@@ -57,8 +57,6 @@ pub enum OpCode {
     BuildObjectWithShape,
     GetIndex,
     SetIndex,
-    ObjectRest,
-    ObjectMerge,
     GetProperty,
     GetPropertyMaybe,
     SetProperty,
@@ -244,4 +242,5 @@ pub enum OpCode {
     ClosureFunction,
     LoadUpvalueOf,
     StoreUpvalueOf,
+    KindTest,
 }

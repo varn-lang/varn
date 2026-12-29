@@ -187,8 +187,6 @@ impl Chunk {
             | OpCode::BuildObjectWithShape
             | OpCode::GetIndex
             | OpCode::SetIndex
-            | OpCode::ObjectRest
-            | OpCode::ObjectMerge
             | OpCode::GetProperty
             | OpCode::GetPropertyMaybe
             | OpCode::SetProperty
@@ -209,6 +207,7 @@ impl Chunk {
             | OpCode::FreezeClass
             | OpCode::BindMethod
             | OpCode::KindOf
+            | OpCode::KindTest
             | OpCode::TypeTest
             | OpCode::In
             | OpCode::IsNull

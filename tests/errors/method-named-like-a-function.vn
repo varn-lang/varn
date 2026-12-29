@@ -1,0 +1,14 @@
+// expect: error[VN3001]
+function pick(): int {
+    return 1;
+}
+class Box {
+    pick(): str {
+        return "s";
+    }
+}
+function read(): int {
+    return picked;
+}
+const picked = new Box().pick();
+print(pick() + read());

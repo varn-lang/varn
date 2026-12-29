@@ -12,14 +12,16 @@ fn slot_offset(slot: u32) -> Result<i32, String> {
         .ok_or_else(|| "global slot out of range".to_string())
 }
 
-fn module_slots(b: &mut FunctionBuilder, ctx: &Ctx<'_>) -> Result<Value, String> {
-    let frame = ctx.frame_for("global access")?;
-    Ok(b.ins().load(
+fn module_slots(b: &mut FunctionBuilder, ctx: &Ctx<'_>) -> Value {
+    let closure = ctx.running.value(b, ctx.exec_ctx);
+    b.ins().load(
         types::I64,
-        MemFlagsData::trusted().with_readonly().with_can_move(),
-        frame.closure,
+        MemFlagsData::trusted()
+            .with_readonly(true)
+            .with_can_move(true),
+        closure,
         ctx.helpers.closure_globals_offset as i32,
-    ))
+    )
 }
 
 pub(super) fn emit_load(
@@ -27,7 +29,7 @@ pub(super) fn emit_load(
     ctx: &Ctx<'_>,
     slot: u32,
 ) -> Result<Value, String> {
-    let slots = module_slots(b, ctx)?;
+    let slots = module_slots(b, ctx);
     let offset = slot_offset(slot)?;
     Ok(b.ins()
         .load(types::I128, MemFlagsData::trusted(), slots, offset))
@@ -39,7 +41,7 @@ pub(super) fn emit_store(
     slot: u32,
     value: Value,
 ) -> Result<(), String> {
-    let slots = module_slots(b, ctx)?;
+    let slots = module_slots(b, ctx);
     let offset = slot_offset(slot)?;
     b.ins().store(MemFlagsData::trusted(), value, slots, offset);
     Ok(())

@@ -10,13 +10,29 @@ function intPower(x: int, e: int): int {
 }
 
 function messageOf(run: () => int): str {
-    try { return `${run()}` } catch(e: Error) { return e.message }
+    try {
+        return `${run()}`
+    } catch(e: Error) {
+        return e.message
+    }
     return ""
 }
 
 await describe("raising to a power", async () => {
     await it("gives the same whether the exponent is written or computed", async () => {
-        const values = [0.0, -0.0, 1.0, -1.5, 0.1, 1.1, 3.3, 123.456, 0.000001, 100000000000.5, -7.25]
+        const values = [
+            0.0,
+            -0.0,
+            1.0,
+            -1.5,
+            0.1,
+            1.1,
+            3.3,
+            123.456,
+            0.000001,
+            100000000000.5,
+            -7.25,
+        ]
         for(let round = 0; round < 400; round = round + 1) {
             for(const seed of values) {
                 const x = seed * (1.0 + round as float * 0.37)

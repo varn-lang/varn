@@ -3,7 +3,6 @@ use crate::error::{RuntimeError, VmResult};
 use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 use std::sync::atomic::Ordering;
-use std::sync::Arc;
 use vn_types::chunk::ICKind;
 
 impl ExecCtx {
@@ -39,7 +38,7 @@ impl ExecCtx {
                     Some(crate::heap::HeapObj::Object(_))
                 ));
         if obj_is_heap_object && cs_idx < cache_len && !is_megamorphic {
-            let mut found_slot: Option<(usize, u8)> = None;
+            let mut found_slot: Option<usize> = None;
             let mut found_setter: Option<VmValue> = None;
             let mut hit_found = false;
 
@@ -59,7 +58,7 @@ impl ExecCtx {
                                 if entry.is_class == ICKind::INSTANCE_FIELD
                                     && inst.class_id == entry.id
                                 {
-                                    found_slot = Some((slot, ICKind::INSTANCE_FIELD));
+                                    found_slot = Some(slot);
                                     hit_found = true;
                                     break 'entries;
                                 }
@@ -69,15 +68,9 @@ impl ExecCtx {
                                     let guard = o.read();
                                     if entry.is_class == ICKind::SHAPE_PROP
                                         && guard.shape().id == entry.id
-                                        && slot < guard.slot_count()
+                                        && slot < guard.inline_len()
                                     {
-                                        found_slot = Some((slot, ICKind::SHAPE_PROP));
-                                        hit_found = true;
-                                        break 'entries;
-                                    } else if entry.is_class == ICKind::SHAPE_TRANSITION
-                                        && guard.shape().id == entry.id
-                                    {
-                                        found_slot = Some((slot, ICKind::SHAPE_TRANSITION));
+                                        found_slot = Some(slot);
                                         hit_found = true;
                                         break 'entries;
                                     }
@@ -131,7 +124,7 @@ impl ExecCtx {
                 }
             }
 
-            if let Some((slot, kind)) = found_slot {
+            if let Some(slot) = found_slot {
                 self.record_ic_hit_setprop();
                 if obj.is_heap() {
                     if let Some(inst) = self.heap.instance(obj.as_heap()) {
@@ -142,11 +135,7 @@ impl ExecCtx {
                     match self.heap.get(obj.as_heap()) {
                         Some(crate::heap::HeapObj::Object(o)) => {
                             let o = *o;
-                            if kind == ICKind::SHAPE_TRANSITION {
-                                o.insert(Arc::from(name.as_ref()), val);
-                            } else {
-                                o.set_field_at(slot, val);
-                            }
+                            o.set_field_at(slot, val);
                             self.heap.write_barrier(obj.as_heap(), val);
                             return Ok(false);
                         }
@@ -231,7 +220,7 @@ impl ExecCtx {
             if let Some(crate::heap::HeapObj::Object(o)) = self.heap.get(obj.as_heap()) {
                 let o = *o;
                 if let Some(&slot) = o.shape().property_names.get(name.as_ref())
-                    && slot < o.slot_count()
+                    && slot < o.inline_len()
                 {
                     let shape_id = o.shape().id;
                     let entry = vn_types::chunk::CacheEntry {
@@ -250,36 +239,6 @@ impl ExecCtx {
                     }
                     return Ok(false);
                 }
-
-                let old_shape_id = o.shape().id;
-                o.insert(Arc::from(name.as_ref()), val);
-                let new_shape_id = o.shape().id;
-                let new_slot = o.shape().property_names[name.as_ref()];
-                self.heap.write_barrier(obj.as_heap(), val);
-                if cs_idx < cache_len && !is_megamorphic {
-                    let mut ic = closure.ic_cache.borrow_mut();
-
-                    ic[cs_idx].find_or_insert(vn_types::chunk::CacheEntry {
-                        id: old_shape_id,
-                        slot: new_slot as u16,
-                        is_class: ICKind::SHAPE_TRANSITION,
-                        vtable_ver: 0,
-                        class: None,
-                        ..Default::default()
-                    });
-
-                    ic[cs_idx].find_or_insert(vn_types::chunk::CacheEntry {
-                        id: new_shape_id,
-                        slot: new_slot as u16,
-                        is_class: ICKind::SHAPE_PROP,
-                        vtable_ver: 0,
-                        class: None,
-                        ..Default::default()
-                    });
-                    drop(ic);
-                    closure.feedback.borrow_mut().observe(cs_idx, old_shape_id);
-                }
-                return Ok(false);
             }
         }
 

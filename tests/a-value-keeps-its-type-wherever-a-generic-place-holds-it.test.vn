@@ -4,41 +4,61 @@ type Id = unique int;
 type Name = unique str;
 
 interface Holder<T> {
-  mut v: T;
-  put(v: T): void;
-  raw(): unknown;
+    mut v: T;
+    put(v: T): void;
+    raw(): unknown;
 }
 
 class Box<T> implements Holder<T> {
-  mut v: T;
-  constructor(v: T) { this.v = v; }
-  raw(): unknown { return this.v; }
-  put(v: T): void { this.v = v; }
-  many(...xs: T[]): unknown { return xs[0]; }
-  maybe(v?: T): unknown { return v; }
+    mut v: T;
+    constructor(v: T) {
+        this.v = v;
+    }
+    raw(): unknown {
+        return this.v;
+    }
+    put(v: T): void {
+        this.v = v;
+    }
+    many(...xs: T[]): unknown {
+        return xs[0];
+    }
+    maybe(v?: T): unknown {
+        return v;
+    }
 }
 
 class IdBox extends Box<Id> {
-  constructor(v: Id) { super(v); }
-  override put(v: Id): void { super.put(v); }
+    constructor(v: Id) {
+        super(v);
+    }
+    override put(v: Id): void {
+        super.put(v);
+    }
 }
 
 class Late<T> {
-  mut held: T | null = null;
-  raw(): unknown { return this.held; }
+    mut held: T | null = null;
+    raw(): unknown {
+        return this.held;
+    }
 }
 
 struct Cell<T> {
-  v: T;
-  raw(): unknown { return this.v; }
+    v: T;
+    raw(): unknown {
+        return this.v;
+    }
 }
 
 extension Reach<T> on Box<T> {
-  given(v: T): unknown { return v; }
+    given(v: T): unknown {
+        return v;
+    }
 }
 
 function first<A>(pair: [A, str]): unknown {
-  return pair[0];
+    return pair[0];
 }
 
 let keep: unknown = null;
@@ -46,77 +66,81 @@ const id = 3 as Id;
 const byte: u8 = 3;
 
 await describe("a value keeps its type wherever a generic place holds it", async () => {
-  await it("a constructor parameter", async () => {
-    const ids = new Box<Id>(id);
-    const bytes = new Box<u8>(byte);
-    const names = new Box<Name>("x" as Name);
-    const fns = new Box<(x: int) => str>((x: int): str => "a");
-    keep = [ids, bytes, names, fns];
-    expect(ids.raw() is Id).toBe(true);
-    expect(ids.v is Id).toBe(true);
-    expect(bytes.raw() is u8).toBe(true);
-    expect(names.raw() is Name).toBe(true);
-    expect(fns.raw() is (x: int) => str).toBe(true);
-    expect(new Box<u8>(byte).raw() is u8).toBe(true);
-  });
+    await it("a constructor parameter", async () => {
+        const ids = new Box<Id>(id);
+        const bytes = new Box<u8>(byte);
+        const names = new Box<Name>("x" as Name);
+        const fns = new Box<(x: int) => str>((_x: int): str => "a");
+        keep = [ids, bytes, names, fns];
+        expect(ids.raw() is Id).toBe(true);
+        expect(ids.v is Id).toBe(true);
+        expect(bytes.raw() is u8).toBe(true);
+        expect(names.raw() is Name).toBe(true);
+        expect(fns.raw() is (x: int) => str).toBe(true);
+        expect(new Box<u8>(byte).raw() is u8).toBe(true);
+    });
 
-  await it("a method parameter, a field and an inherited constructor", async () => {
-    const box = new Box<Id>(id);
-    keep = box;
-    box.put(id);
-    expect(box.raw() is Id).toBe(true);
-    box.v = id;
-    expect(box.raw() is Id).toBe(true);
-    const narrow = new IdBox(id);
-    keep = narrow;
-    expect(narrow.raw() is Id).toBe(true);
-    narrow.put(id);
-    expect(narrow.raw() is Id).toBe(true);
-  });
+    await it("a method parameter, a field and an inherited constructor", async () => {
+        const box = new Box<Id>(id);
+        keep = box;
+        box.put(id);
+        expect(box.raw() is Id).toBe(true);
+        box.v = id;
+        expect(box.raw() is Id).toBe(true);
+        const narrow = new IdBox(id);
+        keep = narrow;
+        expect(narrow.raw() is Id).toBe(true);
+        narrow.put(id);
+        expect(narrow.raw() is Id).toBe(true);
+    });
 
-  await it("a rest, an optional and an extension parameter", async () => {
-    const box = new Box<Id>(id);
-    keep = box;
-    expect(box.many(id) is Id).toBe(true);
-    expect(box.maybe(id) is Id).toBe(true);
-    expect(box.given(id) is Id).toBe(true);
-  });
+    await it("a rest, an optional and an extension parameter", async () => {
+        const box = new Box<Id>(id);
+        keep = box;
+        expect(box.many(id) is Id).toBe(true);
+        expect(box.maybe(id) is Id).toBe(true);
+        expect(box.given(id) is Id).toBe(true);
+    });
 
-  await it("through an interface", async () => {
-    const holder: Holder<Id> = new Box<Id>(id);
-    keep = holder;
-    holder.put(id);
-    expect(holder.raw() is Id).toBe(true);
-    holder.v = id;
-    expect(holder.raw() is Id).toBe(true);
-  });
+    await it("through an interface", async () => {
+        const holder: Holder<Id> = new Box<Id>(id);
+        keep = holder;
+        holder.put(id);
+        expect(holder.raw() is Id).toBe(true);
+        holder.v = id;
+        expect(holder.raw() is Id).toBe(true);
+    });
 
-  await it("a struct field and a nullable field", async () => {
-    const cell = new Cell<Id>(v: id);
-    keep = cell;
-    expect(cell.raw() is Id).toBe(true);
-    const late = new Late<Id>();
-    keep = late;
-    late.held = id;
-    expect(late.raw() is Id).toBe(true);
-  });
+    await it("a struct field and a nullable field", async () => {
+        const cell = new Cell<Id>(v: id);
+        keep = cell;
+        expect(cell.raw() is Id).toBe(true);
+        const late = new Late<Id>();
+        keep = late;
+        late.held = id;
+        expect(late.raw() is Id).toBe(true);
+    });
 
-  await it("a nullable value and a union", async () => {
-    const some: u8? = byte;
-    const held: unknown = some;
-    expect(held is u8).toBe(true);
-    const either: u8 | str = 3;
-    expect(either is u8).toBe(true);
-    const pair: [u8 | str, int] = [either, 1];
-    keep = pair;
-    const slot: unknown = pair[0];
-    expect(slot is u8).toBe(true);
-  });
+    await it("a nullable value and a union", async () => {
+        const some: u8? = byte;
+        const held: unknown = some;
+        expect(held is u8).toBe(true);
+        const either: u8 | str = 3;
+        expect(either is u8).toBe(true);
+        const pair: [u8 | str, int] = [either, 1];
+        keep = pair;
+        const slot: unknown = pair[0];
+        expect(slot is u8).toBe(true);
+    });
 
-  await it("a tuple element", async () => {
-    const pair: [Id, str] = [id, "a"];
-    keep = pair;
-    expect(first(pair) is Id).toBe(true);
-    expect(first([byte, "a"]) is u8).toBe(true);
-  });
+    await it("a tuple element", async () => {
+        const pair: [Id, str] = [id, "a"];
+        keep = pair;
+        expect(first(pair) is Id).toBe(true);
+        expect(first([byte, "a"]) is u8).toBe(true);
+    });
+
+    await it("what was kept is still there", async () => {
+        expect(keep == null).toBe(false);
+    });
 });

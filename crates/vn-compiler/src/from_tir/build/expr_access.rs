@@ -2,7 +2,7 @@ use super::context::{Builder, Result};
 use crate::ssa::ir::Value;
 use crate::OptError;
 use vn_tir::BackendTy;
-use vn_tir::{Resolution, TirExpr};
+use vn_tir::{Resolution, TirExpr, TirExprKind};
 use vn_types::ssa::SsaOp;
 
 impl<'m> Builder<'m> {
@@ -100,7 +100,7 @@ impl<'m> Builder<'m> {
                 SsaOp::StrLength { operand: obj }
             }
             BackendTy::Str => SsaOp::StrLength { operand: obj },
-            BackendTy::Array(_) | BackendTy::Tuple(_) => SsaOp::ArrayLength { operand: obj },
+            BackendTy::Array(..) | BackendTy::Tuple(_) => SsaOp::ArrayLength { operand: obj },
             BackendTy::Literal(
                 vn_core::TypeLiteral::Int(_)
                 | vn_core::TypeLiteral::Bool(_)
@@ -135,6 +135,17 @@ impl<'m> Builder<'m> {
         Ok(self.emit(kind, ty))
     }
 
+    fn tuple_slot(&self, object: BackendTy, index: &TirExpr) -> Option<u16> {
+        let BackendTy::Tuple(elements) = object else {
+            return None;
+        };
+        let TirExprKind::IntLit(at) = &index.kind else {
+            return None;
+        };
+        let slot = u16::try_from(*at).ok()?;
+        (usize::from(slot) < self.tir.types.get_list(elements).len()).then_some(slot)
+    }
+
     pub(super) fn lower_index(
         &mut self,
         object: &TirExpr,
@@ -142,6 +153,17 @@ impl<'m> Builder<'m> {
         ty: BackendTy,
     ) -> Result<Value> {
         let obj = self.lower_expr(object)?;
+        if let Some(slot) = self.tuple_slot(object.ty, index) {
+            return Ok(self.emit(
+                SsaOp::GetFixedField {
+                    object: obj,
+                    slot,
+                    offset: 0,
+                    access: vn_core::FieldAccess::Tuple(ty.field_kind(&self.tir.types)),
+                },
+                ty,
+            ));
+        }
         let idx = self.lower_expr(index)?;
         let kind = if self.value_ty(obj) == BackendTy::Str && self.value_ty(idx) == BackendTy::INT {
             SsaOp::CallNativeOp {
@@ -158,8 +180,8 @@ impl<'m> Builder<'m> {
             }
         } else if matches!(
             self.value_ty(obj),
-            BackendTy::Array(_) | BackendTy::Tuple(_)
-        ) || matches!(object.ty, BackendTy::Array(_) | BackendTy::Tuple(_))
+            BackendTy::Array(..) | BackendTy::Tuple(_)
+        ) || matches!(object.ty, BackendTy::Array(..) | BackendTy::Tuple(_))
         {
             SsaOp::ArrayGetIndex {
                 object: obj,

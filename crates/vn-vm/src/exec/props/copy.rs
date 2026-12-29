@@ -23,12 +23,8 @@ pub fn copy_value(value: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
         if let Some(HeapObj::Object(source)) = heap.get(at) {
             let source = *source;
             let shape = source.shape();
-            if let Some(fields) = source.own_fields() {
-                return Ok(heap.alloc_object_cell(shape, fields.len(), fields));
-            }
-            let mut values = Vec::with_capacity(source.slot_count());
-            source.for_each_field(|_, field| values.push(field));
-            return Ok(heap.alloc_object_cell(shape, values.len(), &values));
+            let fields = source.own_fields();
+            return Ok(heap.alloc_object_cell(shape, fields.len(), fields));
         }
     }
     Err(RuntimeError::type_error(format!(

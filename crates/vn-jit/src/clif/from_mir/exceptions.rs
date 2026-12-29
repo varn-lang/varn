@@ -148,8 +148,8 @@ pub(super) fn site(ctx: &Ctx<'_>) -> Option<Site> {
         return Some(Site::Unframed {
             closure: ctx.running,
             ip,
-            enter: ctx.helpers.jit_enter_raise,
-            leave: ctx.helpers.jit_leave_raise,
+            caller: ctx.helpers.jit_call_unframed,
+            args_offset: ctx.helpers.jit_unframed_args_offset,
         });
     }
     (ip != 0).then_some(Site::Framed {
@@ -159,8 +159,8 @@ pub(super) fn site(ctx: &Ctx<'_>) -> Option<Site> {
 }
 
 pub(super) fn note_site(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
-    if let Some(site) = site(ctx).filter(|_| ctx.frame.is_some()) {
-        super::super::emit::enter_site(b, ctx.cc, ctx.exec_ctx, &site);
+    if let Some(Site::Framed { offset, ip }) = site(ctx) {
+        super::super::emit::note_ip(b, ctx.exec_ctx, offset, ip);
     }
 }
 
@@ -232,16 +232,7 @@ pub(super) fn call_checked(
     helper: usize,
     args: &[Value],
 ) -> Result<(), String> {
-    let site = site(ctx);
-    if let Some(site) = &site {
-        super::super::emit::enter_site(b, ctx.cc, ctx.exec_ctx, site);
-    }
-    clear_error_flag(b, ctx)?;
-    super::super::emit::call_helper_void(b, ctx.cc, helper, args);
-    if let Some(site) = &site {
-        super::super::emit::leave_site(b, ctx.cc, ctx.exec_ctx, site);
-    }
-    check_error_branch(b, ctx)
+    call_checked_value(b, ctx, helper, args).map(|_| ())
 }
 
 pub(super) fn call_checked_value(
@@ -251,16 +242,14 @@ pub(super) fn call_checked_value(
     args: &[Value],
 ) -> Result<Value, String> {
     let site = site(ctx);
-    if let Some(site) = &site {
-        super::super::emit::enter_site(b, ctx.cc, ctx.exec_ctx, site);
-    }
     clear_error_flag(b, ctx)?;
-    let v = super::super::emit::call_helper(b, ctx.cc, helper, args);
-    if let Some(site) = &site {
-        super::super::emit::leave_site(b, ctx.cc, ctx.exec_ctx, site);
-    }
+    let [exec_ctx, given @ ..] = args else {
+        return Err("from_mir: a helper takes the context first".into());
+    };
+    let answer =
+        super::super::emit::call_from_site(b, ctx.cc, *exec_ctx, site.as_ref(), helper, given);
     check_error_branch(b, ctx)?;
-    Ok(v)
+    Ok(answer)
 }
 
 pub(super) fn try_live_set(mir: &vn_types::mir::MirProto) -> rustc_hash::FxHashSet<ValueId> {

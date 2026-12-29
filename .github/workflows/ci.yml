@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -87,7 +87,7 @@ jobs:
             sealed_path: ./target/quick/vn-sealed.exe
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -123,6 +123,10 @@ jobs:
         shell: pwsh
         run: ./scripts/jit-bails.ps1 -VnBin "${{ matrix.bin_path }}"
 
+      - name: Machine code of each type
+        shell: pwsh
+        run: ./scripts/machine-code.ps1 -VnBin "${{ matrix.bin_path }}"
+
       - name: Dynamic typing ratchet
         shell: pwsh
         run: ./scripts/dyn-ratchet.ps1 -VnBin "${{ matrix.bin_path }}"
@@ -140,6 +144,13 @@ jobs:
       - name: Quadrant 2 (std tree + No-JIT)
         env:
           VN_NO_JIT: "1"
+        run: ${{ matrix.bin_path }} test "tests/*.test.vn"
+
+      - name: Quadrant T (everything optimised from the first call)
+        env:
+          VN_JIT_SYNC: "1"
+          VN_JIT_TIER: "1"
+          VN_JIT_TIER_STRAIGHT: "1"
         run: ${{ matrix.bin_path }} test "tests/*.test.vn"
 
       - name: Quadrant S (sealed binary)
@@ -195,7 +206,7 @@ jobs:
             archive_type: tar.gz
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -307,7 +318,7 @@ jobs:
 
       - name: Upload artifact
         if: steps.ver.outputs.exists == 'false'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: binary-${{ matrix.target }}
           path: vn-*.*
@@ -322,7 +333,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Resolve version and check tag
         id: ver
@@ -340,7 +351,7 @@ jobs:
 
       - name: Download all artifacts
         if: steps.ver.outputs.exists == 'false'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-assets
           merge-multiple: true
@@ -354,7 +365,7 @@ jobs:
 
       - name: Publish GitHub Release
         if: steps.ver.outputs.exists == 'false'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           files: release-assets/*

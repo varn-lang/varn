@@ -1,0 +1,5 @@
+// expect: error[VN3001]
+let held: int? = 1;
+function clear() { held = null; }
+function indirect() { clear(); }
+if (held != null) { indirect(); const n: int = held; print(n); }

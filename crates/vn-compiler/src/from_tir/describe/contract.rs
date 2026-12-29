@@ -82,7 +82,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
         })
         .collect::<Result<_>>()?;
     let rest = match (f.has_rest, declared.last()) {
-        (true, Some(BackendTy::Array(el))) => {
+        (true, Some(BackendTy::Array(el, _))) => {
             fixed.pop();
             Some(describer.of(*el)?)
         }

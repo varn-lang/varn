@@ -16,9 +16,10 @@ use vn_types::VmValue;
 
 pub use config::{config, configure, JitConfig};
 pub use host_abi::{
-    JitArrayLayout, JitBufferLayout, JitCallLayout, JitFrameLayout, JitGetIndexArgs, JitHelpers,
-    JitInstanceAlloc, JitInvokeVirtualArgs, JitObjectLayout, JitSetIndexArgs, JitSetPropertyArgs,
-    JitStrLayout, JIT_HELPERS_VERSION, NATIVE_FRAMELESS, NATIVE_REST,
+    JitArrayLayout, JitBufferLayout, JitCallLayout, JitFrameLayout, JitGeneratorLayout,
+    JitGetIndexArgs, JitHelpers, JitInstanceAlloc, JitInvokeVirtualArgs, JitObjectLayout,
+    JitSetIndexArgs, JitSetPropertyArgs, JitStrLayout, JIT_HELPERS_VERSION, NATIVE_FRAMELESS,
+    NATIVE_GENERATOR, NATIVE_REST, UNFRAMED_ARGS,
 };
 pub use image::{
     native_callable, patch_call, AbsSym, Activation, CodeImage, EpochSource, InstalledCode,

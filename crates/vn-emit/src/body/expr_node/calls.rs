@@ -17,10 +17,16 @@ impl<'a> FnEmitter<'a> {
                 type_args: _,
             } => {
                 let callee = *callee;
-                let call = if *optional {
-                    self.lower_optional_call(e.index(), callee, args, span)
-                } else {
-                    self.lower_call(e.index(), callee, args, ty, span)
+                let lower = |em: &mut Self| {
+                    if *optional {
+                        em.lower_optional_call(e.index(), callee, args, span)
+                    } else {
+                        em.lower_call(e.index(), callee, args, ty, span)
+                    }
+                };
+                let call = match self.m.desugar.open_results.get(&e.index()).cloned() {
+                    Some(names) => self.lower_open_call(e.index(), names, lower),
+                    None => lower(self),
                 };
                 if !self.m.desugar.decoded_calls.contains(&e.index()) {
                     return Some(call);

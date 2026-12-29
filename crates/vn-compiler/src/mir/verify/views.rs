@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use vn_types::mir::{MirOp, MirProto};
+use vn_types::mir::{MirOp, MirProto, ViewKind};
 use vn_types::ssa::ValueId;
 
 pub(super) fn fresh_at_every_use(mir: &MirProto, successors: &[Vec<usize>]) -> Result<(), String> {
@@ -30,8 +30,10 @@ pub(super) fn fresh_at_every_use(mir: &MirProto, successors: &[Vec<usize>]) -> R
             if !mir.keeps_views(&inst.op) {
                 stale.extend(views.iter().copied());
             }
-            if let (MirOp::ArrayView { .. }, Some(dest)) = (&inst.op, inst.dest) {
-                views.insert(dest);
+            if let (MirOp::ArrayView { kind, .. }, Some(dest)) = (&inst.op, inst.dest) {
+                if *kind != ViewKind::Text {
+                    views.insert(dest);
+                }
                 stale.remove(&dest);
             }
         }

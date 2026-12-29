@@ -39,7 +39,11 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
         self.skip_whitespace();
         if self.pos < self.bytes.len() && self.bytes[self.pos] == b'}' {
             self.pos += 1;
-            return Some(self.ctx.alloc_object());
+            return Some(
+                self.ctx
+                    .heap
+                    .alloc_object_pairs(std::iter::empty::<(&str, VmValue)>()),
+            );
         }
         self.parse_object_fields(self.depth)
     }
@@ -182,10 +186,10 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
             let pivot = candidates.trailing_zeros() as usize;
             owned_keys = shapes[pivot].keys[..n].to_vec();
         }
-        let obj = self.ctx.alloc_object();
-        for (k, v) in owned_keys.iter().zip(&self.values[first..]) {
-            self.ctx.set_field(obj, k, *v);
-        }
+        let obj = self
+            .ctx
+            .heap
+            .alloc_object_pairs(owned_keys.iter().zip(self.values[first..].iter().copied()));
         self.values.truncate(first);
         if self.ctx.json_shapes.len() < JSON_SHAPE_CAP
             && let Some(shape) = self.ctx.get_object_shape(obj)

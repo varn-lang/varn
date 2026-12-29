@@ -12,12 +12,13 @@ macro_rules! fill_tail {
             object_layout: crate::heap::Heap::jit_object_layout(),
             instance_alloc: crate::heap::Heap::jit_instance_alloc(),
             heap_field_offset: std::mem::offset_of!(ctx::ExecCtx, heap),
-            young_len_offset: crate::heap::Heap::young_len_byte_offset_from_rcbox(),
-            young_limit_offset: crate::heap::Heap::young_limit_byte_offset_from_rcbox(),
+            nursery_opened_offset: crate::heap::Heap::NURSERY_OPENED_OFFSET,
+            nursery_limit_offset: crate::heap::Heap::NURSERY_LIMIT_OFFSET,
             jit_native_result_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
                 + std::mem::offset_of!(ctx::JitState, native_result),
-            generator_frame_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
-                + std::mem::offset_of!(ctx::JitState, generator_frame),
+            generator_layout: crate::generator::GenState::jit_layout(),
+            jit_unframed_args_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
+                + std::mem::offset_of!(ctx::JitState, unframed_args),
             jit_error_flag_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
                 + std::mem::offset_of!(ctx::JitState, error_flag),
             jit_osr_ip_offset: std::mem::offset_of!(ctx::ExecCtx, jit)

@@ -212,6 +212,7 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                         | SsaOp::Binary { .. }
                         | SsaOp::Unary { .. }
                         | SsaOp::KindOf { .. }
+                        | SsaOp::KindTest { .. }
                         | SsaOp::LoadGlobal(_)
                         | SsaOp::LoadGlobalIdx(_)
                         | SsaOp::LoadNativeGlobalIdx(_)
@@ -238,7 +239,6 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                         | SsaOp::BytesSetIndex { .. }
                         | SsaOp::MapSetIndex { .. }
                         | SsaOp::ArrayPush { .. }
-                        | SsaOp::ObjectMerge { .. }
                         | SsaOp::MethodCall { .. }
                         | SsaOp::InvokeSlot { .. }
                         | SsaOp::InterfaceGet { .. }
@@ -252,7 +252,6 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                         | SsaOp::BuildTuple { .. }
                         | SsaOp::BuildObject { .. }
                         | SsaOp::BuildMap { .. }
-                        | SsaOp::ObjectRest { .. }
                         | SsaOp::ToString { .. }
                         | SsaOp::BuildStr { .. }
                         | SsaOp::MakeClosure { .. }
@@ -301,8 +300,7 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                         | SsaOp::ExtensionCall { .. }
                         | SsaOp::CallSpread { .. }
                         | SsaOp::CallNativeSpread { .. }
-                        | SsaOp::BuildArraySpread { .. }
-                        | SsaOp::BuildObjectSpread { .. } => None,
+                        | SsaOp::BuildArraySpread { .. } => None,
                     })
                     .collect();
                 func.blocks[a_id.0 as usize].insts.extend(b_insts);

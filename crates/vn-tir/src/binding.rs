@@ -57,6 +57,7 @@ fn expr_keeps(e: &TirExpr, local: u32) -> bool {
         | TirExprKind::VariantName { .. }
         | TirExprKind::VariantPayload { .. }
         | TirExprKind::TypeTest { .. }
+        | TirExprKind::KindTest { .. }
         | TirExprKind::DynamicTypeTest { .. }
         | TirExprKind::ShapeTest { .. }
         | TirExprKind::Cast { .. }
@@ -65,7 +66,6 @@ fn expr_keeps(e: &TirExpr, local: u32) -> bool {
         | TirExprKind::MakeVariant { .. }
         | TirExprKind::Select { .. }
         | TirExprKind::RangeLit { .. }
-        | TirExprKind::ObjectRest { .. }
         | TirExprKind::ExtensionCall { .. }
         | TirExprKind::BindExtension { .. }
         | TirExprKind::Length { .. }

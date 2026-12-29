@@ -1,0 +1,7 @@
+// expect: error[VN3001]
+function poison(a: (str | int)[]): void {
+    a.push(1);
+}
+const s: str[] = ["a"];
+poison(s);
+print(s[1].length);

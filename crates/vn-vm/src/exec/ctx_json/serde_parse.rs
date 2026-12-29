@@ -112,10 +112,9 @@ impl<'de, 'a> Visitor<'de> for VmVisitor<'a> {
             &spilled
         };
 
-        let obj = self.0.alloc_object();
-        for (k, v) in owned_keys.iter().zip(values.iter()) {
-            self.0.set_field(obj, k, *v);
-        }
-        Ok(obj)
+        Ok(self
+            .0
+            .heap
+            .alloc_object_pairs(owned_keys.iter().zip(values.iter().copied())))
     }
 }

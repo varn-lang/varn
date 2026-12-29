@@ -59,9 +59,8 @@ pub(super) fn emit_alloc_instance_slow(
     values: &[Option<cranelift_codegen::ir::Value>],
     class: ValueId,
 ) -> Result<cranelift_codegen::ir::Value, String> {
-    let frame = ctx.frame_for("AllocInstance")?;
     let (ct, cp) = boxed_parts(b, ctx, values, class)?;
-    let ectx = frame.exec_ctx;
+    let ectx = ctx.exec_ctx;
     crate::clif::from_mir::exceptions::call_checked(
         b,
         ctx,

@@ -66,8 +66,22 @@ impl Checker<'_> {
                 }
             }
             ExprKind::Object { properties, .. } => {
+                let named: Vec<&str> = properties
+                    .iter()
+                    .filter_map(|property| match property {
+                        ObjectProp::Property {
+                            key: PropKey::Identifier(name) | PropKey::Str(name),
+                            ..
+                        } => Some(name.as_str()),
+                        ObjectProp::Property {
+                            key: PropKey::Int(_),
+                            ..
+                        }
+                        | ObjectProp::Spread { .. } => None,
+                    })
+                    .collect();
                 for property in properties {
-                    self.check_destructure_property(rec, property, &ty, bind);
+                    self.check_destructure_property(rec, property, &named, &ty, bind);
                 }
             }
             ExprKind::Assign {
@@ -131,12 +145,16 @@ impl Checker<'_> {
         &mut self,
         rec: &mut Recorder,
         property: &ObjectProp,
+        named: &[&str],
         ty: &Type,
         bind: &BindResult,
     ) {
         match property {
             ObjectProp::Property {
-                key, value, range, ..
+                key,
+                value,
+                shorthand,
+                range,
             } => {
                 let member = match key {
                     PropKey::Identifier(name) | PropKey::Str(name) => name.clone(),
@@ -168,10 +186,16 @@ impl Checker<'_> {
                     );
                     Type::Error
                 };
+                if !shorthand {
+                    let at = range.start.offset;
+                    self.record_named_field(rec, at, ty, &member, member_ty, bind);
+                }
                 self.check_destructure_target(rec, *value, member_ty, bind);
             }
             ObjectProp::Spread { argument, .. } => {
-                self.check_destructure_target(rec, *argument, Type::Error, bind);
+                let range = self.ast_arena.expr(*argument).range;
+                let rest = self.object_rest_type(rec, ty, named, range, bind);
+                self.check_destructure_target(rec, *argument, rest, bind);
             }
         }
     }

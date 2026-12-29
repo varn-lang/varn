@@ -61,8 +61,6 @@ pub(super) fn prefix(op: OpCode) -> Option<&'static str> {
         | OpCode::BuildObjectWithShape
         | OpCode::GetIndex
         | OpCode::SetIndex
-        | OpCode::ObjectRest
-        | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetPropertyMaybe
         | OpCode::SetProperty
@@ -85,6 +83,7 @@ pub(super) fn prefix(op: OpCode) -> Option<&'static str> {
         | OpCode::FreezeClass
         | OpCode::BindMethod
         | OpCode::KindOf
+        | OpCode::KindTest
         | OpCode::TypeTest
         | OpCode::In
         | OpCode::IsNull

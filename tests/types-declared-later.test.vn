@@ -1,0 +1,73 @@
+import { describe, it, expect } from "std:test";
+
+type Pair = [Sub<int>, Add];
+
+function subbed<T>(value: T): Sub<T> {
+    return new Sub<T>(value);
+}
+function added(): Add {
+    return new Add(3);
+}
+interface Uses {
+    it: Sub<int>;
+}
+class Holder implements Uses {
+    it: Sub<int>;
+    constructor() {
+        this.it = subbed(4);
+    }
+}
+function local(): int {
+    function inner(x: Mul): int {
+        return x.n;
+    }
+    class Mul {
+        n: int;
+        constructor(n: int) {
+            this.n = n;
+        }
+    }
+    return inner(new Mul(5));
+}
+export class Sub<T> {
+    extra: T;
+    constructor(value: T) {
+        this.extra = value;
+    }
+}
+export class Add {
+    n: int;
+    constructor(n: int) {
+        this.n = n;
+    }
+}
+namespace Signs {
+    export function make(): Neg {
+        return new Neg();
+    }
+    export class Neg {
+        value: int;
+        constructor() {
+            this.value = 6;
+        }
+    }
+    export function read(x: Neg): int {
+        return x.value;
+    }
+}
+
+function total(p: Pair): int {
+    return p[0].extra + p[1].n;
+}
+
+await describe("a type declared later hides the core type of the same name", async () => {
+    await it("in signatures, aliases, interfaces and fields", async () => {
+        expect(total([subbed(1), added()])).toBe(4);
+        expect(new Holder().it.extra).toBe(4);
+    });
+
+    await it("inside functions and namespaces", async () => {
+        expect(local()).toBe(5);
+        expect(Signs.read(Signs.make())).toBe(6);
+    });
+});

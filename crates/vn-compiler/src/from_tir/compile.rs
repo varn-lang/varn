@@ -75,12 +75,34 @@ fn fn_meta(f: &TirFunction, types: &vn_tir::TyTable) -> FnMeta {
         } else {
             slot_kind_of(f.body_return_ty(types), |id| types.is_plain_enum(id))
         },
-        has_rest: f.has_rest,
+        rest: rest_storage(f, types),
         type_args: f.type_args_param.is_some(),
         is_async: f.is_async,
         is_generator: f.is_generator,
         has_this: f.has_this,
         upvalue_count: 0,
+    }
+}
+
+fn rest_storage(f: &TirFunction, types: &vn_tir::TyTable) -> Option<vn_core::ArrayStorage> {
+    use vn_types::mir::{MirTy, RefShape};
+    let declared = f.params.last().filter(|_| f.has_rest)?;
+    let ty = crate::mir::mir_ty(*declared, types, |id| types.is_plain_enum(id));
+    match ty {
+        MirTy::Ref {
+            shape: RefShape::Array(held),
+            ..
+        } => Some(held.storage),
+        MirTy::Ref { .. }
+        | MirTy::Int(_)
+        | MirTy::Float(_)
+        | MirTy::Bool
+        | MirTy::Char
+        | MirTy::Variant
+        | MirTy::Text { .. }
+        | MirTy::Optional(_)
+        | MirTy::Boxed
+        | MirTy::View(_) => Some(vn_core::ArrayStorage::Boxed),
     }
 }
 
@@ -148,6 +170,7 @@ fn compile_one(
         CompileMode::Debuggable => Homes::Observed,
     };
     crate::passes::optimize(&mut ssa, homes)?;
+    crate::passes::present_values::run(&mut ssa, &scope.tir.types);
     if scope.mode == CompileMode::Optimized {
         crate::passes::text_accumulators::run(&mut ssa);
     }

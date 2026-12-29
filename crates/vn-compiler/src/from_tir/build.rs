@@ -39,7 +39,6 @@ pub(super) use context::{Builder, Result};
 impl<'m> Builder<'m> {
     fn lower_expr(&mut self, e: &TirExpr) -> Result<Value> {
         let value = self.lower_node(e)?;
-        let value = self.adopt_element_storage(e, value);
         self.reify_container(e, value)
     }
 
@@ -82,9 +81,6 @@ impl<'m> Builder<'m> {
                 end,
                 inclusive,
             } => self.lower_range_lit(start, end, *inclusive),
-            TirExprKind::ObjectRest { object, skip_keys } => {
-                self.lower_object_rest(object, skip_keys)
-            }
             TirExprKind::BindExtension { func, recv } => self.lower_bind_extension(func, recv, ty),
             TirExprKind::ExtensionCall { func, recv, args } => {
                 self.lower_extension_call(func, recv, args, ty)
@@ -153,7 +149,7 @@ impl<'m> Builder<'m> {
                         object: v,
                         slot: *field,
                         offset: 0,
-                        access: vn_core::FieldAccess::Variant,
+                        access: vn_core::FieldAccess::Variant(ty.field_kind(&self.tir.types)),
                     },
                     ty,
                 ))
@@ -167,12 +163,22 @@ impl<'m> Builder<'m> {
                     .unwrap_or_else(|| Arc::from("?"));
                 let cls = self.emit(
                     self.global_load(&cname),
-                    BackendTy::Dynamic(DynReason::Runtime),
+                    BackendTy::Dynamic(DynReason::Boxed),
                 );
                 Ok(self.emit(
                     SsaOp::TypeTest {
                         value: v,
                         class: cls,
+                    },
+                    BackendTy::Bool,
+                ))
+            }
+            TirExprKind::KindTest { value, kind } => {
+                let v = self.lower_expr(value)?;
+                Ok(self.emit(
+                    SsaOp::KindTest {
+                        operand: v,
+                        kind: *kind,
                     },
                     BackendTy::Bool,
                 ))

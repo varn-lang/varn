@@ -244,7 +244,7 @@ impl<'a> Scopes<'a> {
                     shorthand: false,
                     import: None,
                 };
-                let start = function.id_offset;
+                let start = function.id_at.offset;
                 let length = self.interner.resolve(function.id).len() as u32;
                 self.declare(function.id, start, start + length, how);
             }
@@ -264,16 +264,19 @@ impl<'a> Scopes<'a> {
                         shorthand: false,
                         import: None,
                     };
-                    let start = class.id_offset;
+                    let start = class.id_at.offset;
                     let length = self.interner.resolve(id).len() as u32;
                     self.declare(id, start, start + length, how);
                 }
             }
-            Decl::Interface(interface) => {
-                self.declare_type(interface.id, interface.id_offset, Kind::Interface, exported)
-            }
+            Decl::Interface(interface) => self.declare_type(
+                interface.id,
+                interface.id_at.offset,
+                Kind::Interface,
+                exported,
+            ),
             Decl::TypeAlias(alias) => {
-                self.declare_type(alias.id, alias.id_offset, Kind::TypeAlias, exported)
+                self.declare_type(alias.id, alias.id_at.offset, Kind::TypeAlias, exported)
             }
             Decl::Enum(declaration) => {
                 let kind = if declaration.is_declare {
@@ -281,7 +284,7 @@ impl<'a> Scopes<'a> {
                 } else {
                     Kind::Enum
                 };
-                self.declare_type(declaration.id, declaration.id_offset, kind, exported)
+                self.declare_type(declaration.id, declaration.id_at.offset, kind, exported)
             }
             Decl::Namespace(namespace) => self.exempt(namespace.id, 0, 0),
             Decl::Import(import) => {

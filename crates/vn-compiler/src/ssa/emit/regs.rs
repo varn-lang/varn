@@ -19,7 +19,8 @@ pub(super) fn assign_registers(ssa: &SsaFunc, nparams: usize) -> Result<Assignme
     let mut assigned = vec![false; ssa.values.len()];
 
     let entry_params = &ssa.blocks[ssa.entry.0 as usize].params;
-    if entry_params.len() != nparams {
+    let received = if ssa.is_generator { 0 } else { nparams };
+    if entry_params.len() != received {
         return Err(OptError::Unsupported("ssa-emit: entry params != arity"));
     }
     for (i, p) in entry_params.iter().enumerate() {
@@ -173,6 +174,7 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::Binary { .. }
         | SsaOp::Unary { .. }
         | SsaOp::KindOf { .. }
+        | SsaOp::KindTest { .. }
         | SsaOp::LoadGlobal(_)
         | SsaOp::LoadGlobalIdx(_)
         | SsaOp::LoadNativeGlobalIdx(_)
@@ -197,12 +199,10 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::BytesSetIndex { .. }
         | SsaOp::MapSetIndex { .. }
         | SsaOp::ArrayPush { .. }
-        | SsaOp::ObjectMerge { .. }
         | SsaOp::IsNull { .. }
         | SsaOp::TypeTest { .. }
         | SsaOp::Cast { .. }
         | SsaOp::Convert { .. }
-        | SsaOp::ObjectRest { .. }
         | SsaOp::ToString { .. }
         | SsaOp::BuildStr { .. }
         | SsaOp::MakeClosure { .. }
@@ -243,8 +243,7 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::This
         | SsaOp::Range { .. }
         | SsaOp::GetSuper { .. }
-        | SsaOp::GetSuperSlot { .. }
-        | SsaOp::BuildObjectSpread { .. } => 0,
+        | SsaOp::GetSuperSlot { .. } => 0,
     }
 }
 

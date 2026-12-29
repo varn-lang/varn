@@ -63,7 +63,6 @@ impl HeapInner {
         let r = self
             .cells
             .alloc_variant(def, class_id, slots, SlotState::Young);
-        self.young.born.push(r);
         VmValue::from_heap(r)
     }
 

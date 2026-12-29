@@ -34,7 +34,7 @@ impl ExecCtx {
     ) -> VmValue {
         let cell = crate::task::TaskCell::host(promise.clone(), open);
         let handle = crate::task::alloc_handle(&mut self.heap, std::rc::Rc::clone(&cell));
-        crate::exec::scheduler::adopt_host(cell, &promise);
+        self.queue().adopt_host(cell, &promise);
         handle
     }
 

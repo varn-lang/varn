@@ -1,0 +1,20 @@
+function twice<T>(value: T): T[] {
+    return [value, value];
+}
+function same<T>(value: T): T {
+    return value;
+}
+namespace Make {
+    export function three(): int {
+        return 3;
+    }
+}
+
+export function early(): int {
+    return pair[0] + made;
+}
+
+export const pair = twice(1);
+export const text = same("s");
+export const ages = new Map([["a", 1]]);
+export const made = Make.three();

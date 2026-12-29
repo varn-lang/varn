@@ -122,7 +122,7 @@ pub(super) fn cut_at_yields(
             yielded.dest,
             SsaOp::GenLoad {
                 frame,
-                slot: generator_slot::INPUT,
+                slot: generator_slot::CLOSING,
             },
             line,
             scope,
@@ -171,7 +171,22 @@ pub(super) fn dispatch(func: &mut SsaFunc, frame: Value, body: BlockId, resumes:
         Some(point),
         SsaOp::GenLoad {
             frame,
-            slot: generator_slot::RESUME,
+            slot: generator_slot::NEXT,
+        },
+        0,
+        0,
+    ));
+    let started = new_value(func, BackendTy::INT);
+    let block = func.block_mut(entry);
+    block
+        .insts
+        .push(inst(Some(started), SsaOp::ConstInt(0), 0, 0));
+    block.insts.push(inst(
+        None,
+        SsaOp::GenStore {
+            frame,
+            slot: generator_slot::NEXT,
+            value: started,
         },
         0,
         0,

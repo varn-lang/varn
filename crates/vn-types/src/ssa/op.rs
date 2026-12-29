@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::operands::{SsaObjectSpreadPart, SsaSpread, SsaUpvalue, SsaVar};
+use super::operands::{SsaSpread, SsaUpvalue, SsaVar};
 use super::operators::{SsaBinOp, SsaUnOp};
 use super::{BlockId, ValueId};
 
@@ -176,6 +176,11 @@ pub enum SsaOp {
 
     KindOf {
         operand: ValueId,
+    },
+
+    KindTest {
+        operand: ValueId,
+        kind: vn_core::KindQuery,
     },
 
     ToString {
@@ -366,20 +371,7 @@ pub enum SsaOp {
 
     BuildArraySpread {
         elements: Vec<SsaSpread>,
-    },
-
-    BuildObjectSpread {
-        parts: Vec<SsaObjectSpreadPart>,
-    },
-
-    ObjectMerge {
-        target: ValueId,
-        source: ValueId,
-    },
-
-    ObjectRest {
-        object: ValueId,
-        skip_keys: Vec<std::sync::Arc<str>>,
+        storage: vn_core::ArrayStorage,
     },
 
     GetPropertyMaybe {

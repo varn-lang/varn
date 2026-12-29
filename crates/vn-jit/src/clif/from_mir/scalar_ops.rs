@@ -263,7 +263,7 @@ pub(super) fn emit_un(
                 cc,
                 ctx.exec_ctx,
                 helpers.negate,
-                &[ctx.exec_ctx, tag, payload],
+                &[tag, payload],
                 err_off,
                 res_off,
                 landing,

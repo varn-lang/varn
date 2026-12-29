@@ -191,7 +191,7 @@ impl<'m> Builder<'m> {
             | BackendTy::BigInt
             | BackendTy::Void
             | BackendTy::Never
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)

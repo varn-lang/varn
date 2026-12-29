@@ -69,7 +69,7 @@ impl<'m> Builder<'m> {
             | other @ BackendTy::Bytes
             | other @ BackendTy::Decimal
             | other @ BackendTy::BigInt
-            | other @ BackendTy::Array(_)
+            | other @ BackendTy::Array(..)
             | other @ BackendTy::Map(..)
             | other @ BackendTy::Set(_)
             | other @ BackendTy::Range(_)

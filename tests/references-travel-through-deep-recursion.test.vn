@@ -1,0 +1,151 @@
+import { describe, it, expect } from "std:test"
+
+class Node {
+    left: Node | null
+    right: Node | null
+    mut value: int
+    constructor(left: Node | null, right: Node | null, value: int) {
+        this.left = left
+        this.right = right
+        this.value = value
+    }
+}
+
+function grow(depth: int): Node {
+    if(depth == 0) {
+        return new Node(null, null, 1)
+    }
+    return new Node(grow(depth - 1), grow(depth - 1), depth)
+}
+
+function count(node: Node | null): int {
+    if(node == null) {
+        return 0
+    }
+    return 1 + count(node.left) + count(node.right)
+}
+
+function countFrom(node: Node | null = null): int {
+    if(node == null) {
+        return 0
+    }
+    return 1 + countFrom(node.left) + countFrom(node.right)
+}
+
+function longest(node: Node | null, text: str): int {
+    if(node == null) {
+        return text.length
+    }
+    const left = longest(node.left, text + "a")
+    const right = longest(node.right, text)
+    return left > right ? left : right
+}
+
+function odd(node: Node, depth: int): int {
+    if(depth == 0) {
+        return node.value
+    }
+    return even(node, depth - 1) + even(node, depth - 1)
+}
+
+function even(node: Node, depth: int): int {
+    if(depth == 0) {
+        return node.value
+    }
+    return odd(node, depth - 1) + odd(node, depth - 1)
+}
+
+function churn(depth: int): int {
+    if(depth == 0) {
+        return new Node(null, null, 3).value
+    }
+    const kept = new Node(null, null, depth)
+    const below = churn(depth - 1) + churn(depth - 1)
+    return below + (kept.value - depth)
+}
+
+function gather(node: Node | null, out: int[]): void {
+    if(node == null) {
+        return
+    }
+    gather(node.left, out)
+    gather(node.right, out)
+    out.push(node.value)
+}
+
+function touch(node: Node, depth: int): int {
+    if(depth == 0) {
+        return node.value
+    }
+    touch(node, depth - 1)
+    node.value = node.value + 1
+    return node.value
+}
+
+function endless(node: Node, depth: int): int {
+    return endless(node, depth + 1) + node.value
+}
+
+function lookup(node: Node, depth: int, text: str): int {
+    if(depth == 0) {
+        return text.charCodeAt(99) + node.value
+    }
+    return lookup(node, depth - 1, text) + 1
+}
+
+await describe("references in recursion", async () => {
+    await it("a tree is built and walked", async () => {
+        for(let i = 0; i < 40; i = i + 1) {
+            const tree = grow(10)
+            expect(count(tree)).toBe(2047)
+            expect(countFrom(tree)).toBe(2047)
+            expect(longest(tree, "")).toBe(11)
+        }
+        expect(count(null)).toBe(0)
+        expect(countFrom()).toBe(0)
+    })
+
+    await it("a call whose result nobody reads still does its work", async () => {
+        for(let i = 0; i < 300; i = i + 1) {
+            const seen: int[] = []
+            gather(grow(3), seen)
+            expect(seen.join("")).toBe("111111211111123")
+            expect(seen.length).toBe(15)
+            expect(seen[14]).toBe(3)
+            const node = new Node(null, null, 0)
+            expect(touch(node, 100)).toBe(100)
+        }
+    })
+
+    await it("functions that call each other share the same object", async () => {
+        const node = new Node(null, null, 1)
+        expect(odd(node, 16)).toBe(65536)
+        node.value = 2
+        expect(even(node, 16)).toBe(131072)
+    })
+
+    await it("what a caller holds outlives the collections of its callees", async () => {
+        expect(churn(20)).toBe(3145728)
+    })
+
+    await it("a runaway recursion and an error below are both caught", async () => {
+        const node = new Node(null, null, 1)
+        let message = ""
+        try {
+            endless(node, 0)
+        } catch(e) {
+            message = (e as Error).message
+        }
+        expect(message.includes("stack overflow")).toBe(true)
+        for(let i = 0; i < 300; i = i + 1) {
+            let failed = false
+            try {
+                lookup(node, 20, "short")
+            } catch {
+                failed = true
+            }
+            expect(failed).toBe(true)
+        }
+        expect(odd(node, 10)).toBe(1024)
+    })
+})

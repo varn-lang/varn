@@ -2,7 +2,7 @@ pub const BLOCK_BYTES: usize = 256 * 1024;
 pub const CELL_ALIGN: usize = 16;
 
 pub const MAX_MARK_WORDS: usize = BLOCK_BYTES / 16 / 64;
-pub const BLOCK_HEAD_BYTES: usize = 2080;
+pub const BLOCK_HEAD_BYTES: usize = 2096;
 
 pub const CELL_CLASSES: [usize; 24] = [
     16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512, 640, 768,
@@ -49,6 +49,13 @@ pub const TYPE_UNPROVABLE: u32 = u32::MAX;
 
 pub const CELL_CLASS_LARGE: u8 = u8::MAX;
 
+pub const CELL_KIND_TEXT: u8 = 0;
+pub const CELL_KIND_ARRAY: u8 = 1;
+pub const CELL_KIND_BYTES: u8 = 4;
+pub const CELL_KIND_MAP: u8 = 11;
+pub const CELL_KIND_SET: u8 = 12;
+pub const CELL_KIND_BIGINT: u8 = 16;
+pub const CELL_KIND_DECIMAL: u8 = 17;
 pub const CELL_KIND_INSTANCE: u8 = 0xFF;
 pub const CELL_KIND_VARIANT: u8 = 0xFE;
 
@@ -79,14 +86,13 @@ pub fn instance_colocated_body_bytes(payload_size: u32) -> usize {
     8 + (payload_size as usize).div_ceil(8) * 8
 }
 
-pub const LANE_FREE_OFF: usize = 0;
+pub const LANE_START_OFF: usize = 0;
 pub const LANE_BUMP_OFF: usize = 8;
 pub const LANE_END_OFF: usize = 16;
 pub const LANE_SIZE: usize = 24;
 
 pub const SIZE_CLASS_LANE_OFF: usize = 24;
-pub const SIZE_CLASS_STRIDE: usize = 56;
+pub const SIZE_CLASS_STRIDE: usize = 72;
+pub const BLOCK_VISIT_OFF: usize = 3;
 
-pub const VEC_CAP_OFF: usize = 0;
 pub const VEC_PTR_OFF: usize = 8;
-pub const VEC_LEN_OFF: usize = 16;

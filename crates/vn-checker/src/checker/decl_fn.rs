@@ -56,22 +56,6 @@ impl<'r> Checker<'r> {
         }
 
         self.check_param_defaults(rec, &f.params, bind);
-        if !f.modifiers.is_declare && !f.modifiers.is_native {
-            let effects = self.closure_assigned_symbols(
-                super::stmts::closure_effects::ClosureBodyRef::Stmt(f.body),
-                bind,
-            );
-            if let Some(id) = bind
-                .scopes
-                .get(self.cursor.current_scope)
-                .resolve(f.id, &bind.scopes)
-            {
-                let entry = self.narrow.closure_effects.entry(id).or_default();
-                entry.vars.extend(effects.vars.iter().copied());
-                entry.vars.sort();
-                entry.vars.dedup();
-            }
-        }
         self.in_function_body(bind, f.modifiers.is_async, f.modifiers.is_generator, |c| {
             c.check_stmt(rec, f.body, bind)
         });
@@ -125,7 +109,7 @@ impl<'r> Checker<'r> {
                 let mut ft = self.ty_table.get_function(fid).clone();
                 ft.return_type = returned.0;
                 let new_fn_ty = Type::fn_(ft, Arc::make_mut(&mut self.ty_table));
-                self.record_type_with_symbol(rec, f.id_offset, new_fn_ty, sym_id);
+                self.record_type_with_symbol(rec, f.id_at.offset, new_fn_ty, sym_id);
             }
         }
 

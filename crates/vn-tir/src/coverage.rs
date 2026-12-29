@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::node::{TirArrayEl, TirExpr, TirExprKind, TirObjectEntry, TirStmt};
+use crate::node::{TirArrayEl, TirExpr, TirExprKind, TirStmt};
 use crate::resolution::Resolution;
 use crate::ty::{BackendTy, DynReason};
 use crate::{TirFunction, TirModule};
@@ -267,11 +267,7 @@ impl Coverage {
             }
             TirExprKind::ObjectLit { entries } => {
                 for entry in entries {
-                    match entry {
-                        TirObjectEntry::Field { value, .. } | TirObjectEntry::Spread(value) => {
-                            self.walk_expr(value)
-                        }
-                    }
+                    self.walk_expr(&entry.value);
                 }
             }
             TirExprKind::New { args, .. } | TirExprKind::MakeVariant { args } => {
@@ -289,6 +285,7 @@ impl Coverage {
             | TirExprKind::VariantName { value }
             | TirExprKind::VariantPayload { value, .. }
             | TirExprKind::TypeTest { value, .. }
+            | TirExprKind::KindTest { value, .. }
             | TirExprKind::ShapeTest { value, .. } => self.walk_expr(value),
             TirExprKind::DynamicTypeTest { value, class } => {
                 self.walk_expr(value);
@@ -321,7 +318,6 @@ impl Coverage {
                 self.walk_expr(end);
             }
             TirExprKind::DecimalLit(_) | TirExprKind::BigIntLit(_) => {}
-            TirExprKind::ObjectRest { object, .. } => self.walk_expr(object),
             TirExprKind::BindExtension { recv, .. } => self.walk_expr(recv),
             TirExprKind::ExtensionCall { recv, args, .. } => {
                 self.walk_expr(recv);

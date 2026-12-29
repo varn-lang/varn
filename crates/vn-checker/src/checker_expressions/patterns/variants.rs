@@ -17,18 +17,18 @@ impl<'r> Checker<'r> {
             Option<std::sync::Arc<str>>,
         ) = match self.ty_table.get(value_ty.0) {
             TypeKind::Generic(n, a, o) => (
-                Some(std::sync::Arc::from(bind.interner.resolve(n))),
+                Some(self.resolve_bind_atom(bind, n)),
                 self.ty_table
                     .get_list(a)
                     .iter()
                     .map(|id| Type::resolved(*id))
                     .collect(),
-                o.map(|o| std::sync::Arc::from(bind.interner.resolve(o))),
+                o.map(|o| self.resolve_bind_atom(bind, o)),
             ),
             TypeKind::Named(n, o) => (
-                Some(std::sync::Arc::from(bind.interner.resolve(n))),
+                Some(self.resolve_bind_atom(bind, n)),
                 Vec::new(),
-                o.map(|o| std::sync::Arc::from(bind.interner.resolve(o))),
+                o.map(|o| self.resolve_bind_atom(bind, o)),
             ),
             TypeKind::Primitive(_)
             | TypeKind::Unique(..)

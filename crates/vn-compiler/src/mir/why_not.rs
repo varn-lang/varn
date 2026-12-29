@@ -15,6 +15,7 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
             format!("no portable form for {op:?} on {:?}", ty(operand))
         }
         other @ SsaOp::KindOf { .. }
+        | other @ SsaOp::KindTest { .. }
         | other @ SsaOp::ConstInt(_)
         | other @ SsaOp::ConstU64(_)
         | other @ SsaOp::ConstF32(_)
@@ -55,7 +56,6 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::BytesSetIndex { .. }
         | other @ SsaOp::MapSetIndex { .. }
         | other @ SsaOp::ArrayPush { .. }
-        | other @ SsaOp::ObjectMerge { .. }
         | other @ SsaOp::MethodCall { .. }
         | other @ SsaOp::InvokeSlot { .. }
         | other @ SsaOp::IsNull { .. }
@@ -66,7 +66,6 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::BuildTuple { .. }
         | other @ SsaOp::BuildObject { .. }
         | other @ SsaOp::BuildMap { .. }
-        | other @ SsaOp::ObjectRest { .. }
         | other @ SsaOp::ToString { .. }
         | other @ SsaOp::BuildStr { .. }
         | other @ SsaOp::MakeClosure { .. }
@@ -116,8 +115,7 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::ExtensionCall { .. }
         | other @ SsaOp::CallSpread { .. }
         | other @ SsaOp::CallNativeSpread { .. }
-        | other @ SsaOp::BuildArraySpread { .. }
-        | other @ SsaOp::BuildObjectSpread { .. } => {
+        | other @ SsaOp::BuildArraySpread { .. } => {
             let full = format!("{other:?}");
             let end = full.find([' ', '(', '{']).unwrap_or(full.len());
             format!("no portable form for {}", &full[..end])

@@ -124,25 +124,26 @@ pub fn build_module_export_completions(
     }
 }
 
+fn export_items(exports: &vn_sem::exports::ExportMap) -> Vec<CompletionItem> {
+    exports
+        .written_names()
+        .into_iter()
+        .filter_map(|name| {
+            Some(CompletionItem {
+                label: name.to_owned(),
+                kind: Some(to_completion_kind(exports.get(name)?.kind)),
+                ..Default::default()
+            })
+        })
+        .collect()
+}
+
 fn build_stdlib_export_completions(
     resolver: &vn_pipeline::ModuleResolver,
     module_path: &str,
 ) -> Vec<CompletionItem> {
-    let exports = resolver.stdlib_exports(module_path).as_ref().clone();
-    let mut items: Vec<CompletionItem> = exports
-        .into_iter()
-        .filter(|(name, _)| !name.contains('.'))
-        .map(|(name, sym)| {
-            let kind = Some(to_completion_kind(sym.kind));
-            CompletionItem {
-                label: name,
-                kind,
-                ..Default::default()
-            }
-        })
-        .collect();
-    items.sort_by(|a, b| a.label.cmp(&b.label));
-    items
+    let exports = resolver.stdlib_exports(module_path);
+    export_items(&exports)
 }
 
 fn build_relative_export_completions(
@@ -170,26 +171,9 @@ fn build_relative_export_completions(
         joined.to_string_lossy().into_owned()
     };
 
-    let exports = resolver
-        .module_exports(&abs_str, &mut Vec::new())
-        .as_ref()
-        .clone();
+    let exports = resolver.module_exports(&abs_str, &mut Vec::new());
 
-    let mut items: Vec<CompletionItem> = exports
-        .into_iter()
-        .filter(|(name, _)| !name.contains('.'))
-        .map(|(name, sym)| {
-            let kind = Some(to_completion_kind(sym.kind));
-            CompletionItem {
-                label: name,
-                kind,
-                ..Default::default()
-            }
-        })
-        .collect();
-
-    items.sort_by(|a, b| a.label.cmp(&b.label));
-    items
+    export_items(&exports)
 }
 
 pub fn resolve_relative_module_debug(module_path: &str, doc_uri: &str) -> Option<String> {

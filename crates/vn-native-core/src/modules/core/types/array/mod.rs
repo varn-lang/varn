@@ -53,18 +53,7 @@ natives! {
         },
         unshift(ctx, this, items) => {
             room_for(ctx, &this, items.len())?;
-            let len = this.len(ctx);
-            let mut shifted = items.to_vec();
-            shifted.reserve(len);
-            for i in 0..len {
-                shifted.push(this.get(ctx, i).unwrap_or_else(VmValue::null));
-            }
-            for _ in 0..items.len() {
-                this.push(ctx, VmValue::null());
-            }
-            for (i, v) in shifted.into_iter().enumerate() {
-                this.set(ctx, i, v);
-            }
+            splice_in_place(ctx, this, 0, Some(0), items);
             Ok(())
         },
         join(ctx, this, separator) => {
@@ -108,7 +97,7 @@ natives! {
                 added = added.saturating_add(if ctx.is_array(other) { ctx.array_len(other) } else { 1 });
             }
             room_for(ctx, &this, added)?;
-            let out = VnArray(ctx.alloc_array_inferred(Vec::new()));
+            let out = VnArray(ctx.array_slice(this.raw(), 0, 0));
             join(ctx, out, this, added);
             for &other in items {
                 if ctx.is_array(other) {

@@ -177,19 +177,15 @@ fn analyze_unit<'u>(
     session: &crate::ModuleResolver,
 ) -> Result<Analyzed<'u>, String> {
     let id = unit.id.as_str();
-    let interface = if vn_sem::codec::has_portable_interface(id) {
-        let exports = session.stdlib_exports(id);
-        let Some(bind) = session.stdlib_bind(id) else {
-            return Err(match compile_source_checked(&unit.source, id, session) {
-                Ok(_) => format!("cannot bind {id}"),
-                Err(e) => format!("cannot bind {id}: {e}"),
-            });
-        };
-        vn_sem::codec::serialize_module_interface(&exports, &bind)
-            .map_err(|e| format!("interface serialization failed for {id}: {e}"))?
-    } else {
-        Vec::new()
+    let exports = session.stdlib_exports(id);
+    let Some(bind) = session.stdlib_bind(id) else {
+        return Err(match compile_source_checked(&unit.source, id, session) {
+            Ok(_) => format!("cannot bind {id}"),
+            Err(e) => format!("cannot bind {id}: {e}"),
+        });
     };
+    let interface = vn_sem::codec::serialize_module_interface(&exports, &bind)
+        .map_err(|e| format!("interface serialization failed for {id}: {e}"))?;
     Ok(Analyzed {
         unit,
         interface,

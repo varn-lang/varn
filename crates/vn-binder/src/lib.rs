@@ -11,6 +11,7 @@ mod binder_intern;
 mod binder_stmts;
 mod binder_types;
 mod binding_types;
+mod captures;
 mod class;
 mod class_body;
 mod class_member;
@@ -79,4 +80,6 @@ pub struct Binder<'r> {
     pub(crate) namespace_path: Vec<Arc<str>>,
     pub(crate) declared_type_names: FxHashMap<vn_core::ast::AstId, Arc<str>>,
     pub(crate) generic_type_uses: Vec<vn_sem::bind::GenericTypeUse>,
+    pub(crate) name_uses: Vec<captures::NameUse>,
+    pub(crate) announced_types: rustc_hash::FxHashSet<(ScopeId, vn_core::Atom)>,
 }

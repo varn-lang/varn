@@ -123,7 +123,7 @@ fn check_args(
         return false;
     }
     let element = match sig.params.get(fixed) {
-        Some(BackendTy::Array(elem)) if sig.has_rest => Some(m.types.get(*elem)),
+        Some(BackendTy::Array(elem, _)) if sig.has_rest => Some(m.types.get(*elem)),
         Some(BackendTy::Unique(..) | BackendTy::Literal(_))
         | Some(BackendTy::Num(_))
         | Some(BackendTy::Bool)
@@ -132,7 +132,7 @@ fn check_args(
         | Some(BackendTy::Bytes)
         | Some(BackendTy::Decimal)
         | Some(BackendTy::BigInt)
-        | Some(BackendTy::Array(_))
+        | Some(BackendTy::Array(..))
         | Some(BackendTy::Map(..))
         | Some(BackendTy::Set(_))
         | Some(BackendTy::Range(_))

@@ -146,7 +146,7 @@ pub(super) fn check_field(
                 | BackendTy::Bytes
                 | BackendTy::Decimal
                 | BackendTy::BigInt
-                | BackendTy::Array(_)
+                | BackendTy::Array(..)
                 | BackendTy::Map(..)
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)
@@ -213,7 +213,7 @@ pub(super) fn check_index(
     object: &TirExpr,
     errors: &mut Vec<VerifyError>,
 ) {
-    if let BackendTy::Array(el) = object.ty.non_nullable(&m.types) {
+    if let BackendTy::Array(el, _) = object.ty.non_nullable(&m.types) {
         let elem = m.types.get(el);
         if e.ty != elem {
             errors.push(VerifyError::new(

@@ -160,7 +160,11 @@ pub fn set_property(obj: VmValue, key: &str, val: VmValue, heap: &mut Heap) -> V
     }
     match heap.get(idx) {
         Some(HeapObj::Object(o)) => {
-            o.set_field_str(key, val);
+            if !o.set(key, val) {
+                return Err(RuntimeError::new(format!(
+                    "cannot set property '{key}': no such field"
+                )));
+            }
             heap.write_barrier(idx, val);
             Ok(())
         }

@@ -76,8 +76,6 @@ pub(crate) fn exec_generic_binary(
         | OpCode::BuildObjectWithShape
         | OpCode::GetIndex
         | OpCode::SetIndex
-        | OpCode::ObjectRest
-        | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod
         | OpCode::GetPropertyMaybe
@@ -100,6 +98,7 @@ pub(crate) fn exec_generic_binary(
         | OpCode::AllocInstance
         | OpCode::BindMethod
         | OpCode::KindOf
+        | OpCode::KindTest
         | OpCode::TypeTest
         | OpCode::In
         | OpCode::IsNull
@@ -275,8 +274,6 @@ pub(crate) fn exec_unary(
         | OpCode::BuildObjectWithShape
         | OpCode::GetIndex
         | OpCode::SetIndex
-        | OpCode::ObjectRest
-        | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod
         | OpCode::GetPropertyMaybe
@@ -299,6 +296,7 @@ pub(crate) fn exec_unary(
         | OpCode::AllocInstance
         | OpCode::BindMethod
         | OpCode::KindOf
+        | OpCode::KindTest
         | OpCode::TypeTest
         | OpCode::In
         | OpCode::IsNull

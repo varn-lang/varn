@@ -124,6 +124,10 @@ fn foreign_module(module: &str, ctx: &dyn TypeContext) -> Option<Arc<BindResult>
 
 impl DeclaredAlias {
     fn of(symbol: &Symbol, home: Option<Arc<BindResult>>, ctx: &dyn TypeContext) -> Option<Self> {
+        let symbol = match &home {
+            Some(home) => home.alias_declared_at(symbol.offset)?,
+            None => symbol,
+        };
         let node = symbol.alias_node.as_deref()?.clone();
         let interner = match &home {
             Some(home) => &home.interner,

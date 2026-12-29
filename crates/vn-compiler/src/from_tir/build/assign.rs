@@ -18,7 +18,7 @@ fn is_concrete_value(ty: BackendTy) -> bool {
             | BackendTy::Class(..)
             | BackendTy::Enum(..)
             | BackendTy::Fn(_)
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Tuple(_)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
@@ -151,7 +151,7 @@ impl<'m> Builder<'m> {
                         index: idx,
                         value,
                     }
-                } else if matches!(self.value_ty(obj), BackendTy::Array(_)) {
+                } else if matches!(self.value_ty(obj), BackendTy::Array(..)) {
                     SsaOp::ArraySetIndex {
                         object: obj,
                         index: idx,
@@ -192,6 +192,7 @@ impl<'m> Builder<'m> {
             | TirExprKind::VariantName { .. }
             | TirExprKind::VariantPayload { .. }
             | TirExprKind::TypeTest { .. }
+            | TirExprKind::KindTest { .. }
             | TirExprKind::DynamicTypeTest { .. }
             | TirExprKind::ShapeTest { .. }
             | TirExprKind::Cast { .. }
@@ -209,7 +210,6 @@ impl<'m> Builder<'m> {
             | TirExprKind::BigIntLit(_)
             | TirExprKind::RangeLit { .. }
             | TirExprKind::TypeArgs(_)
-            | TirExprKind::ObjectRest { .. }
             | TirExprKind::ExtensionCall { .. }
             | TirExprKind::BindExtension { .. } => {
                 return Err(OptError::Unsupported("from_tir: assign target"))
@@ -256,7 +256,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)

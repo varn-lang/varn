@@ -17,6 +17,19 @@ impl<'a> FnEmitter<'a> {
         call: Option<AstId>,
         span: Span,
     ) -> TirExpr {
+        let mut recv = recv;
+        let mut targs = targs;
+        if self.is_core_union(recv.ty) {
+            recv = self.pin(recv);
+            targs = targs.into_iter().map(|arg| self.pin_arg(arg)).collect();
+            let split = self.split_core_union(recv, ty, |me, held| {
+                me.member_call(held, name.clone(), targs.clone(), ty, checked, call, span)
+            });
+            match split {
+                Ok(chosen) => return chosen,
+                Err(whole) => recv = whole,
+            }
+        }
         if name.as_ref() == vn_core::MemberKey::From.name()
             && let [TirArg::Expr(raw)] = targs.as_slice()
             && let Some(lowered) = self.enum_from_raw(&recv, raw.clone(), span)
@@ -99,7 +112,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)

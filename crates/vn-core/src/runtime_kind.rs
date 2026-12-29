@@ -256,22 +256,23 @@ impl std::fmt::Display for FieldKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum FieldAccess {
     Slot,
-    Variant,
+    Variant(Option<FieldKind>),
     Record(Option<FieldKind>),
+    Tuple(Option<FieldKind>),
     Compact(Option<FieldKind>),
 }
 
 impl FieldAccess {
-    const UNTYPED_RECORD: u8 = u8::MAX - 1;
+    const RECORD: u8 = u8::MAX - 1;
     const VARIANT: u8 = u8::MAX - 2;
-    const RECORD_BIT: u8 = 0x40;
+    const TUPLE: u8 = u8::MAX - 3;
 
     pub fn encode(self) -> u8 {
         match self {
             Self::Slot => 0,
-            Self::Variant => Self::VARIANT,
-            Self::Record(None) => Self::UNTYPED_RECORD,
-            Self::Record(Some(field)) => FieldKind::encode(Some(field)) | Self::RECORD_BIT,
+            Self::Variant(_) => Self::VARIANT,
+            Self::Record(_) => Self::RECORD,
+            Self::Tuple(_) => Self::TUPLE,
             Self::Compact(kind) => {
                 debug_assert!(
                     kind.is_none_or(|field| field.kind != RuntimeKind::Null),
@@ -286,11 +287,11 @@ impl FieldAccess {
         if raw == 0 {
             Self::Slot
         } else if raw == Self::VARIANT {
-            Self::Variant
-        } else if raw == Self::UNTYPED_RECORD {
+            Self::Variant(None)
+        } else if raw == Self::RECORD {
             Self::Record(None)
-        } else if raw != u8::MAX && raw & Self::RECORD_BIT != 0 {
-            Self::Record(FieldKind::decode(raw & !Self::RECORD_BIT))
+        } else if raw == Self::TUPLE {
+            Self::Tuple(None)
         } else {
             Self::Compact(FieldKind::decode(raw))
         }

@@ -73,7 +73,7 @@ fn emit_build_object_body(
     let flags = cranelift_codegen::ir::MemFlagsData::trusted();
     let r = new.at;
     let count = vals.len();
-    new.stamp_header(b, olay.object_tag as u8, vn_types::cell::STATE_NEEDS_DROP);
+    new.stamp_header(b, olay.object_tag as u8, 0);
     let body = b.ins().iadd_imm_u(r, vn_types::cell::HEADER_BYTES as i64);
     let data = b.ins().iadd_imm_u(r, olay.data_off as i64);
     new_cell::zero_fill(b, r, vn_types::cell::HEADER_BYTES + 8, olay.data_off);
@@ -95,9 +95,6 @@ fn emit_build_object_body(
     let zero32 = b.ins().iconst(types::I32, 0);
     b.ins()
         .store(flags, zero32, data, (olay.len_off + 4) as i32);
-    let zero64 = b.ins().iconst(types::I64, 0);
-    b.ins()
-        .store(flags, zero64, data, (olay.values_off - 8) as i32);
     for (v, slot) in vals.iter().zip(slots) {
         b.ins()
             .store(flags, *v, data, (olay.values_off + slot * 16) as i32);

@@ -211,9 +211,25 @@ pub fn modifiers_of(
     declarations: &DeclarationIndex,
     index: usize,
     tok: &TokenRecord,
+    context: &super::context::TokenContext,
 ) -> u32 {
     if tok.kind == TokenKind::This {
         return MOD_READONLY;
+    }
+
+    if declarations.is_enum_member(tok.offset) {
+        return MOD_DECLARATION;
+    }
+    if let Some(declaration) = &context.declaration {
+        let view = declaration.view(state);
+        let library = view.kind() == SymbolKind::EnumMember
+            && view.origin().is_some_and(|module| {
+                LIBRARY_MODULE_PREFIXES
+                    .iter()
+                    .any(|prefix| module.starts_with(prefix))
+            });
+        let library = if library { MOD_DEFAULT_LIBRARY } else { 0 };
+        return symbol_modifiers(declaration.symbol(state)) | library;
     }
 
     let mut bits = 0;
@@ -226,9 +242,6 @@ pub fn modifiers_of(
             return MOD_DECLARATION | declaration_modifiers(state, index);
         }
     }
-    if declarations.is_enum_member(tok.offset) {
-        return MOD_DECLARATION;
-    }
     let referenced = state
         .db
         .expr_types
@@ -240,6 +253,13 @@ pub fn modifiers_of(
                 .checked_sub(1)
                 .is_some_and(|i| state.tokens[i].kind == TokenKind::Dot);
             super::outline::reference(state, declarations, tok, after_dot)
+        })
+        .or_else(|| {
+            context
+                .in_specifier_list
+                .then(|| state.db.resolve_at(state.lexeme(tok), tok.offset))
+                .flatten()
+                .map(|(id, _)| id)
         });
 
     if declared.is_some() {
@@ -249,15 +269,7 @@ pub fn modifiers_of(
 
     if let Some(id) = declared.or(referenced) {
         let symbol = state.db.bind.arena.get(id);
-        if symbol.kind == SymbolKind::Const {
-            bits |= MOD_READONLY;
-        }
-        if symbol.is_async {
-            bits |= MOD_ASYNC;
-        }
-        if symbol.deprecated.is_some() {
-            bits |= MOD_DEPRECATED;
-        }
+        bits |= symbol_modifiers(symbol);
         let from_std = symbol.line == u32::MAX
             || symbol.origin_module.is_some_and(|module| {
                 LIBRARY_MODULE_PREFIXES
@@ -294,6 +306,20 @@ pub fn modifiers_of(
         )
     {
         bits |= MOD_STATIC;
+    }
+    bits
+}
+
+fn symbol_modifiers(symbol: &vn_sem::symbol::Symbol) -> u32 {
+    let mut bits = 0;
+    if symbol.kind == SymbolKind::Const {
+        bits |= MOD_READONLY;
+    }
+    if symbol.is_async {
+        bits |= MOD_ASYNC;
+    }
+    if symbol.deprecated.is_some() {
+        bits |= MOD_DEPRECATED;
     }
     bits
 }

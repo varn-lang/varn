@@ -183,7 +183,9 @@ function fieldKeptAcrossThrow(n: int, limit: int): int {
 function uncaughtLeavesTheFrame(n: int, limit: int): void {
     try {
         failAt(1, 2);
-    } catch {}
+    } catch {
+        // the failure is expected: the loop below must run outside this `try`
+    }
     for(let i = 0; i < n; i = i + 1) {
         failAt(i, limit);
     }

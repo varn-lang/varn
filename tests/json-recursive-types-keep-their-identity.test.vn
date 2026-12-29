@@ -27,7 +27,9 @@ await describe("json recursive types keep their identity", async () => {
     await it("a nested type that does not match is rejected at any depth", async () => {
         let failed = "";
         try {
-            Json.parse<Tree>("{\"label\":\"a\",\"children\":[{\"label\":\"b\",\"children\":[{\"label\":3,\"children\":[]}]}]}");
+            Json.parse<Tree>(
+                "{\"label\":\"a\",\"children\":[{\"label\":\"b\",\"children\":[{\"label\":3,\"children\":[]}]}]}"
+            );
         } catch(e: Error) {
             failed = e.name;
         }
@@ -42,7 +44,8 @@ await describe("json recursive types keep their identity", async () => {
     });
 
     await it("maps of the enclosing type are read", async () => {
-        const text = "{\"name\":\"a\",\"inside\":{\"b\":{\"name\":\"b\",\"inside\":{},\"siblings\":[]}},\"siblings\":[]}";
+        const text =
+            "{\"name\":\"a\",\"inside\":{\"b\":{\"name\":\"b\",\"inside\":{},\"siblings\":[]}},\"siblings\":[]}";
         const index = Json.parse<Index>(text);
         const siblings: unknown = index.inside["b"]?.siblings;
         expect(siblings is Index[]).toBe(true);

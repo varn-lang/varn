@@ -73,7 +73,8 @@ impl ExecCtx {
         if obj.is_heap() {
             let idx = obj.as_heap();
             if let Some(HeapObj::Object(o)) = self.heap.get(idx) {
-                o.set_field(std::sync::Arc::from(key), val);
+                let stored = o.set(key, val);
+                debug_assert!(stored, "an object is born with every field it has");
                 self.heap.write_barrier(idx, val);
             } else if let Some(inst) = self.heap.instance(idx) {
                 let layout = ClassObj::find_by_id(inst.class_id).map(|cls| cls.layout());

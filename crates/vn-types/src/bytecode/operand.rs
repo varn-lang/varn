@@ -97,6 +97,8 @@ pub enum ImmKind {
 
     Conv,
 
+    Kind,
+
     Intrinsic,
     Flag,
 }

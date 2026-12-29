@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
 use vn_core::ArrayStorage;
-use vn_types::mir::{MirInst, MirOp, MirProto, MirTy, MirValue, ViewKind};
+use vn_types::mir::{MirInst, MirOp, MirProto, MirTy, MirValue, RefShape, TextRead, ViewKind};
 use vn_types::ssa::{SsaOp, SsaTerm, ValueId};
 
 mod loops;
@@ -21,7 +21,7 @@ pub(crate) fn place_views(mir: &mut MirProto) -> Result<(), crate::OptError> {
         let mut out = Vec::with_capacity(insts.len());
         for mut inst in insts {
             if let Some((array, kind)) = access(mir, &inst) {
-                let home = loops.home_for(block, defined_in[array.0 as usize]);
+                let home = loops.home_for(block, defined_in[array.0 as usize], kind);
                 let view = match home {
                     Some(home) => {
                         *placed
@@ -45,7 +45,7 @@ pub(crate) fn place_views(mir: &mut MirProto) -> Result<(), crate::OptError> {
                 inst.op = decomposed(&inst.op, view);
             }
             if !mir.keeps_views(&inst.op) {
-                available.clear();
+                available.retain(|(_, kind), _| *kind == ViewKind::Text);
             }
             out.push(inst);
         }
@@ -86,9 +86,10 @@ fn access(mir: &MirProto, inst: &MirInst) -> Option<(ValueId, ViewKind)> {
     let op = inst.op.source()?;
     let integer = |index: ValueId| mir.value_ty(index) == vn_types::register_meta::SlotKind::Int;
     if let SsaOp::ArrayGetIndex { object, index } = op {
-        let storage = inst
-            .dest
-            .map_or(ArrayStorage::Boxed, |dest| mir.elem_storage(dest));
+        let storage = match inst.dest {
+            Some(dest) if !is_tuple(mir, *object) => mir.elem_storage(dest),
+            Some(_) | None => ArrayStorage::Boxed,
+        };
         integer(*index).then_some((*object, ViewKind::Array(storage)))
     } else if let SsaOp::ArraySetIndex {
         object,
@@ -109,9 +110,31 @@ fn access(mir: &MirProto, inst: &MirInst) -> Option<(ValueId, ViewKind)> {
     {
         let byte = mir.value_ty(*value) == vn_types::register_meta::SlotKind::Int;
         (integer(*index) && byte).then_some((*object, ViewKind::Bytes))
+    } else if let SsaOp::CallNativeOp {
+        object,
+        args,
+        op_id,
+    } = op
+    {
+        let [index] = args[..] else {
+            return None;
+        };
+        let is_text = mir.value_ty(*object) == vn_types::register_meta::SlotKind::Str;
+        (TextRead::of_native(*op_id).is_some() && is_text && integer(index))
+            .then_some((*object, ViewKind::Text))
     } else {
         None
     }
+}
+
+fn is_tuple(mir: &MirProto, object: ValueId) -> bool {
+    matches!(
+        mir.values[object.0 as usize].ty,
+        MirTy::Ref {
+            shape: RefShape::Tuple,
+            ..
+        }
+    )
 }
 
 fn decomposed(op: &MirOp, view: ValueId) -> MirOp {
@@ -141,6 +164,19 @@ fn decomposed(op: &MirOp, view: ValueId) -> MirOp {
             index: *index,
             value: *value,
             checked: true,
+        },
+        Some(SsaOp::CallNativeOp {
+            object,
+            args,
+            op_id,
+        }) => match (TextRead::of_native(*op_id), &args[..]) {
+            (Some(read), [index]) => MirOp::TextLoad {
+                view,
+                text: *object,
+                index: *index,
+                read,
+            },
+            (Some(_) | None, _) => op.clone(),
         },
         Some(_) | None => op.clone(),
     }

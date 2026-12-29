@@ -7,6 +7,7 @@ mod stats;
 mod sweep;
 mod typed;
 
+pub(crate) use blocks::Run;
 pub(crate) use mark::MarkQueue;
 pub(crate) use typed::{TABLE_INLINE_MAX, UNSIZED_TABLE_ENTRIES};
 pub(crate) use vn_types::cell::INLINE_ARRAY_MAX;
@@ -115,7 +116,11 @@ fn block_ref_mut(block: NonNull<Block>) -> &'static mut Block {
 }
 
 pub(crate) struct CellSpace {
-    pub(crate) classes: Vec<SizeClass>,
+    pub(crate) classes: [SizeClass; CELL_CLASSES.len()],
+    pub(crate) opened: u64,
+    pub(crate) run_cells: Option<usize>,
+    pub(in crate::heap) runs: Vec<Run>,
+    pub(in crate::heap) large_born: Vec<HeapRef>,
     dirty: Vec<Vec<NonNull<Block>>>,
     reusable: Vec<Vec<NonNull<Block>>>,
     dirty_count: usize,
@@ -123,6 +128,7 @@ pub(crate) struct CellSpace {
     large: std::collections::BTreeMap<u64, usize>,
     pub(crate) native: bool,
     pub(in crate::heap) native_roots: Vec<HeapRef>,
+    native_args: *const native::NativeArgs,
     pub(crate) old_births: u64,
     pub(crate) old_bytes: u64,
     pub(crate) nursery_bytes: u64,
@@ -134,7 +140,11 @@ pub(crate) struct CellSpace {
 impl Default for CellSpace {
     fn default() -> Self {
         Self {
-            classes: CELL_CLASSES.iter().map(|_| SizeClass::new()).collect(),
+            classes: std::array::from_fn(|_| SizeClass::new()),
+            opened: 0,
+            run_cells: None,
+            runs: Vec::new(),
+            large_born: Vec::new(),
             dirty: CELL_CLASSES.iter().map(|_| Vec::new()).collect(),
             reusable: CELL_CLASSES.iter().map(|_| Vec::new()).collect(),
             dirty_count: 0,
@@ -142,6 +152,7 @@ impl Default for CellSpace {
             large: std::collections::BTreeMap::new(),
             native: false,
             native_roots: Vec::new(),
+            native_args: std::ptr::null(),
             old_births: 0,
             old_bytes: 0,
             nursery_bytes: 0,

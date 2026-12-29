@@ -128,7 +128,6 @@ pub(crate) fn extension_applies(
         &names,
         &mut mapping,
         table,
-        &bind.interner,
     );
     let by_atom: FxHashMap<vn_core::Atom, Type> = mapping
         .iter()
@@ -213,7 +212,6 @@ pub(crate) fn extension_receiver_args(
         &names,
         &mut mapping,
         &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
-        &bind.interner,
     );
     names
         .iter()
@@ -252,7 +250,6 @@ pub(super) fn extension_signature(
             &ft.type_params,
             &mut mapping,
             &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
-            &bind.interner,
         );
     }
     let params = params

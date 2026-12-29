@@ -16,11 +16,15 @@ impl<'r> Checker<'r> {
         use vn_core::ast::{MatchPattern, SequenceRest, VariantPayload};
         match pattern {
             MatchPattern::Wildcard => {}
-            MatchPattern::Identifier { name, .. } => {
+            MatchPattern::Identifier {
+                name,
+                range: name_range,
+            } => {
                 let text = bind.interner.resolve(*name);
                 if text == vn_core::TokenKind::Placeholder.as_str() {
                     return;
                 }
+                self.record_variant(rec, text, *name_range, value_ty, bind);
                 if vn_core::LangPrimitive::of(text).is_some() || bind.declares_type(text) {
                     self.emit(
                         vn_core::Diagnostic::error(
@@ -91,19 +95,24 @@ impl<'r> Checker<'r> {
                         );
                         Type::Error
                     };
+                    if field.pattern.is_some() {
+                        let at = field.name_range.start.offset;
+                        self.record_named_field(rec, at, &present, name, member_ty, bind);
+                    }
                     self.check_match_field(rec, field, &member_ty, range, bind);
                 }
             }
             MatchPattern::EnumVariant {
                 enum_name,
                 variant_name,
+                variant_range,
                 payload,
             } => {
                 let variant_name_str = bind.interner.resolve(*variant_name).to_string();
                 if let Some(qualifier) = enum_name
                     && let TypeKind::Generic(actual, ..) | TypeKind::Named(actual, ..) =
                         self.ty_table.get(value_ty.0)
-                    && bind.interner.resolve(actual) != bind.interner.resolve(*qualifier)
+                    && actual != *qualifier
                 {
                     self.emit(
                         vn_core::Diagnostic::error(
@@ -111,7 +120,7 @@ impl<'r> Checker<'r> {
                             format!(
                                 "the pattern names `{}.{variant_name_str}`, but the value is a `{}`",
                                 bind.interner.resolve(*qualifier),
-                                bind.interner.resolve(actual)
+                                self.resolve_bind_atom(bind, actual)
                             ),
                         )
                         .with_range(range),
@@ -141,6 +150,7 @@ impl<'r> Checker<'r> {
                         return;
                     }
                 };
+                self.record_variant(rec, &variant_name_str, *variant_range, &lookup_ty, bind);
                 let Some((fields, mapping)) =
                     self.variant_fields_with_subst(&variant_name_str, &lookup_ty, bind)
                 else {
@@ -222,6 +232,85 @@ impl<'r> Checker<'r> {
         }
     }
 
+    fn record_variant(
+        &mut self,
+        rec: &mut Recorder,
+        name: &str,
+        range: vn_core::SourceRange,
+        value_ty: &Type,
+        bind: &BindResult,
+    ) {
+        if !rec.enabled {
+            return;
+        }
+        let subject = self.present_subject(value_ty);
+        if !self.names_a_variant(name, &subject, bind) {
+            return;
+        }
+        rec.member_resolutions.insert(
+            range.start.offset,
+            vn_sem::semantic_info::MemberResolution {
+                receiver_ty: subject,
+                member_name: std::sync::Arc::from(name),
+                member_kind: vn_sem::semantic_info::ResolvedMemberKind::EnumMember,
+                member_ty: subject,
+                origin_module: self
+                    .nominal_module(&subject)
+                    .map(|origin| self.resolve_bind_atom(bind, origin)),
+                def_range: None,
+            },
+        );
+    }
+
+    pub(in crate::checker_expressions) fn record_named_field(
+        &mut self,
+        rec: &mut Recorder,
+        offset: u32,
+        owner: &Type,
+        name: &str,
+        ty: Type,
+        bind: &BindResult,
+    ) {
+        if !rec.enabled || owner.is_error() || ty.is_error() {
+            return;
+        }
+        rec.member_resolutions.insert(
+            offset,
+            vn_sem::semantic_info::MemberResolution {
+                receiver_ty: *owner,
+                member_name: std::sync::Arc::from(name),
+                member_kind: vn_sem::semantic_info::ResolvedMemberKind::Property,
+                member_ty: ty,
+                origin_module: self
+                    .nominal_module(owner)
+                    .map(|origin| self.resolve_bind_atom(bind, origin)),
+                def_range: None,
+            },
+        );
+    }
+
+    fn nominal_module(&self, ty: &Type) -> Option<vn_core::Atom> {
+        match self.ty_table.get(ty.0) {
+            TypeKind::Named(_, origin) | TypeKind::Generic(_, _, origin) => origin,
+            TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
+            | TypeKind::Literal(_)
+            | TypeKind::This
+            | TypeKind::Array(_)
+            | TypeKind::Union(_)
+            | TypeKind::Tuple(_)
+            | TypeKind::Fn(_)
+            | TypeKind::Record(_)
+            | TypeKind::Interface(_)
+            | TypeKind::EnumVariant { .. }
+            | TypeKind::TypePredicate { .. } => None,
+        }
+    }
+
+    pub(crate) fn names_a_variant(&mut self, name: &str, ty: &Type, bind: &BindResult) -> bool {
+        self.variant_fields_with_subst(name, ty, bind).is_some()
+    }
+
     pub(super) fn present_subject(&mut self, value_ty: &Type) -> Type {
         if value_ty.is_error() {
             *value_ty
@@ -259,9 +348,9 @@ impl<'r> Checker<'r> {
         else {
             return false;
         };
-        let name: std::sync::Arc<str> = std::sync::Arc::from(bind.interner.resolve(name));
+        let name = self.resolve_bind_atom(bind, name);
         let origins: Vec<String> = origin
-            .map(|o| bind.interner.resolve(o).to_owned())
+            .map(|o| self.resolve_bind_atom(bind, o).to_string())
             .into_iter()
             .collect();
         crate::checker_expressions::members::is_enum_type(self.resolver, bind, &name, &origins)

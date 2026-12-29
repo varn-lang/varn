@@ -18,6 +18,6 @@ pub use extensions::Extensions;
 pub use members::{TypeMembers, VariantFields};
 pub use pending::PendingEnrich;
 pub use result::{
-    BindResult, ClassParent, GenericTypeUse, NamespaceImport, NamespaceMember, VariantLayout,
-    WildcardImport, WildcardMember,
+    BindResult, ClassParent, GenericTypeUse, NamespaceImport, NamespaceMember, SharedWrites,
+    VariantLayout, WildcardImport, WildcardMember,
 };

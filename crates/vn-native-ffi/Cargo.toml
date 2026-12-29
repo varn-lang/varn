@@ -7,7 +7,7 @@ edition.workspace = true
 vn-core     = { path = "../vn-core" }
 vn-types    = { path = "../vn-types" }
 vn-macros   = { path = "../vn-macros" }
-libloading = { version = "0.8" }
+libloading = { version = "0.9" }
 
 [lints]
 workspace = true

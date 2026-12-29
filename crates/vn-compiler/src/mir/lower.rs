@@ -1,7 +1,6 @@
 use super::{Captured, Site};
 use crate::ssa::ir::Inst;
 use vn_tir::BackendTy;
-use vn_types::chunk::Chunk;
 use vn_types::mir::{MirInst, MirOp, MirResume};
 use vn_types::ssa::{SsaOp, SsaUpvalue, ValueId};
 
@@ -134,10 +133,6 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<MirResume>)>
         | SsaOp::InterfaceGet { .. }
         | SsaOp::InterfaceSet { .. }
         | SsaOp::InterfaceInvoke { .. } => (Some(u16::from(site.ic_slot?)), None),
-        SsaOp::BuildObjectSpread { .. } => (
-            Some(u16::from(site.ic_slot.unwrap_or(Chunk::NO_IC_SLOT))),
-            None,
-        ),
         SsaOp::CallDirect { .. } => (Some(u16::from(site.direct_slot?)), None),
         SsaOp::Await { .. } => (None, Some(resume(site.next_ip))),
         SsaOp::LoadModule { .. } => (None, Some(resume(site.own_ip))),
@@ -187,6 +182,7 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<MirResume>)>
         | SsaOp::IsNull { .. }
         | SsaOp::TypeTest { .. }
         | SsaOp::KindOf { .. }
+        | SsaOp::KindTest { .. }
         | SsaOp::ToString { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::GetEnumTag { .. }
@@ -222,8 +218,6 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<MirResume>)>
         | SsaOp::StoreGlobal { .. }
         | SsaOp::BuildTuple { .. }
         | SsaOp::BuildArraySpread { .. }
-        | SsaOp::ObjectMerge { .. }
-        | SsaOp::ObjectRest { .. }
         | SsaOp::GetPropertyMaybe { .. }
         | SsaOp::AssertNotNull { .. }
         | SsaOp::Range { .. }

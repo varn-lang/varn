@@ -322,7 +322,7 @@ fn supplied(arg: &TirArg) -> Option<bool> {
         | vn_tir::BackendTy::Bytes
         | vn_tir::BackendTy::Decimal
         | vn_tir::BackendTy::BigInt
-        | vn_tir::BackendTy::Array(_)
+        | vn_tir::BackendTy::Array(..)
         | vn_tir::BackendTy::Map(..)
         | vn_tir::BackendTy::Set(_)
         | vn_tir::BackendTy::Range(_)

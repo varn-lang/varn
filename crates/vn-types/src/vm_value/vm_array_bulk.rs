@@ -150,9 +150,6 @@ impl VmArray {
             into.extend_from_slice(from);
         }
         fn join_packed<T: Packed>(into: &VmArray, from: &[T], spare: usize) -> bool {
-            if into.is_empty() && T::items_mut(into.repr_mut()).is_none() {
-                into.replace(T::wrap(CellVec::new()));
-            }
             T::items_mut(into.repr_mut())
                 .map(|items| join(items, from, spare))
                 .is_some()
@@ -170,14 +167,11 @@ impl VmArray {
             other.repr(),
             items => items.is_empty() || join_packed(self, items.as_slice(), spare),
             boxed(boxed) => match self.repr_mut() {
-                ArrayRepr::Boxed(_, into)
-                    if ArrayRepr::infer_storage(boxed) == vn_core::ArrayStorage::Boxed =>
-                {
+                ArrayRepr::Boxed(_, into) => {
                     join(&mut into.items, boxed, spare);
                     true
                 }
-                ArrayRepr::Boxed(..)
-                | ArrayRepr::I64(..)
+                ArrayRepr::I64(..)
                 | ArrayRepr::F64(..)
                 | ArrayRepr::Char(..)
                 | ArrayRepr::Bool(..)

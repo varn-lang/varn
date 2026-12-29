@@ -1,0 +1,9 @@
+// expect: error[VN3001]
+class Runner {
+    action: () => void;
+    constructor(action: () => void) { this.action = action; }
+    run() { this.action(); }
+}
+let held: int? = 1;
+const runner = new Runner(() => { held = null; });
+if (held != null) { runner.run(); const n: int = held; print(n); }

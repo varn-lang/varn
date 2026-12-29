@@ -12,12 +12,14 @@ const SLOT_BYTES: i32 = std::mem::size_of::<vn_types::VmValue>() as i32;
 type Emitted = Result<Option<Option<Out>>, String>;
 
 pub(super) fn frame(b: &mut FunctionBuilder, ctx: &Ctx<'_>) -> Emitted {
-    let slots = b.ins().load(
-        types::I64,
-        MemFlagsData::trusted(),
-        ctx.exec_ctx,
-        ctx.helpers.generator_frame_offset as i32,
-    );
+    let layout = &ctx.helpers.generator_layout;
+    let flags = MemFlagsData::trusted();
+    let running = b
+        .ins()
+        .load(types::I64, flags, ctx.exec_ctx, layout.running_off as i32);
+    let slots = b
+        .ins()
+        .load(types::I64, flags, running, layout.slots_off as i32);
     Ok(Some(Some(Out::Native(slots))))
 }
 

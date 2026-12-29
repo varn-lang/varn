@@ -1,6 +1,6 @@
 use base64::Engine;
-use hmac::{Hmac, Mac};
-use rand::RngCore;
+use hmac::{Hmac, KeyInit, Mac};
+use rand::Rng;
 use sha2::{Digest, Sha256, Sha512};
 use vn_core::StdErrorClass;
 use vn_macros::natives;
@@ -29,13 +29,13 @@ natives! {
     randomBytes(size) => {
         let size = random_size("crypto.randomBytes", size)?;
         let mut bytes = vec![0u8; size];
-        rand::thread_rng().fill_bytes(&mut bytes);
+        rand::rng().fill_bytes(&mut bytes);
         Ok(bytes.iter().map(|b| i64::from(*b)).collect::<Vec<i64>>())
     },
     randomHex(size) => {
         let size = random_size("crypto.randomHex", size)?;
         let mut bytes = vec![0u8; size];
-        rand::thread_rng().fill_bytes(&mut bytes);
+        rand::rng().fill_bytes(&mut bytes);
         Ok(hex::encode(bytes))
     },
     base64Enc(data) => base64::engine::general_purpose::STANDARD.encode(data.as_bytes()),
@@ -122,7 +122,7 @@ natives! {
     randomBytesBuffer(ctx, size) => {
         let size = random_size("crypto.randomBytes", size)?;
         let mut bytes = vec![0u8; size];
-        rand::thread_rng().fill_bytes(&mut bytes);
+        rand::rng().fill_bytes(&mut bytes);
         Ok(ctx.alloc_buffer_from_bytes(&bytes))
     },
     pbkdf2(ctx, password, salt, iterations, key_len) => {

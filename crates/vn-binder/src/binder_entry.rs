@@ -94,6 +94,8 @@ impl<'r> Binder<'r> {
             namespace_path: Vec::new(),
             declared_type_names: FxHashMap::default(),
             generic_type_uses: Vec::new(),
+            name_uses: Vec::new(),
+            announced_types: Default::default(),
         };
 
         let global = b.scopes.push(CheckerScope::new(ScopeKind::Global, None));
@@ -122,6 +124,8 @@ impl<'r> Binder<'r> {
         for diag in variance_diagnostics {
             b.emit(diag);
         }
+
+        let shared_writes = b.shared_writes();
 
         vn_sem::bind::BindResult {
             arena: b.arena,
@@ -153,6 +157,7 @@ impl<'r> Binder<'r> {
             imported_forwards: b.imported_forwards,
             declared_type_names: b.declared_type_names,
             generic_type_uses: b.generic_type_uses,
+            shared_writes,
         }
     }
 }

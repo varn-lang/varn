@@ -5,6 +5,32 @@ use vn_core::ast::{Decl, ExportDecl, StmtId, StmtKind, TypeAliasDecl, TypeNode};
 use vn_core::{Atom, TypeKind};
 
 impl<'r> Binder<'r> {
+    pub(crate) fn announce_types(&mut self, stmts: &[StmtId]) {
+        let arena = self.ast_arena;
+        let names = stmts
+            .iter()
+            .filter_map(|&stmt| match &arena.stmt(stmt).kind {
+                StmtKind::Decl(decl) => declared_type(decl),
+                StmtKind::Block { .. }
+                | StmtKind::If { .. }
+                | StmtKind::While { .. }
+                | StmtKind::DoWhile { .. }
+                | StmtKind::For { .. }
+                | StmtKind::ForOf { .. }
+                | StmtKind::Try { .. }
+                | StmtKind::Expr { .. }
+                | StmtKind::Return { .. }
+                | StmtKind::Throw { .. }
+                | StmtKind::Using { .. }
+                | StmtKind::Empty
+                | StmtKind::Error
+                | StmtKind::Break
+                | StmtKind::Continue => None,
+            });
+        let scope = self.current;
+        self.announced_types.extend(names.map(|name| (scope, name)));
+    }
+
     pub(crate) fn hoist_type_aliases(&mut self, stmts: &[StmtId]) -> FxHashSet<StmtId> {
         let arena = self.ast_arena;
         let mut aliases: Vec<(StmtId, &'r TypeAliasDecl)> = Vec::new();
@@ -51,6 +77,22 @@ impl<'r> Binder<'r> {
             }
         }
         self.bind_stmt(stmt);
+    }
+}
+
+fn declared_type(decl: &Decl) -> Option<Atom> {
+    match decl {
+        Decl::Class(class) => class.id,
+        Decl::Interface(interface) => Some(interface.id),
+        Decl::TypeAlias(alias) => Some(alias.id),
+        Decl::Enum(declared) => Some(declared.id),
+        Decl::Export(ExportDecl::Decl { declaration, .. }) => declared_type(declaration),
+        Decl::Export(_)
+        | Decl::Variable(_)
+        | Decl::Function(_)
+        | Decl::Namespace(_)
+        | Decl::Import(_)
+        | Decl::Extension(_) => None,
     }
 }
 

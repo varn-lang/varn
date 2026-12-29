@@ -27,7 +27,7 @@ async function raise(): Task<void> {
     flag.up = true;
 }
 spawn(raise());
-while (!flag.up) {
+while(!flag.up) {
     await Task.yield();
 }
 

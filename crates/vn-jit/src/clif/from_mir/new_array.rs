@@ -122,9 +122,8 @@ fn storage_of(shape: Shape, kinds: &[SlotKind]) -> Option<ArrayStorage> {
             .all(|kind| storage == ArrayStorage::Boxed || holds(storage, *kind))
             .then_some(storage),
         Shape::Tuple => {
-            let first = natural(*kinds.first()?);
-            let alike = kinds.iter().all(|kind| natural(*kind) == first);
-            Some(if alike { first } else { ArrayStorage::Boxed })
+            kinds.first()?;
+            Some(ArrayStorage::Boxed)
         }
     }
 }
@@ -144,21 +143,7 @@ fn holds(storage: ArrayStorage, kind: SlotKind) -> bool {
         | ArrayStorage::Float
         | ArrayStorage::Char
         | ArrayStorage::Bool
-        | ArrayStorage::Ref => natural(kind) == storage,
-    }
-}
-
-fn natural(kind: SlotKind) -> ArrayStorage {
-    match kind {
-        SlotKind::Int => ArrayStorage::Int,
-        SlotKind::U64 => ArrayStorage::U64,
-        SlotKind::Float => ArrayStorage::Float,
-        SlotKind::Bool => ArrayStorage::Bool,
-        SlotKind::Char => ArrayStorage::Char,
-        SlotKind::Ref => ArrayStorage::Ref,
-        SlotKind::F32 | SlotKind::Variant | SlotKind::Str | SlotKind::Dynamic => {
-            ArrayStorage::Boxed
-        }
+        | ArrayStorage::Ref => kind.array_storage() == storage,
     }
 }
 

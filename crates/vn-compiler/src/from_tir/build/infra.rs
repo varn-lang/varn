@@ -51,8 +51,9 @@ impl<'m> Builder<'m> {
                 Some((f.offset, vn_core::FieldAccess::Compact(f.kind)))
             }
             BackendTy::Enum(id, _) => {
-                let declared = (slot as usize) < self.tir.enum_info(id)?.fields.len();
-                declared.then_some((0, vn_core::FieldAccess::Variant))
+                let field = self.tir.enum_info(id)?.fields.get(usize::from(slot))?;
+                let kind = field.ty.field_kind(&self.tir.types);
+                Some((0, vn_core::FieldAccess::Variant(kind)))
             }
             BackendTy::Unique(..)
             | BackendTy::Literal(_)
@@ -63,7 +64,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)

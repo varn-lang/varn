@@ -1,0 +1,4 @@
+// expect: error[VN3001]
+let held: str? = "a text that does not fit inline";
+function clear(): bool { held = null; return true; }
+if (held != null && clear()) { const text: str = held; print(text); }

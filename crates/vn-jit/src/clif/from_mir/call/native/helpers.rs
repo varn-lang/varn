@@ -1,45 +1,5 @@
 use super::*;
 
-pub(super) fn emit_generator_resume(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    receiver: Value,
-) -> Result<Value, String> {
-    let exec_ctx = ctx.exec_ctx;
-    let (gen_tag, gen_payload) = b.ins().isplit(receiver);
-    let out = super::super::direct::entry_out_slot(b);
-    let entry = super::super::super::super::emit::call_helper(
-        b,
-        ctx.cc,
-        ctx.helpers.generator_enter,
-        &[exec_ctx, gen_tag, gen_payload, out],
-    );
-    let entered = b.create_block();
-    let merge = b.create_block();
-    let taken = b
-        .ins()
-        .icmp_imm_u(cranelift_codegen::ir::condcodes::IntCC::NotEqual, entry, 0);
-    b.ins().brif(taken, entered, &[], merge, &[]);
-    b.switch_to_block(entered);
-    let (returned, _) = super::super::direct::call_entry(b, ctx, entry, out)?;
-    let (tag, payload) = b.ins().isplit(returned);
-    super::super::super::super::emit::call_helper_void(
-        b,
-        ctx.cc,
-        ctx.helpers.generator_leave,
-        &[exec_ctx, tag, payload],
-    );
-    b.ins().jump(merge, &[]);
-    b.switch_to_block(merge);
-    super::super::super::store::drop_home_addrs(ctx);
-    crate::clif::from_mir::exceptions::check_error_branch(b, ctx)?;
-    Ok(crate::clif::emit::load_native_result(
-        b,
-        ctx.helpers,
-        exec_ctx,
-    ))
-}
-
 pub(super) fn emit_stamp(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
@@ -143,10 +103,15 @@ pub(super) fn emit_stamp(
         .brif(unset, unset_block, &[], done_block, &[value.into()]);
 
     b.switch_to_block(unset_block);
-    let element = b
+    let facts = b
         .ins()
         .ushr_imm_u(token_id, i64::from(vn_types::vm_value::TOKEN_ELEMENT_SHIFT));
-    b.ins().brif(element, shared_block, &[], write_block, &[]);
+    let settling = b.create_block();
+    b.ins().brif(facts, settling, &[], write_block, &[]);
+
+    b.switch_to_block(settling);
+    let settled = is_already_settled(b, ctx, cell, cell_kind, facts);
+    b.ins().brif(settled, write_block, &[], shared_block, &[]);
 
     b.switch_to_block(write_block);
     let id = b.ins().ireduce(types::I32, token_id);
@@ -167,4 +132,42 @@ pub(super) fn emit_stamp(
 
     b.switch_to_block(done_block);
     Ok(b.block_params(done_block)[0])
+}
+
+fn is_already_settled(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    cell: Value,
+    cell_kind: Value,
+    facts: Value,
+) -> Value {
+    use crate::clif::emit::array_disc;
+    use cranelift_codegen::ir::{condcodes::IntCC, MemFlagsData};
+    use vn_types::vm_value::{TOKEN_ELEMENT_SHIFT, TOKEN_STORAGE_SHIFT};
+    let lay = &ctx.helpers.array_layout;
+    let done = b.create_block();
+    b.append_block_param(done, types::I8);
+    let array = b.create_block();
+    let is_array = b
+        .ins()
+        .icmp_imm_u(IntCC::Equal, cell_kind, lay.array_tag as i64);
+    b.ins().brif(is_array, array, &[], done, &[is_array.into()]);
+
+    b.switch_to_block(array);
+    let payload = b.ins().load(
+        types::I64,
+        MemFlagsData::trusted(),
+        cell,
+        lay.payload_off as i32,
+    );
+    let disc = array_disc(b, payload, lay);
+    let wanted = b.ins().iadd_imm_u(disc, 1);
+    let wanted = b
+        .ins()
+        .ishl_imm_u(wanted, i64::from(TOKEN_STORAGE_SHIFT - TOKEN_ELEMENT_SHIFT));
+    let same = b.ins().icmp(IntCC::Equal, facts, wanted);
+    b.ins().jump(done, &[same.into()]);
+
+    b.switch_to_block(done);
+    b.block_params(done)[0]
 }

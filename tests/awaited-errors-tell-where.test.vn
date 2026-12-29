@@ -19,7 +19,7 @@ await describe("an error that reaches an await without a trace", async () => {
         let stack = "";
         try {
             await handle;
-        } catch (e: Error) {
+        } catch(e: Error) {
             stack = e.stack;
         }
         expect(stack.includes("waits")).toBe(true);

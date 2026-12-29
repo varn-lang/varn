@@ -3,73 +3,90 @@ import { describe, expect, it } from "std:test";
 type Id = unique int;
 
 class Node {
-  id: int;
-  constructor(id: int) { this.id = id; }
+    id: int;
+    constructor(id: int) {
+        this.id = id;
+    }
 }
 
 function drain<T>(items: T[]): unknown[] {
-  const out: unknown[] = [];
-  while (items.length > 0) { out.push(items.pop()); }
-  return out;
+    const out: unknown[] = [];
+    while(items.length > 0) {
+        out.push(items.pop());
+    }
+    return out;
 }
 
 await describe("an array is a stack", async () => {
-  await it("what goes in last comes out first", async () => {
-    const ints: int[] = [];
-    const reals: float[] = [];
-    const texts: str[] = [];
-    const nodes: Node[] = [];
-    const flags: bool[] = [];
-    const chars: char[] = [];
-    let total = 0;
-    let real = 0.0;
-    let letters = 0;
-    let truths = 0;
-    let found = 0;
-    for (let i = 0; i < 20000; i++) {
-      ints.push(i);
-      reals.push(0.5);
-      texts.push(`t${i & 7}`);
-      nodes.push(new Node(i));
-      flags.push(i % 2 == 0);
-      chars.push('z');
-      if (i % 3 != 0) {
-        total = total + (ints.pop() ?? -1);
-        real = real + (reals.pop() ?? -1.0);
-        letters = letters + (texts.pop() ?? "").length;
-        total = total - (nodes.pop()?.id ?? -1);
-        if (flags.pop() ?? false) { truths++; }
-        if (chars.pop() == 'z') { found++; }
-      }
-    }
-    expect(total).toBe(0);
-    expect(real).toBe(6666.5);
-    expect(letters).toBe(26666);
-    expect(truths).toBe(6666);
-    expect(found).toBe(13333);
-    expect(ints.length).toBe(6667);
-    expect(ints.pop()).toBe(19998);
-    expect(nodes.pop()?.id).toBe(19998);
-  });
+    await it("what goes in last comes out first", async () => {
+        const ints: int[] = [];
+        const reals: float[] = [];
+        const texts: str[] = [];
+        const nodes: Node[] = [];
+        const flags: bool[] = [];
+        const chars: char[] = [];
+        let total = 0;
+        let real = 0.0;
+        let letters = 0;
+        let truths = 0;
+        let found = 0;
+        for(let i = 0; i < 20000; i++) {
+            ints.push(i);
+            reals.push(0.5);
+            texts.push(`t${i & 7}`);
+            nodes.push(new Node(i));
+            flags.push(i % 2 == 0);
+            chars.push('z');
+            if(i % 3 != 0) {
+                total = total + (ints.pop() ?? -1);
+                real = real + (reals.pop() ?? -1.0);
+                letters = letters + (texts.pop() ?? "").length;
+                total = total - (nodes.pop()?.id ?? -1);
+                if(flags.pop() ?? false) {
+                    truths++;
+                }
+                if(chars.pop() == 'z') {
+                    found++;
+                }
+            }
+        }
+        expect(total).toBe(0);
+        expect(real).toBe(6666.5);
+        expect(letters).toBe(26666);
+        expect(truths).toBe(6666);
+        expect(found).toBe(13333);
+        expect(ints.length).toBe(6667);
+        expect(ints.pop()).toBe(19998);
+        expect(nodes.pop()?.id).toBe(19998);
+    });
 
-  await it("an empty one gives null", async () => {
-    const none: int[] = [];
-    let absent = 0;
-    for (let i = 0; i < 3000; i++) {
-      if (none.pop() == null) { absent++; }
-    }
-    expect(absent).toBe(3000);
-    expect(none.length).toBe(0);
-  });
+    await it("an empty one gives null", async () => {
+        const none: int[] = [];
+        let absent = 0;
+        for(let i = 0; i < 3000; i++) {
+            if(none.pop() == null) {
+                absent++;
+            }
+        }
+        expect(absent).toBe(3000);
+        expect(none.length).toBe(0);
+    });
 
-  await it("a popped element keeps its type", async () => {
-    const ids: Id[] = [];
-    const bytes: u8[] = [];
-    for (let i = 0; i < 2000; i++) { ids.push(i as Id); bytes.push((i & 255) as u8); }
-    for (const one of drain(ids)) { expect(one is Id).toBe(true); }
-    for (const one of drain(bytes)) { expect(one is u8).toBe(true); }
-    const last: Id? = [7 as Id].pop();
-    const held: unknown = last;
-    expect(held is Id).toBe(true);
-  });
+    await it("a popped element keeps its type", async () => {
+        const ids: Id[] = [];
+        const bytes: u8[] = [];
+        for(let i = 0; i < 2000; i++) {
+            ids.push(i as Id);
+            bytes.push((i & 255) as u8);
+        }
+        for(const one of drain(ids)) {
+            expect(one is Id).toBe(true);
+        }
+        for(const one of drain(bytes)) {
+            expect(one is u8).toBe(true);
+        }
+        const last: Id? = [7 as Id].pop();
+        const held: unknown = last;
+        expect(held is Id).toBe(true);
+    });
 });

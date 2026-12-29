@@ -70,6 +70,14 @@ pub struct BindResult {
     pub declared_type_names: FxHashMap<vn_core::ast::AstId, Arc<str>>,
     #[serde(skip, default)]
     pub generic_type_uses: Vec<GenericTypeUse>,
+    #[serde(skip, default)]
+    pub shared_writes: SharedWrites,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct SharedWrites {
+    pub by_closures: rustc_hash::FxHashSet<crate::symbol::SymbolId>,
+    pub on_captured: rustc_hash::FxHashSet<crate::symbol::SymbolId>,
 }
 
 #[derive(Clone, Debug)]
@@ -247,6 +255,18 @@ impl BindResult {
         self.class_interfaces
             .get(name)
             .map_or(&[][..], Vec::as_slice)
+    }
+
+    pub fn alias_declared_at(&self, offset: u32) -> Option<&crate::symbol::Symbol> {
+        self.arena.all().iter().find(|symbol| {
+            symbol.is_generic_alias() && symbol.offset == offset && self.declares(symbol)
+        })
+    }
+
+    pub fn declares(&self, symbol: &crate::symbol::Symbol) -> bool {
+        symbol.origin_module.is_none_or(|origin| {
+            self.interner.try_resolve(origin) == Some(self.source_file.as_ref())
+        })
     }
 
     pub fn generic_alias(&self, name: &str) -> Option<&crate::symbol::Symbol> {

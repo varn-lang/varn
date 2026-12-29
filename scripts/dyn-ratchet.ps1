@@ -84,7 +84,7 @@ $totals.GetEnumerator() | Sort-Object { $_.Value[0] } -Descending | ForEach-Obje
 
 if ($Update) {
     $header = '# archivo|razon|nodos dinamicos|por nombre|declaraciones dinamicas   (scripts/dyn-ratchet.ps1 -Update)'
-    Set-Content -Path $allow -Value (@($header) + $current)
+    [System.IO.File]::WriteAllText($allow, ((@($header) + $current) -join "`n") + "`n")
     Write-Host "Linea base actualizada."
     exit 0
 }

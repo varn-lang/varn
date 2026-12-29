@@ -33,9 +33,9 @@ fn op_color(op: OpCode) -> &'static str {
         | NeqChar | StrConcat | StrAppend | StrSlice | AddImm | SubImm | LtImm | LteImm | GtImm
         | GteImm | EqImm | NeqImm => GREEN,
         LoadNull | LoadTrue | LoadFalse | Move | CloseUpvalue | Negate | Not | ToString
-        | StrOwn | BuildTuple | GetIndex | SetIndex | ObjectRest | ObjectMerge | GetProperty
-        | GetPropertyMaybe | SetProperty | GetFixedField | SetFixedField | IfaceGet | IfaceSet
-        | GetSuper | AllocInstance | KindOf | IsNull | IsArray | AssertNotNull | StrLength
+        | StrOwn | BuildTuple | GetIndex | SetIndex | GetProperty | GetPropertyMaybe
+        | SetProperty | GetFixedField | SetFixedField | IfaceGet | IfaceSet | GetSuper
+        | AllocInstance | KindOf | KindTest | IsNull | IsArray | AssertNotNull | StrLength
         | ArrayLength | ArrayPush | ArrayPop | ArrayExtend | WrapSpread | GetEnumTag
         | InstanceClass | ClassIdentity | ClosureFunction | GetEnumName | Await | GenFrame
         | GenLoad | GenStore | GenSave | GenRestore | InvokeRuntimeStatic | Intrinsic | Nop
@@ -125,7 +125,7 @@ fn print_proto(
         proto.is_async.then_some("async"),
         proto.is_generator.then_some("gen"),
         proto.has_this.then_some("has_this"),
-        proto.has_rest.then_some("has_rest"),
+        proto.has_rest().then_some("has_rest"),
     ]
     .into_iter()
     .flatten()

@@ -14,6 +14,12 @@ use vn_core::TypeLiteral;
 pub struct TyId(pub u32);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum Elements {
+    Exact,
+    Covariant,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct LiteralStrId(pub u32);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -115,7 +121,7 @@ pub enum BackendTy {
     Bytes,
     Decimal,
     BigInt,
-    Array(TyId),
+    Array(TyId, Elements),
     Map(TyId, TyId),
     Set(TyId),
     Range(TyId),

@@ -2,7 +2,7 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
 
-use super::pumps::Pump;
+use super::pumps::{Hosts, Pump};
 use super::suspend::{Frozen, Suspended};
 use crate::exec::ctx::ExecCtx;
 use crate::generator::GenState;
@@ -151,6 +151,7 @@ pub(crate) struct TaskQueue {
     inbox: Inbox,
     stopping: RefCell<VecDeque<Rc<TaskCell>>>,
     pumps: RefCell<Vec<Pump>>,
+    hosts: RefCell<Hosts>,
     turn: OnceCell<Rc<TaskCell>>,
     nothing: OnceCell<Rc<TaskCell>>,
 }
@@ -176,6 +177,10 @@ impl TaskQueue {
         &self.pumps
     }
 
+    pub(super) fn hosts(&self) -> &RefCell<Hosts> {
+        &self.hosts
+    }
+
     pub(crate) fn turn(&self) -> Rc<TaskCell> {
         Rc::clone(self.turn.get_or_init(TaskCell::yielded))
     }
@@ -187,8 +192,9 @@ impl TaskQueue {
 
     pub(crate) fn release(&self) {
         let held = std::mem::take(&mut *self.local.borrow_mut());
+        let waited = std::mem::take(&mut *self.hosts.borrow_mut());
         self.stopping.borrow_mut().clear();
-        drop(held);
+        drop((held, waited));
     }
 
     pub(crate) fn ask_to_stop(&self, cell: &Rc<TaskCell>) {

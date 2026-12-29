@@ -32,7 +32,7 @@ impl<'m> Describer<'m> {
             fixed.push(self.at(*param)?);
         }
         let rest = match (signature.has_rest, signature.params.last()) {
-            (true, Some(BackendTy::Array(el))) => {
+            (true, Some(BackendTy::Array(el, _))) => {
                 fixed.pop();
                 Some(Box::new(self.of(*el)?))
             }
@@ -141,12 +141,12 @@ impl<'m> Describer<'m> {
             BackendTy::Bytes => TypeDesc::Bytes,
             BackendTy::Decimal => TypeDesc::Decimal,
             BackendTy::BigInt => TypeDesc::BigInt,
-            BackendTy::Array(el) if self.is_opaque(el) => TypeDesc::Kind(RuntimeKind::Array),
+            BackendTy::Array(el, _) if self.is_opaque(el) => TypeDesc::Kind(RuntimeKind::Array),
             BackendTy::Map(k, v) if self.is_opaque(k) || self.is_opaque(v) => {
                 TypeDesc::Kind(RuntimeKind::Map)
             }
             BackendTy::Set(el) if self.is_opaque(el) => TypeDesc::Kind(RuntimeKind::Set),
-            BackendTy::Array(el) => TypeDesc::Array(Box::new(self.of(el)?)),
+            BackendTy::Array(el, _) => TypeDesc::Array(Box::new(self.of(el)?)),
             BackendTy::Map(k, v) => {
                 let key = self.of(k)?;
                 let val = self.of(v)?;
@@ -249,6 +249,7 @@ impl<'m> Describer<'m> {
                     TypeDesc::Enum {
                         class: self.home(info.origin.as_ref()),
                         name: name.to_string(),
+                        plain: self.tir.types.is_plain_enum(id),
                         args: described,
                     }
                 }
@@ -316,6 +317,7 @@ impl<'m> Describer<'m> {
             BackendTy::Dynamic(DynReason::Union(id)) => self.union(id)?,
             BackendTy::Dynamic(DynReason::Declared) => TypeDesc::Any,
             BackendTy::Dynamic(DynReason::Param(id)) => self.param(id),
+            BackendTy::Dynamic(DynReason::Generic) => TypeDesc::unclaimed(0, "?"),
             BackendTy::Void
             | BackendTy::Never
             | BackendTy::Dynamic(
@@ -323,7 +325,6 @@ impl<'m> Describer<'m> {
                 | DynReason::IndexSignature
                 | DynReason::CoreMember
                 | DynReason::Spread
-                | DynReason::Generic
                 | DynReason::Opaque
                 | DynReason::Boxed
                 | DynReason::Runtime,

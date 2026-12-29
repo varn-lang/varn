@@ -59,7 +59,7 @@ pub(super) fn compile_piece(func: Function, isa: &OwnedTargetIsa) -> Result<Comp
         let mut abs_relocs = Vec::new();
         for reloc in compiled.buffer.relocs() {
             match &reloc.target {
-                cranelift_codegen::FinalizedRelocTarget::ExternalName(ExternalName::User(r)) => {
+                cranelift_codegen::RelocTarget::ExternalName(ExternalName::User(r)) => {
                     if let Some(sym) = super::reloc::sym_from_name(&names[*r]) {
                         if reloc.kind != cranelift_codegen::binemit::Reloc::Abs8
                             || reloc.addend != 0
@@ -80,8 +80,8 @@ pub(super) fn compile_piece(func: Function, isa: &OwnedTargetIsa) -> Result<Comp
                     }
                     call_reloc_offsets.push(reloc.offset as usize);
                 }
-                other @ cranelift_codegen::FinalizedRelocTarget::ExternalName(_)
-                | other @ cranelift_codegen::FinalizedRelocTarget::Func(_) => {
+                other @ cranelift_codegen::RelocTarget::ExternalName(_)
+                | other @ cranelift_codegen::RelocTarget::Label(_) => {
                     return Err(format!("clif: unsupported reloc target {other:?}"))
                 }
             }
@@ -104,8 +104,9 @@ pub(super) fn compile_piece(func: Function, isa: &OwnedTargetIsa) -> Result<Comp
             .buffer
             .get_srclocs_sorted()
             .iter()
-            .filter(|site| !site.loc.is_default())
-            .map(|site| (site.start, site.loc.bits()))
+            .map(|site| (site.start, site.loc.as_abs()))
+            .filter(|(_, loc)| !loc.is_default())
+            .map(|(start, loc)| (start, loc.bits()))
             .collect();
         let unwind = windows_unwind_bytes(compiled, isa)?;
         Ok(CompiledPiece {

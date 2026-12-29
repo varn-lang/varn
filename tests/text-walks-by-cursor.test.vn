@@ -2,7 +2,7 @@ import { describe, it, expect } from "std:test";
 
 function walk(text: str): str {
     let out = "";
-    for (const c of text) {
+    for(const c of text) {
         out = `${out}[${c}]`;
     }
     return out;
@@ -10,21 +10,21 @@ function walk(text: str): str {
 
 function count(text: str): int {
     let n = 0;
-    for (const _c of text) {
+    for(const _c of text) {
         n = n + 1;
     }
     return n;
 }
 
 function* letters(text: str): Generator<char> {
-    for (const c of text) {
+    for(const c of text) {
         yield c;
     }
 }
 
 async function slowly(text: str): Task<int> {
     let n = 0;
-    for (const c of text) {
+    for(const c of text) {
         n = n + await one(c);
     }
     return n;
@@ -35,7 +35,7 @@ async function one(c: char): Task<int> {
 }
 
 function either(x: str | str[]): int {
-    if (x is str) {
+    if(x is str) {
         return count(x);
     }
     return x.length;
@@ -57,9 +57,9 @@ await describe("walking a text", async () => {
         expect(count(accents)).toBe(accents.length);
         expect(count(accents.slice(3, 41))).toBe(38);
         let grown = "";
-        for (let i = 0; i < 300; i++) {
+        for(let i = 0; i < 300; i++) {
             grown = grown + (i % 7 == 0 ? "é" : "x");
-            if (i % 50 == 0) {
+            if(i % 50 == 0) {
                 expect(count(grown)).toBe(i + 1);
             }
         }
@@ -68,15 +68,15 @@ await describe("walking a text", async () => {
 
     await it("honours continue, break, labels and nesting", async () => {
         let seen = "";
-        for (const a of "héllo wörld") {
-            if (a == 'l') {
+        for(const a of "héllo wörld") {
+            if(a == 'l') {
                 continue;
             }
-            if (a == 'w') {
+            if(a == 'w') {
                 break;
             }
-            for (const b of "12") {
-                if (b == '2') {
+            for(const b of "12") {
+                if(b == '2') {
                     continue;
                 }
                 seen = `${seen}${a}${b}`;
@@ -88,7 +88,7 @@ await describe("walking a text", async () => {
     await it("keeps walking the text it started with", async () => {
         let text = "abc";
         let n = 0;
-        for (const c of text) {
+        for(const c of text) {
             text = `${text}${c}`;
             n = n + 1;
         }
@@ -98,7 +98,7 @@ await describe("walking a text", async () => {
 
     await it("each closure keeps its own character", async () => {
         const reads: (() => char)[] = [];
-        for (const c of "añb") {
+        for(const c of "añb") {
             reads.push(() => c);
         }
         expect(reads.map((r: () => char) => `${r()}`).join("")).toBe("añb");
@@ -106,7 +106,7 @@ await describe("walking a text", async () => {
 
     await it("survives generators, awaits and unions", async () => {
         let out = "";
-        for (const c of letters("aé😀")) {
+        for(const c of letters("aé😀")) {
             out = `${out}${c}.`;
         }
         expect(out).toBe("a.é.😀.");
@@ -120,16 +120,16 @@ await describe("walking a text", async () => {
         const weights = [1, 2, 3, 4, 5];
         const text = "hola mundo largo de verdad que si";
         let total = 0;
-        for (let r = 0; r < 3000; r++) {
+        for(let r = 0; r < 3000; r++) {
             let at = 0;
-            for (const c of text) {
+            for(const c of text) {
                 total = total + (c == 'a' ? weights[at % 5] : 0);
                 at = at + 1;
             }
         }
         let once = 0;
         let at = 0;
-        for (const c of [...text]) {
+        for(const c of [...text]) {
             once = once + (c == 'a' ? weights[at % 5] : 0);
             at = at + 1;
         }

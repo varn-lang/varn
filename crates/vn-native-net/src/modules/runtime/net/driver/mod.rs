@@ -86,7 +86,7 @@ pub fn next_socket_id() -> i64 {
 }
 
 fn udp_packet_value(buf: &[u8], src: SocketAddr) -> SendValue {
-    SendValue::Array(vec![
+    SendValue::Tuple(vec![
         SendValue::Bytes(buf.to_vec()),
         SendValue::Str(src.ip().to_string()),
         SendValue::Int(src.port() as i64),

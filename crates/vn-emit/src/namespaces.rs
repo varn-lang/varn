@@ -289,7 +289,7 @@ pub(super) fn member_declarations(
                 Decl::Function(f) => {
                     out.push((
                         scoped_name(Some(&path), interner.resolve(f.id)),
-                        f.id_offset,
+                        f.id_at.offset,
                     ));
                 }
                 Decl::Variable(v) => {

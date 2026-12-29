@@ -139,3 +139,12 @@ export async function shiftCanvas(canvas: Canvas): Task<Canvas> {
         canvas.shape,
     )
 }
+
+@parallel
+export async function swap(pair: [int, str], deep: [float, [int, bool]][]): Task<[
+    str,
+    int,
+    float,
+]> {
+    return [pair[1], pair[0], deep[0][0] + (deep[0][1][1] ? deep[0][1][0] as float : 0.0)]
+}

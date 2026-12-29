@@ -16,8 +16,8 @@ pub fn run(func: &mut SsaFunc) -> bool {
     let mut changed = false;
 
     let mut loops: FxHashMap<BlockId, Vec<BlockId>> = FxHashMap::default();
-    for b in 0..n {
-        for succ in successors(&func.blocks[b].term) {
+    for (b, block) in func.blocks.iter().enumerate() {
+        for succ in successors(&block.term) {
             if dom.dominates(succ.0 as usize, b) {
                 loops.entry(succ).or_default().push(BlockId(b as u32));
             }
@@ -252,7 +252,7 @@ fn reads_any_operand(func: &SsaFunc, kind: &SsaOp) -> bool {
     if let SsaOp::CallNativeOp { object, .. } = kind {
         return matches!(
             func.value_ty(*object),
-            BackendTy::Map(..) | BackendTy::Set(_) | BackendTy::Array(_) | BackendTy::Str
+            BackendTy::Map(..) | BackendTy::Set(_) | BackendTy::Array(..) | BackendTy::Str
         );
     }
     if let SsaOp::GetEnumTag { operand } | SsaOp::GetEnumName { operand } = kind {
@@ -297,7 +297,7 @@ fn hoistable(kind: &SsaOp, facts: &LoopFacts) -> bool {
             vn_types::ssa::SsaUnOp::NegFloat | vn_types::ssa::SsaUnOp::Not
         );
     }
-    if let SsaOp::KindOf { .. } = kind {
+    if let SsaOp::KindOf { .. } | SsaOp::KindTest { .. } = kind {
         return true;
     }
     if let SsaOp::LoadGlobalIdx(slot) = kind {

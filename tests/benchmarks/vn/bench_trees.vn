@@ -1,0 +1,37 @@
+import { monoNanos } from "std:time";
+
+class Node {
+    left: Node | null;
+    right: Node | null;
+    constructor(left: Node | null, right: Node | null) {
+        this.left = left;
+        this.right = right;
+    }
+}
+
+function grow(depth: int): Node {
+    if(depth == 0) {
+        return new Node(null, null);
+    }
+    return new Node(grow(depth - 1), grow(depth - 1));
+}
+
+function count(node: Node | null): int {
+    if(node == null) {
+        return 0;
+    }
+    return 1 + count(node.left) + count(node.right);
+}
+
+function work(): int {
+    let total = 0;
+    for(let i = 0; i < 120; i = i + 1) {
+        total = total + count(grow(14));
+    }
+    return total;
+}
+
+const start = monoNanos();
+const checksum = work();
+const elapsed = monoNanos() - start;
+print(`trees checksum=${checksum} ms=${elapsed / 1000000}`);

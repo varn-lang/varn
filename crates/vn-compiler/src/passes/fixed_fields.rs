@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
+use vn_core::record_layout::record_slot;
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::SsaOp;
 
@@ -107,6 +108,20 @@ impl Literals {
             };
             let (_, value) = pairs.iter().find(|(held, _)| held == name)?;
             return Some((site, Read::Held(*value)));
+        }
+        if let SsaOp::GetFixedField { object, slot, .. } = &inst.kind {
+            let site = self.site(*object)?;
+            let value = match self.built.get(&site)? {
+                Literal::Fields(pairs) => pairs
+                    .iter()
+                    .find(|(name, _)| {
+                        record_slot(name, pairs.iter().map(|(held, _)| held.as_ref()))
+                            == usize::from(*slot)
+                    })
+                    .map(|(_, value)| *value)?,
+                Literal::Elements(elements) => *elements.get(usize::from(*slot))?,
+            };
+            return Some((site, Read::Held(value)));
         }
         if let SsaOp::ArrayLength { operand } = &inst.kind {
             let site = self.site(*operand)?;

@@ -4,9 +4,7 @@ use std::sync::Arc;
 use vn_modules::artifact::{ArtifactClass, ArtifactKind, Identity};
 use vn_modules::store::{Area, ArtifactStore};
 use vn_sem::bind::BindResult;
-use vn_sem::codec::{
-    deserialize_module_interface, has_portable_interface, serialize_module_interface,
-};
+use vn_sem::codec::{deserialize_module_interface, serialize_module_interface};
 use vn_sem::exports::ExportMap;
 
 pub(crate) struct CachedModule {
@@ -143,7 +141,7 @@ pub(crate) fn try_load_cache(
     virtual_id: &str,
     source: &str,
 ) -> Option<CachedModule> {
-    if resolver.is_sealing() || !has_portable_interface(virtual_id) {
+    if resolver.is_sealing() {
         return None;
     }
     let digest = cache_fingerprint(source);
@@ -162,9 +160,6 @@ pub(crate) fn adopt_interface(
     virtual_id: &str,
     interface: &[u8],
 ) -> Option<CachedModule> {
-    if !has_portable_interface(virtual_id) {
-        return None;
-    }
     let (mut exports, mut bind) = deserialize_module_interface(interface).ok()?;
     let got = bind.source_file.as_ref();
     if got != virtual_id
@@ -211,7 +206,7 @@ pub(crate) fn save_to_cache(
     bind: &BindResult,
 ) {
     use vn_sem::resolver::ImportResolver;
-    if resolver.is_sealing() || !has_portable_interface(virtual_id) {
+    if resolver.is_sealing() {
         return;
     }
     let digest = cache_fingerprint(source);

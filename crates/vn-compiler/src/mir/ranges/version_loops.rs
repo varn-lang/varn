@@ -105,7 +105,11 @@ fn duplicate(mir: &mut MirProto, value: ValueId) -> ValueId {
 }
 
 fn copy_facts(mir: &mut MirProto, values: &BTreeMap<ValueId, ValueId>) {
-    for list in [&mut mir.facts.no_overflow, &mut mir.facts.in_range] {
+    for list in [
+        &mut mir.facts.no_overflow,
+        &mut mir.facts.in_range,
+        &mut mir.facts.certain_casts,
+    ] {
         let copies: Vec<ValueId> = list
             .iter()
             .filter_map(|value| values.get(value).copied())

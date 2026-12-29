@@ -1,7 +1,9 @@
 use super::osmem;
 use std::alloc::Layout;
 use std::ptr::NonNull;
-use vn_types::cell::{cells_per_block, BLOCK_BYTES, BLOCK_HEAD_BYTES, CELL_ALIGN, MAX_MARK_WORDS};
+use vn_types::cell::{
+    cells_per_block, BLOCK_BYTES, BLOCK_HEAD_BYTES, CELL_ALIGN, HEADER_BYTES, MAX_MARK_WORDS,
+};
 use vn_types::HeapRef;
 
 pub(super) fn large_layout(bytes: usize) -> Layout {
@@ -13,16 +15,20 @@ pub(crate) struct Block {
     pub(crate) class: u8,
     pub(crate) swept: u8,
     pub(crate) queued: u8,
-    pub(crate) _pad: u8,
+    pub(crate) visit: u8,
     pub(crate) used: u32,
     pub(crate) live: u32,
-    pub(crate) free_head: u64,
+    pub(crate) hole: u32,
+    pub(crate) tenured: u32,
+    pub(crate) fresh: u32,
+    pub(crate) nursing: bool,
     raw: u64,
     pub(crate) marks: [u64; MAX_MARK_WORDS],
 }
 
 const _: () = assert!(std::mem::size_of::<Block>() <= BLOCK_HEAD_BYTES);
 const _: () = assert!(BLOCK_HEAD_BYTES.is_multiple_of(CELL_ALIGN));
+const _: () = assert!(std::mem::offset_of!(Block, visit) == vn_types::cell::BLOCK_VISIT_OFF);
 
 impl Block {
     pub(super) fn alloc(class: u8) -> NonNull<Block> {
@@ -73,6 +79,65 @@ impl Block {
         self.marks[index / 64] & (1u64 << (index % 64)) != 0
     }
 
+    #[inline(always)]
+    pub(super) fn used_end(&self, cell: usize) -> u64 {
+        self.cells_start() + (self.used as usize * cell) as u64
+    }
+
+    #[inline(always)]
+    fn hole_at(&self, offset: u32) -> *mut Hole {
+        (self.base() + u64::from(offset) + HEADER_BYTES as u64) as *mut Hole
+    }
+
+    pub(super) fn first_hole(&self) -> Option<(u64, Hole)> {
+        self.holes().next()
+    }
+
+    pub(super) fn holes(&self) -> impl Iterator<Item = (u64, Hole)> + '_ {
+        let mut next = self.hole;
+        std::iter::from_fn(move || {
+            if next == 0 {
+                return None;
+            }
+            let at = self.base() + u64::from(next);
+            let hole = unsafe { *self.hole_at(next) };
+            next = hole.next;
+            Some((at, hole))
+        })
+    }
+
+    pub(super) fn give_back(&mut self, start: u64, end: u64, cell: usize) {
+        if end == self.used_end(cell) {
+            self.used = ((start - self.cells_start()) / cell as u64) as u32;
+            return;
+        }
+        let offset = (start - self.base()) as u32;
+        let mut hole = Hole {
+            next: self.hole,
+            cells: ((end - start) / cell as u64) as u32,
+        };
+        if let Some((at, after)) = self.first_hole()
+            && at == end
+        {
+            hole = Hole {
+                next: after.next,
+                cells: hole.cells + after.cells,
+            };
+        }
+        unsafe { *self.hole_at(offset) = hole };
+        self.hole = offset;
+    }
+
+    pub(super) fn is_vacant(&self) -> bool {
+        self.tenured == 0 && !self.nursing
+    }
+
+    pub(super) fn start_over(&mut self) {
+        self.used = 0;
+        self.hole = 0;
+        self.visit = 0;
+    }
+
     pub(super) fn clear_marks(&mut self) {
         self.marks.fill(0);
     }
@@ -91,20 +156,23 @@ fn block_ref_raw(block: NonNull<Block>) -> &'static Block {
 #[repr(C)]
 #[derive(Default)]
 pub(crate) struct AllocLane {
-    pub(crate) free: u64,
+    pub(crate) start: u64,
     pub(crate) bump: u64,
     pub(crate) end: u64,
 }
 
-const _: () = assert!(std::mem::offset_of!(AllocLane, free) == vn_types::cell::LANE_FREE_OFF);
+const _: () = assert!(std::mem::offset_of!(AllocLane, start) == vn_types::cell::LANE_START_OFF);
 const _: () = assert!(std::mem::offset_of!(AllocLane, bump) == vn_types::cell::LANE_BUMP_OFF);
 const _: () = assert!(std::mem::offset_of!(AllocLane, end) == vn_types::cell::LANE_END_OFF);
 const _: () = assert!(std::mem::size_of::<AllocLane>() == vn_types::cell::LANE_SIZE);
 
+#[repr(C)]
 pub(crate) struct SizeClass {
     pub(super) blocks: Vec<NonNull<Block>>,
     pub(crate) lane: AllocLane,
     pub(crate) active: Option<NonNull<Block>>,
+    pub(super) limit: u64,
+    pub(super) at_the_end: bool,
 }
 
 impl SizeClass {
@@ -113,6 +181,8 @@ impl SizeClass {
             blocks: Vec::new(),
             lane: AllocLane::default(),
             active: None,
+            limit: 0,
+            at_the_end: false,
         }
     }
 }
@@ -120,9 +190,20 @@ impl SizeClass {
 const _: () = assert!(std::mem::offset_of!(SizeClass, lane) == vn_types::cell::SIZE_CLASS_LANE_OFF);
 const _: () = assert!(std::mem::size_of::<SizeClass>() == vn_types::cell::SIZE_CLASS_STRIDE);
 
-#[inline(always)]
-pub(super) fn next_free(r: u64) -> *mut u64 {
-    (r as usize + vn_types::cell::HEADER_BYTES) as *mut u64
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub(super) struct Hole {
+    pub(super) next: u32,
+    pub(super) cells: u32,
+}
+
+const _: () =
+    assert!(HEADER_BYTES + std::mem::size_of::<Hole>() <= vn_types::cell::CELL_CLASSES[0]);
+
+#[derive(Clone, Copy)]
+pub(crate) struct Run {
+    pub(super) start: u64,
+    pub(super) end: u64,
 }
 
 pub(super) const CACHE_LINE: usize = 64;

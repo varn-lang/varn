@@ -22,6 +22,7 @@ impl Outcome {
 }
 
 pub struct Ctx<'a> {
+    pub session: &'a vn_pipeline::Session,
     pub analysis: &'a vn_lsp::document::DocumentAnalysis,
     pub index: &'a vn_lsp::index::ProjectIndex,
     pub line: u32,
@@ -43,7 +44,7 @@ pub fn run_query(verb: Verb, ctx: &Ctx) -> (Vec<String>, Outcome) {
             "def",
             vn_lsp::features::definition::build_goto_definition(
                 ctx.analysis,
-                None,
+                ctx.session,
                 ctx.line,
                 ctx.col,
             )
@@ -53,7 +54,7 @@ pub fn run_query(verb: Verb, ctx: &Ctx) -> (Vec<String>, Outcome) {
             "dec",
             vn_lsp::features::definition::build_goto_definition(
                 ctx.analysis,
-                None,
+                ctx.session,
                 ctx.line,
                 ctx.col,
             )

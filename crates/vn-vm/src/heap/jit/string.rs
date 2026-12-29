@@ -1,7 +1,6 @@
 use super::super::obj::HeapObj;
 use super::super::structs::{Heap, HeapInner};
 use super::super::text_keys::{TextKey, TextKeys};
-use super::super::young::YoungGen;
 
 impl Heap {
     pub(crate) fn jit_str_layout() -> vn_jit_image::JitStrLayout {
@@ -160,7 +159,6 @@ impl Heap {
         };
         let key_off = vn_types::cell::HEADER_BYTES + std::ptr::from_ref(key) as usize
             - &raw const keyed as usize;
-        YoungGen::probe_born_layout();
 
         vn_jit_image::JitStrLayout {
             shared_disc,

@@ -248,6 +248,7 @@ impl Extractor<'_> {
             | TirExprKind::VariantName { .. }
             | TirExprKind::VariantPayload { .. }
             | TirExprKind::TypeTest { .. }
+            | TirExprKind::KindTest { .. }
             | TirExprKind::DynamicTypeTest { .. }
             | TirExprKind::ShapeTest { .. }
             | TirExprKind::Closure { .. }
@@ -256,7 +257,6 @@ impl Extractor<'_> {
             | TirExprKind::SuperCall { .. }
             | TirExprKind::SuperMethodCall { .. }
             | TirExprKind::SuperField { .. }
-            | TirExprKind::ObjectRest { .. }
             | TirExprKind::ExtensionCall { .. }
             | TirExprKind::BindExtension { .. } => return false,
         }

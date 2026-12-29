@@ -9,9 +9,9 @@ mod portable;
 mod ty;
 
 pub use graph::{loop_body, FlowGraph, LoopBody};
-pub use op::{MirOp, ViewKind};
+pub use op::{MirOp, TextRead, ViewKind};
 pub use portable::PortableMir;
-pub use ty::{MirTy, RefShape};
+pub use ty::{HeldElements, MirTy, RefShape};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirValue {
@@ -128,6 +128,7 @@ pub struct FieldStore {
 pub struct ArithFacts {
     pub no_overflow: Vec<ValueId>,
     pub in_range: Vec<ValueId>,
+    pub certain_casts: Vec<ValueId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,0 +1,368 @@
+export function addI8(a: i8, b: i8): i8 {
+    return a + b;
+}
+export function addI16(a: i16, b: i16): i16 {
+    return a + b;
+}
+export function addI32(a: i32, b: i32): i32 {
+    return a + b;
+}
+export function addInt(a: int, b: int): int {
+    return a + b;
+}
+export function addU8(a: u8, b: u8): u8 {
+    return a + b;
+}
+export function addU16(a: u16, b: u16): u16 {
+    return a + b;
+}
+export function addU32(a: u32, b: u32): u32 {
+    return a + b;
+}
+export function addU64(a: u64, b: u64): u64 {
+    return a + b;
+}
+export function addF32(a: f32, b: f32): f32 {
+    return a + b;
+}
+export function addFloat(a: float, b: float): float {
+    return a + b;
+}
+export function addBigint(a: bigint, b: bigint): bigint {
+    return a + b;
+}
+export function addDecimal(a: decimal, b: decimal): decimal {
+    return a + b;
+}
+export function eqI8(a: i8, b: i8): bool {
+    return a == b;
+}
+export function eqI32(a: i32, b: i32): bool {
+    return a == b;
+}
+export function eqInt(a: int, b: int): bool {
+    return a == b;
+}
+export function eqU8(a: u8, b: u8): bool {
+    return a == b;
+}
+export function eqU32(a: u32, b: u32): bool {
+    return a == b;
+}
+export function eqU64(a: u64, b: u64): bool {
+    return a == b;
+}
+export function eqF32(a: f32, b: f32): bool {
+    return a == b;
+}
+export function eqFloat(a: float, b: float): bool {
+    return a == b;
+}
+export function eqBool(a: bool, b: bool): bool {
+    return a == b;
+}
+export function eqChar(a: char, b: char): bool {
+    return a == b;
+}
+export function eqStr(a: str, b: str): bool {
+    return a == b;
+}
+export function eqDecimal(a: decimal, b: decimal): bool {
+    return a == b;
+}
+export function eqBigint(a: bigint, b: bigint): bool {
+    return a == b;
+}
+export function idI8(a: i8): i8 {
+    return a;
+}
+export function atI8(a: i8[], i: int): i8 {
+    return a[i];
+}
+export function idInt(a: int): int {
+    return a;
+}
+export function atInt(a: int[], i: int): int {
+    return a[i];
+}
+export function idU8(a: u8): u8 {
+    return a;
+}
+export function atU8(a: u8[], i: int): u8 {
+    return a[i];
+}
+export function idU64(a: u64): u64 {
+    return a;
+}
+export function atU64(a: u64[], i: int): u64 {
+    return a[i];
+}
+export function idF32(a: f32): f32 {
+    return a;
+}
+export function atF32(a: f32[], i: int): f32 {
+    return a[i];
+}
+export function idFloat(a: float): float {
+    return a;
+}
+export function atFloat(a: float[], i: int): float {
+    return a[i];
+}
+export function idBool(a: bool): bool {
+    return a;
+}
+export function atBool(a: bool[], i: int): bool {
+    return a[i];
+}
+export function idChar(a: char): char {
+    return a;
+}
+export function atChar(a: char[], i: int): char {
+    return a[i];
+}
+export function idStr(a: str): str {
+    return a;
+}
+export function atStr(a: str[], i: int): str {
+    return a[i];
+}
+struct Narrow {
+    a: i8;
+    b: u32;
+    c: f32;
+    d: bool;
+    e: char;
+    f: float;
+    g: int
+}
+class Box {
+    mut v: int;
+    mut n: u8;
+    constructor(v: int, n: u8) {
+        this.v = v;
+        this.n = n;
+    }
+}
+enum Color {
+    Red,
+    Green
+}
+enum Shape {
+    Dot,
+    Sq(int)
+}
+type Id = unique int;
+export function stAI8(s: Narrow): i8 {
+    return s.a;
+}
+export function stBU32(s: Narrow): u32 {
+    return s.b;
+}
+export function stCF32(s: Narrow): f32 {
+    return s.c;
+}
+export function stDBool(s: Narrow): bool {
+    return s.d;
+}
+export function stEChar(s: Narrow): char {
+    return s.e;
+}
+export function stFFloat(s: Narrow): float {
+    return s.f;
+}
+export function stGInt(s: Narrow): int {
+    return s.g;
+}
+export function clInt(b: Box): int {
+    return b.v;
+}
+export function clU8(b: Box): u8 {
+    return b.n;
+}
+export function rec(r: { x: int, y: int }): int {
+    return r.x;
+}
+export function tup(t: [int, float]): float {
+    return t[1];
+}
+export function en(c: Color): bool {
+    return c == Color.Red;
+}
+export function ma(s: Shape): int {
+    return match (s) {
+        Shape.Dot => 0,
+        Shape.Sq(n) => n
+    };
+}
+export function uid(a: Id, b: Id): bool {
+    return a == b;
+}
+export function ucast(a: Id): int {
+    return a as int;
+}
+export function opt(a: int?): int {
+    return a ?? 0;
+}
+export function nul(a: str?): bool {
+    return a == null;
+}
+export function un(a: int | str): bool {
+    return a is int;
+}
+export function vo(_a: int): void {}
+export function nev(_a: int): never {
+    throw new Error("x");
+}
+export function lit(a: 1 | 2): bool {
+    return a == 1;
+}
+type Mixed = { a: str, b: float, c: int?, d: f32 };
+export function recStr(r: Mixed): str {
+    return r.a;
+}
+export function recFloat(r: Mixed): float {
+    return r.b;
+}
+export function recNullable(r: Mixed): int? {
+    return r.c;
+}
+export function recF32(r: Mixed): f32 {
+    return r.d;
+}
+export function tupInt(t: [int, str, bool]): int {
+    return t[0];
+}
+export function tupStr(t: [int, str, bool]): str {
+    return t[1];
+}
+export function tupBool(t: [int, str, bool]): bool {
+    return t[2];
+}
+export function isStr(a: int | str): bool {
+    return a is str;
+}
+export function isFloat(a: int | float): bool {
+    return a is float;
+}
+export function isNull(a: str?): bool {
+    return a == null;
+}
+export function atObject(a: Box[], i: int): Box {
+    return a[i];
+}
+export function atMixed(a: (int | str)[], i: int): int | str {
+    return a[i];
+}
+export function atNullable(a: int?[], i: int): int? {
+    return a[i];
+}
+export function atNested(a: int[][], i: int, j: int): int {
+    return a[i][j];
+}
+export function matchText(s: Shape): bool {
+    return match (s) {
+        Shape.Dot => true,
+        Shape.Sq(_) => false
+    };
+}
+
+export function putInt(a: int[], i: int, v: int): void {
+    a[i] = v;
+}
+
+export function putU8(a: u8[], i: int, v: u8): void {
+    a[i] = v;
+}
+
+export function putFloat(a: float[], i: int, v: float): void {
+    a[i] = v;
+}
+
+export function putStr(a: str[], i: int, v: str): void {
+    a[i] = v;
+}
+
+export function putObject(a: Box[], i: int, v: Box): void {
+    a[i] = v;
+}
+
+export function putNullable(a: int?[], i: int, v: int?): void {
+    a[i] = v;
+}
+
+enum Hue {
+    Red,
+    Green
+}
+enum Form {
+    Circle(r: int),
+    Dot
+}
+
+export function isHue(a: Hue | int): bool {
+    return a is Hue;
+}
+
+export function isForm(a: Form | int): bool {
+    return a is Form;
+}
+
+export function isHueOrForm(a: Hue | Form): bool {
+    return a is Hue;
+}
+
+export function isObject(a: Box | int): bool {
+    return a is Box;
+}
+
+export function isArray(a: int[] | int): bool {
+    return a is int[];
+}
+
+export function isMap(a: Map<str, int> | Set<str>): bool {
+    return a is Map<str, int>;
+}
+
+export function isBigInt(a: bigint | decimal): bool {
+    return a is bigint;
+}
+
+export function isU8(a: u8 | str): bool {
+    return a is u8;
+}
+
+class Sub extends Box {}
+class Bin<T> {
+    held: T;
+    constructor(held: T) {
+        this.held = held;
+    }
+}
+interface Named {
+    name: str;
+}
+
+export function isSub(a: Box): bool {
+    return a is Sub;
+}
+
+export function isInts(a: int[] | str[]): bool {
+    return a is int[];
+}
+
+export function isBin(a: Bin<int> | Bin<str>): bool {
+    return a is Bin<int>;
+}
+
+export function atNamed(a: Named[], i: int): Named {
+    return a[i];
+}
+
+export function atReadonly(a: ReadonlyArray<int?>, i: int): int? {
+    return a[i];
+}
+
+export function putMixed(a: (int | str)[], i: int, v: int | str): void {
+    a[i] = v;
+}

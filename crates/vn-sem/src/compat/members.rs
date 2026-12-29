@@ -85,7 +85,10 @@ pub(super) fn names_a_parameter(
         .is_some_and(|text| params.iter().any(|param| &**param == text.as_str()))
 }
 
-fn variant_payload_types(variant: &ClassMemberInfo, table: &CheckerTyTable) -> Vec<Type> {
+pub(super) fn variant_payload_types(
+    variant: &ClassMemberInfo,
+    table: &CheckerTyTable,
+) -> Vec<Type> {
     let TypeKind::Fn(constructor) = table.get(variant.ty.0) else {
         return Vec::new();
     };

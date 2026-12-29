@@ -52,6 +52,7 @@ pub(super) struct Ctx<'a> {
     pub exec_ctx: Value,
 
     pub frame: Option<FrameIo>,
+    pub collects: bool,
     pub running: crate::clif::emit::RunningClosure,
     pub activation: Activation,
 

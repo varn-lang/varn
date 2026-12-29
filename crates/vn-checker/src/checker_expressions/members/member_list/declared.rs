@@ -24,6 +24,32 @@ pub(super) fn list_declared(ctx: &mut Ctx, cn: Arc<str>, origin: Option<Arc<str>
         }
     };
 
+    let origin_modules: Vec<String> = origin.iter().map(|s| s.to_string()).collect();
+    let foreign = origin
+        .as_ref()
+        .is_some_and(|module| **module != *ctx.bind.source_file);
+    if foreign && let Some(ext_bind) = ctx.resolver.find_bind_for_type(&cn, &origin_modules) {
+        ctx.table.absorb(&ext_bind.ty_table);
+        let external = &ext_bind.type_members;
+        let declared = external
+            .classes
+            .get(&cn)
+            .map(|entry| entry.members.as_slice())
+            .into_iter()
+            .chain(external.interfaces.get(&cn).map(Vec::as_slice))
+            .chain(external.enums.get(&cn).map(Vec::as_slice))
+            .chain(external.namespaces.get(&cn).map(Vec::as_slice))
+            .chain(external.flattened.get(&cn).map(Vec::as_slice));
+        for members in declared {
+            for m in members {
+                let kind = super::super::member_kind::map_class_member_kind(m.kind);
+                let mapped = map_ty(&m.ty, ctx.table);
+                ctx.add_declared(&cn, m, mapped, kind);
+            }
+        }
+        return;
+    }
+
     if let Some(entry) = ctx.bind.type_members.classes.get(&cn) {
         for m in &entry.members {
             let kind = super::super::member_kind::map_class_member_kind(m.kind);
@@ -75,28 +101,6 @@ pub(super) fn list_declared(ctx: &mut Ctx, cn: Arc<str>, origin: Option<Arc<str>
             let kind = super::super::member_kind::map_class_member_kind(m.kind);
             let mapped = map_ty(&m.ty, ctx.table);
             ctx.add_declared(&cn, m, mapped, kind);
-        }
-    }
-
-    let origin_modules: Vec<String> = origin.iter().map(|s| s.to_string()).collect();
-    if let Some(ext_bind) = ctx.resolver.find_bind_for_type(&cn, &origin_modules) {
-        ctx.table.absorb(&ext_bind.ty_table);
-        let external = &ext_bind.type_members;
-        let declared = external
-            .classes
-            .get(&cn)
-            .map(|entry| entry.members.as_slice())
-            .into_iter()
-            .chain(external.interfaces.get(&cn).map(Vec::as_slice))
-            .chain(external.enums.get(&cn).map(Vec::as_slice))
-            .chain(external.namespaces.get(&cn).map(Vec::as_slice))
-            .chain(external.flattened.get(&cn).map(Vec::as_slice));
-        for members in declared {
-            for m in members {
-                let kind = super::super::member_kind::map_class_member_kind(m.kind);
-                let mapped = map_ty(&m.ty, ctx.table);
-                ctx.add_declared(&cn, m, mapped, kind);
-            }
         }
     }
 }

@@ -43,7 +43,10 @@ await describe("the types of `import * as`", async () => {
     });
 
     await it("reaches a namespace of the module", async () => {
-        const two: lib.Nest.Two<int> = { left: new lib.Nest.In<int>(1), right: new lib.Nest.In<int>(2) };
+        const two: lib.Nest.Two<int> = {
+            left: new lib.Nest.In<int>(1),
+            right: new lib.Nest.In<int>(2),
+        };
         expect(two.left.held + two.right.held).toBe(3);
     });
 
@@ -52,20 +55,20 @@ await describe("the types of `import * as`", async () => {
         const unknownValue: unknown = new made();
         expect(unknownValue is lib.Base).toBe(true);
         const caught: str[] = [];
-        for (let i = 0; i < 3; i += 1) {
+        for(let i = 0; i < 3; i += 1) {
             try {
-                if (i == 0) {
+                if(i == 0) {
                     throw new lib.Failure("a");
                 }
-                if (i == 1) {
+                if(i == 1) {
                     throw new test.AssertionError("b");
                 }
                 throw new Error("c");
-            } catch (e: lib.Failure) {
+            } catch(e: lib.Failure) {
                 caught.push(`failure ${e.code}`);
-            } catch (e: test.AssertionError) {
+            } catch(e: test.AssertionError) {
                 caught.push(`assertion ${e.message}`);
-            } catch (e) {
+            } catch(e) {
                 caught.push(e.message);
             }
         }

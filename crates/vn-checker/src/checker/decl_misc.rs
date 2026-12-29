@@ -15,6 +15,12 @@ impl<'r> Checker<'r> {
         let outer_scope = self.cursor.current_scope;
         if let Some(type_scope) = self.next_child_scope(bind) {
             self.cursor.current_scope = type_scope;
+            self.record_scope_span(
+                rec,
+                ext.range.start.offset,
+                ext.range.end.offset,
+                type_scope,
+            );
         }
         let mut injected: Vec<Arc<str>> = Vec::new();
         for tp in &ext.type_params {
@@ -26,7 +32,7 @@ impl<'r> Checker<'r> {
         let ext_self_ty = self.resolve_type_node_cached(&ext.target, bind);
         let ext_class_name = match self.ty_table.get(ext_self_ty.0) {
             TypeKind::Named(n, _) | TypeKind::Generic(n, _, _) => {
-                Some(Arc::from(bind.interner.resolve(n)))
+                Some(self.resolve_bind_atom(bind, n))
             }
 
             TypeKind::Primitive(p)
@@ -59,6 +65,14 @@ impl<'r> Checker<'r> {
             let saved_expected = self.cursor.expected_return_type.take();
             match member {
                 vn_core::ast::ExtensionMember::Method(method) => {
+                    self.record_extension_member(
+                        rec,
+                        method.id_at.offset,
+                        method.id,
+                        vn_sem::semantic_info::ResolvedMemberKind::ExtensionMethod,
+                        &ext_self_ty,
+                        bind,
+                    );
                     for tp in &method.type_params {
                         let name: Arc<str> = Arc::from(bind.interner.resolve(tp.name));
                         if self.generics.active_type_params.insert(name.clone()) {
@@ -76,7 +90,9 @@ impl<'r> Checker<'r> {
                     let saved_scope = self.cursor.current_scope;
                     if let Some(m_scope) = self.next_child_scope(bind) {
                         self.cursor.current_scope = m_scope;
-                        self.record_scope(rec, self.ast_arena.stmt(method.body).range.start.offset);
+                        let name_end =
+                            method.id_at.offset + bind.interner.resolve(method.id).len() as u32;
+                        self.record_scope_span(rec, name_end, method.range.end.offset, m_scope);
                     }
                     self.check_param_defaults(rec, &method.params, bind);
                     self.in_function_body(
@@ -88,8 +104,21 @@ impl<'r> Checker<'r> {
                     self.cursor.current_scope = saved_scope;
                 }
                 vn_core::ast::ExtensionMember::Getter {
-                    return_type, body, ..
+                    key,
+                    return_type,
+                    body,
+                    key_range,
+                    range,
+                    ..
                 } => {
+                    self.record_extension_member(
+                        rec,
+                        key_range.start.offset,
+                        *key,
+                        vn_sem::semantic_info::ResolvedMemberKind::ExtensionProperty,
+                        &ext_self_ty,
+                        bind,
+                    );
                     let body = *body;
                     self.cursor.expected_return_type = return_type
                         .as_ref()
@@ -97,18 +126,42 @@ impl<'r> Checker<'r> {
                     let saved_scope = self.cursor.current_scope;
                     if let Some(m_scope) = self.next_child_scope(bind) {
                         self.cursor.current_scope = m_scope;
-                        self.record_scope(rec, self.ast_arena.stmt(body).range.start.offset);
+                        self.record_scope_span(
+                            rec,
+                            key_range.end.offset,
+                            range.end.offset,
+                            m_scope,
+                        );
                     }
                     self.in_function_body(bind, false, false, |c| c.check_stmt(rec, body, bind));
                     self.cursor.current_scope = saved_scope;
                 }
-                vn_core::ast::ExtensionMember::Setter { body, .. } => {
+                vn_core::ast::ExtensionMember::Setter {
+                    key,
+                    body,
+                    key_range,
+                    range,
+                    ..
+                } => {
+                    self.record_extension_member(
+                        rec,
+                        key_range.start.offset,
+                        *key,
+                        vn_sem::semantic_info::ResolvedMemberKind::ExtensionProperty,
+                        &ext_self_ty,
+                        bind,
+                    );
                     let body = *body;
                     self.cursor.expected_return_type = Some(Type::Void);
                     let saved_scope = self.cursor.current_scope;
                     if let Some(m_scope) = self.next_child_scope(bind) {
                         self.cursor.current_scope = m_scope;
-                        self.record_scope(rec, self.ast_arena.stmt(body).range.start.offset);
+                        self.record_scope_span(
+                            rec,
+                            key_range.end.offset,
+                            range.end.offset,
+                            m_scope,
+                        );
                     }
                     self.in_function_body(bind, false, false, |c| c.check_stmt(rec, body, bind));
                     self.cursor.current_scope = saved_scope;
@@ -123,6 +176,35 @@ impl<'r> Checker<'r> {
         self.cursor.current_scope = outer_scope;
         self.cursor.current_class = saved_class;
         self.cursor.extension_self = saved_self;
+    }
+
+    fn record_extension_member(
+        &mut self,
+        rec: &mut Recorder,
+        offset: u32,
+        name: vn_core::Atom,
+        member_kind: vn_sem::semantic_info::ResolvedMemberKind,
+        receiver: &Type,
+        bind: &BindResult,
+    ) {
+        if !rec.enabled {
+            return;
+        }
+        let name = bind.interner.resolve(name);
+        let Some((member_ty, _)) = self.find_member_info(receiver, name, bind) else {
+            return;
+        };
+        rec.member_resolutions.insert(
+            offset,
+            vn_sem::semantic_info::MemberResolution {
+                receiver_ty: *receiver,
+                member_name: Arc::from(name),
+                member_kind,
+                member_ty,
+                origin_module: None,
+                def_range: None,
+            },
+        );
     }
 
     pub(super) fn check_export(

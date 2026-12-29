@@ -112,7 +112,9 @@ pub(super) fn fit_in(
             }
             exact(carries_arguments(cx, v, class_id, *level, args, scope))
         }
-        TypeDesc::Enum { class, name, args } => {
+        TypeDesc::Enum {
+            class, name, args, ..
+        } => {
             heap.enum_view(v)?;
             let class_id = crate::exec::reified::class_id(heap, class, name)?;
             let named = vn_types::ClassObj::find_by_id(class_id)

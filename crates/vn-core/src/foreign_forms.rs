@@ -217,7 +217,7 @@ impl ForeignForm {
             Self::Delete => "remove a key with `map.delete(key)`",
             Self::IndexSignature | Self::RecordType => "write `Map<K, V>` for a keyed collection",
             Self::ForIn => "write `for (const x of xs)`; for the names of the fields, `Reflect.keys(x)`",
-            Self::NumberType => "write `int` or `float`, or a fixed width such as `i32` or `f64`",
+            Self::NumberType => "write `int` or `float`, or a fixed width such as `i32` or `f32`",
             Self::StringType | Self::BoxedStringType => "write `str`",
             Self::BooleanType => "write `bool`",
             Self::ObjectType | Self::BoxedObjectType => {

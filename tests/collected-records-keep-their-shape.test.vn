@@ -19,11 +19,11 @@ function pick(i: int): Row | null {
 await describe("an array is born with the storage of its element type", async () => {
     await it("a mapped array of records reads back every field", async () => {
         const ids: int[] = [];
-        for (let i = 0; i < 50; i++) {
+        for(let i = 0; i < 50; i++) {
             ids.push(i);
         }
         let total = 0;
-        for (let r = 0; r < 4000; r++) {
+        for(let r = 0; r < 4000; r++) {
             const rows = ids.map((id: int) => ({ id, name: "row" }));
             total = total + rows[49].id + rows.length + rows[r % 50].name.length;
         }
@@ -32,13 +32,13 @@ await describe("an array is born with the storage of its element type", async ()
 
     await it("an array of nullable records holds the nulls among them", async () => {
         const rows: (Row | null)[] = [];
-        for (let i = 0; i < 9; i++) {
+        for(let i = 0; i < 9; i++) {
             rows.push(pick(i));
         }
         let missing = 0;
         let sum = 0;
-        for (const row of rows) {
-            if (row == null) {
+        for(const row of rows) {
+            if(row == null) {
                 missing = missing + 1;
             } else {
                 sum = sum + row.id;
@@ -57,13 +57,13 @@ await describe("an array is born with the storage of its element type", async ()
         const mixed: (int | str)[] = [];
         const floats: float[] = [];
         const bytes: u8[] = [];
-        for (let i = 0; i < 40; i++) {
+        for(let i = 0; i < 40; i++) {
             texts.push(`t${i}`);
             points.push(new Point(i, i * 2));
             nested.push([i, i + 1]);
             pairs.push([i, "p"]);
             calls.push((n: int) => n + i);
-            if (i % 2 == 0) {
+            if(i % 2 == 0) {
                 mixed.push(i);
             } else {
                 mixed.push("m");
@@ -85,7 +85,7 @@ await describe("an array is born with the storage of its element type", async ()
 await describe("a record does not own its shape", async () => {
     await it("copies with other values share the fields of the original", async () => {
         let row: Row = { id: 0, name: "ana" };
-        for (let i = 0; i < 200000; i++) {
+        for(let i = 0; i < 200000; i++) {
             row = row with { id: row.id + 1 };
         }
         expect(row.id).toBe(200000);

@@ -59,6 +59,8 @@ impl ExecCtx {
             let callee = vn_types::NativeCallee { func: f, mask };
             return Err(crate::native_provider::natives().denied(callee, &*self)).into();
         }
+        let lent = self.heap.cells.given(args);
+        self.heap.cells.lend(&lent);
         let scope = self.heap.cells.enter_native();
         let result = if self.observes_natives() {
             self.observed_native(f, args)
@@ -66,6 +68,7 @@ impl ExecCtx {
             f(self, args)
         };
         self.heap.cells.exit_native(scope);
+        self.heap.cells.take_back(&lent);
         result
     }
 
@@ -116,7 +119,7 @@ impl ExecCtx {
             }
         }
         self.local_roots(&mut roots);
-        roots.extend_from_slice(self.heap.cells.native_roots());
+        roots.extend(self.heap.cells.native_roots());
         self.globals_ref().for_each(|v| value(&mut roots, v));
         for &v in self.modules_ref().values() {
             value(&mut roots, v);
@@ -143,8 +146,14 @@ impl ExecCtx {
             }
         };
         self.stage.iter().for_each(|&v| value(v));
-        for generator in &self.running_generators {
+        for generator in self.running_generators() {
             generator.trace(&mut value);
+            generator
+                .owner
+                .get()
+                .map(crate::value::VmValue::from_heap)
+                .into_iter()
+                .for_each(&mut value);
         }
         value(self.jit.native_result);
         self.modules.exports.values().for_each(|&v| value(v));

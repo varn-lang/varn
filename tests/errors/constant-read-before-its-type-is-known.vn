@@ -1,0 +1,6 @@
+// expect: error[VN3011]
+function read(): int {
+    return mixed[1];
+}
+const mixed = [1, "a"];
+print(read());

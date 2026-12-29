@@ -101,22 +101,7 @@ pub fn run_pipeline(
                 TokenKind::Whitespace | TokenKind::Newline | TokenKind::EOF | TokenKind::Dynamic
             )
         })
-        .map(|t| {
-            let start_byte = t.range.start.offset as usize;
-            let end_byte = t.range.end.offset as usize;
-            let line_idx = line_starts
-                .partition_point(|&s| s <= start_byte)
-                .saturating_sub(1);
-            let line_start_byte = line_starts.get(line_idx).copied().unwrap_or(0);
-            TokenRecord {
-                kind: t.kind,
-                line: t.range.start.line.saturating_sub(1),
-                col: source[line_start_byte..start_byte].chars().count() as u32,
-                length: source[start_byte..end_byte].chars().count() as u32,
-                offset: t.range.start.offset,
-                end: t.range.end.offset,
-            }
-        })
+        .map(|t| TokenRecord::written_in(&source, t))
         .collect();
 
     for d in &result.diagnostics {

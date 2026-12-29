@@ -108,8 +108,7 @@ impl<'r> Checker<'r> {
         if validate {
             self.validate_call_arguments(rec, args, &params, &range, expr.index(), bind);
         }
-        self.forget_closure_args(rec, args, bind);
-        self.forget_all_members();
+        self.forget_after_call(rec, bind);
     }
 
     fn require_instantiation(

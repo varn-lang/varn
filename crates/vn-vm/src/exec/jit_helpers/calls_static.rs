@@ -63,46 +63,6 @@ pub(crate) extern "C" fn jit_call_leave(ctx: *mut ExecCtx, alloc: usize) {
     }
 }
 
-#[vn_macros::jit_slow(field = "jit_call_self_window")]
-pub(crate) extern "C" fn jit_call_self_window(
-    ctx: *mut ExecCtx,
-    window: *const VmValue,
-    argc: usize,
-    out: *mut usize,
-) -> usize {
-    unsafe {
-        let ctx_ref = &mut *ctx;
-        let error = if ctx_ref.call_depth() >= crate::frame::MAX_CALL_DEPTH {
-            Some(crate::frame::call_depth_exceeded())
-        } else if crate::frame::native_stack_low(ctx_ref.jit.stack_floor) {
-            Some(crate::frame::native_stack_exhausted())
-        } else {
-            None
-        };
-        if let Some(error) = error {
-            jit_propagate_error(ctx_ref, error);
-            return 0;
-        }
-        let caller_depth = ctx_ref.frames.len();
-        let closure_owned = ctx_ref.frames[caller_depth - 1].clone_closure();
-        let proto = closure_owned.proto.clone();
-        let callee_alloc = ctx_ref.stack.push_frame(&proto);
-        for (i, v) in std::slice::from_raw_parts(window, argc).iter().enumerate() {
-            let addr = ctx_ref.stack.addr_of(callee_alloc, i);
-            if let Err(e) = ctx_ref.stack.set_addr(addr, *v) {
-                ctx_ref.stack.pop_frame();
-                jit_propagate_error(ctx_ref, e);
-                return 0;
-            }
-        }
-        ctx_ref
-            .frames
-            .push(CallFrame::new_owned(closure_owned, callee_alloc));
-        let handoff = hand_off(ctx_ref, caller_depth, out);
-        settle(ctx_ref, handoff)
-    }
-}
-
 #[vn_macros::jit_slow(field = "call_depth_overflow")]
 pub(crate) extern "C" fn jit_call_depth_overflow(
     ctx: *mut ExecCtx,
@@ -163,9 +123,25 @@ pub(crate) extern "C" fn jit_push_native_frame(ctx: *mut ExecCtx, closure: *cons
     }
 }
 
-#[vn_macros::jit_slow(field = "jit_enter_raise")]
-pub(crate) extern "C" fn jit_enter_raise(ctx: *mut ExecCtx, closure: *const VmClosure, ip: usize) {
-    let ctx = unsafe { &mut *ctx };
+type Helper = unsafe extern "C" fn(*mut ExecCtx, u64, u64, u64, u64, u64, u64) -> u64;
+
+#[vn_macros::jit_slow(field = "jit_call_unframed")]
+pub(crate) unsafe extern "C" fn jit_call_unframed(
+    ctx: *mut ExecCtx,
+    closure: *const VmClosure,
+    ip: usize,
+    helper: Helper,
+) -> u64 {
+    let [first, second, third, fourth, fifth, sixth] = unsafe { (*ctx).jit.unframed_args };
+    let pushed = unsafe { enter_unframed(&mut *ctx, closure, ip) };
+    let answer = unsafe { helper(ctx, first, second, third, fourth, fifth, sixth) };
+    if pushed {
+        unsafe { (*ctx).frames.pop() };
+    }
+    answer
+}
+
+unsafe fn enter_unframed(ctx: &mut ExecCtx, closure: *const VmClosure, ip: usize) -> bool {
     let proto = unsafe { &(*closure).proto };
     ctx.jit.raised_ip = ip;
     ctx.jit.unwound.clear();
@@ -173,7 +149,6 @@ pub(crate) extern "C" fn jit_enter_raise(ctx: *mut ExecCtx, closure: *const VmCl
         .frames
         .last()
         .is_some_and(|top| std::rc::Rc::ptr_eq(&top.closure().proto, proto));
-    ctx.jit.raise_pushed = !already_running;
     if !already_running {
         let owned = unsafe {
             std::rc::Rc::increment_strong_count(closure);
@@ -183,14 +158,7 @@ pub(crate) extern "C" fn jit_enter_raise(ctx: *mut ExecCtx, closure: *const VmCl
             .push(CallFrame::new_owned(owned, CallFrame::NO_ACTIVATION));
     }
     ctx.frames.run_top_at(ip);
-}
-
-#[vn_macros::jit_slow(field = "jit_leave_raise")]
-pub(crate) extern "C" fn jit_leave_raise(ctx: *mut ExecCtx) {
-    let ctx = unsafe { &mut *ctx };
-    if ctx.jit.raise_pushed {
-        ctx.frames.pop();
-    }
+    !already_running
 }
 
 #[vn_macros::jit_slow(field = "jit_unwind_self")]

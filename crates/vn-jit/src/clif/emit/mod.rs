@@ -226,39 +226,19 @@ fn box_float(
     b.ins().iconcat(tag, payload)
 }
 
-pub(super) fn unbox_f64_coerce(
+pub(super) fn unbox_float(
     b: &mut FunctionBuilder,
     v: cranelift_codegen::ir::Value,
 ) -> cranelift_codegen::ir::Value {
-    let ty = b.func.dfg.value_type(v);
-    if ty == types::F64 {
-        v
-    } else if ty == types::I128 {
-        let (tag, payload) = b.ins().isplit(v);
-        let kind = b.ins().band_imm_u(tag, KIND_MASK);
-        let is_f64 = b.ins().icmp_imm_u(
-            cranelift_codegen::ir::condcodes::IntCC::Equal,
-            kind,
-            vn_types::vm_value::KIND_FLOAT as i64,
-        );
-        let is_f32 = b.ins().icmp_imm_u(
-            cranelift_codegen::ir::condcodes::IntCC::Equal,
-            kind,
-            vn_types::vm_value::KIND_F32 as i64,
-        );
-        let is_float = b.ins().bor(is_f64, is_f32);
-        let f_direct = b.ins().bitcast(
+    if b.func.dfg.value_type(v) == types::I128 {
+        let (_tag, payload) = b.ins().isplit(v);
+        b.ins().bitcast(
             types::F64,
             cranelift_codegen::ir::MemFlagsData::new(),
             payload,
-        );
-        let f_from_int = b.ins().fcvt_from_sint(types::F64, payload);
-        b.ins().select(is_float, f_direct, f_from_int)
-    } else if ty == types::I64 {
-        b.ins().fcvt_from_sint(types::F64, v)
+        )
     } else {
-        let ext = b.ins().sextend(types::I64, v);
-        b.ins().fcvt_from_sint(types::F64, ext)
+        v
     }
 }
 

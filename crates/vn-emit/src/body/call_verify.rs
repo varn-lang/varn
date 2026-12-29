@@ -15,7 +15,7 @@ impl<'a> FnEmitter<'a> {
     pub(super) fn spreads_untyped(&self, ty: BackendTy) -> bool {
         match ty {
             BackendTy::Dynamic(reason) => untyped_reason(reason),
-            BackendTy::Array(el) => self.tt.contains(el) && self.is_untyped(self.tt.get(el)),
+            BackendTy::Array(el, _) => self.tt.contains(el) && self.is_untyped(self.tt.get(el)),
             BackendTy::Unique(..)
             | BackendTy::Literal(_)
             | BackendTy::Num(_)
@@ -98,7 +98,7 @@ impl<'a> FnEmitter<'a> {
             let element = self.tt.intern(opaque);
             let flat = self.hoist(TirExpr {
                 kind: TirExprKind::ArrayLit(elements),
-                ty: BackendTy::Array(element),
+                ty: BackendTy::Array(element, vn_tir::Elements::Exact),
                 res: Resolution::None,
                 span,
             });

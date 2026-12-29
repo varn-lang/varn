@@ -8,8 +8,6 @@ impl ICKind {
 
     pub const CLASS_SETTER: u8 = 4;
 
-    pub const SHAPE_TRANSITION: u8 = 5;
-
     pub const NATIVE_VTABLE_METHOD: u8 = 6;
 
     pub const VM_VTABLE_METHOD: u8 = 7;

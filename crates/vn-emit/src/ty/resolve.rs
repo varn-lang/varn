@@ -8,6 +8,10 @@ pub trait NameResolver {
     fn is_local_origin(&self, origin: &str) -> bool;
     fn alias(&self, name: &str) -> Option<vn_sem::types::Type>;
     fn is_type_param(&self, name: &str) -> bool;
+    fn reduced_union(
+        &self,
+        members: vn_sem::types::TyListId,
+    ) -> Option<&[vn_sem::types::CheckerTyId]>;
     fn nominal_shape(
         &self,
         ty: vn_sem::types::Type,
@@ -37,6 +41,9 @@ impl NameResolver for NoNames {
     }
     fn is_type_param(&self, _: &str) -> bool {
         false
+    }
+    fn reduced_union(&self, _: vn_sem::types::TyListId) -> Option<&[vn_sem::types::CheckerTyId]> {
+        None
     }
     fn nominal_shape(
         &self,

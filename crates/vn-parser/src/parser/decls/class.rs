@@ -16,12 +16,12 @@ pub fn parse_class_decl(
     let is_abstract = s.eat(TokenKind::Abstract);
     s.expect(TokenKind::Class)?;
 
-    let (id, id_offset) = if s.check(TokenKind::Identifier) {
-        let id_offset = s.token().range.start.offset;
+    let (id, id_at) = if s.check(TokenKind::Identifier) {
+        let id_at = s.token().range.start;
         let id = s.consume_name();
-        (Some(id), id_offset)
+        (Some(id), id_at)
     } else {
-        (None, 0)
+        (None, range.start)
     };
     let type_params = if s.check(TokenKind::LAngle) {
         parse_type_params(s)?
@@ -99,7 +99,7 @@ pub fn parse_class_decl(
     Ok(ClassDecl {
         id,
         ast_id: s.next_ast_id(),
-        id_offset,
+        id_at,
         type_params,
         super_class,
         super_type_args,

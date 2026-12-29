@@ -10,6 +10,7 @@ pub(crate) struct Recorder {
     pub(crate) enabled: bool,
     pub(crate) expr_types: FxHashMap<u32, ExprInfo>,
     pub(crate) symbol_types: FxHashMap<SymbolId, Type>,
+    pub(crate) early_reads: Vec<(SymbolId, Type, vn_core::SourceRange)>,
     pub(crate) expr_table: FxHashMap<vn_core::ast::AstId, TypeEntry>,
     pub(crate) adopted_literals: FxHashMap<vn_core::ast::AstId, Type>,
     pub(crate) expr_seq: u32,
@@ -29,6 +30,7 @@ impl Recorder {
             enabled,
             expr_types: FxHashMap::default(),
             symbol_types: FxHashMap::default(),
+            early_reads: Vec::new(),
             expr_table: FxHashMap::default(),
             adopted_literals: FxHashMap::default(),
             expr_seq: 0,
@@ -119,10 +121,16 @@ impl Recorder {
 
         for (id, sym) in bind.arena.all().iter().enumerate() {
             if sym.origin_module.is_none() && sym.offset != 0 {
+                let settled = self
+                    .symbol_types
+                    .get(&id)
+                    .copied()
+                    .filter(|_| !sym.has_explicit_type)
+                    .or(sym.ty);
                 self.expr_types
                     .entry(sym.offset)
                     .or_insert_with(|| ExprInfo {
-                        ty: sym.ty.unwrap_or(Type::Unknown),
+                        ty: settled.unwrap_or(Type::Unknown),
                         symbol_id: Some(id),
                     });
             }

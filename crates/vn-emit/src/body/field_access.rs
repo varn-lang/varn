@@ -82,6 +82,16 @@ impl<'a> FnEmitter<'a> {
         span: Span,
         read: bool,
     ) -> TirExpr {
+        let mut obj = obj;
+        if read {
+            let split = self.split_core_union(obj, ty, |me, held| {
+                me.member_access(held, name.clone(), ty, span, read)
+            });
+            match split {
+                Ok(chosen) => return chosen,
+                Err(whole) => obj = whole,
+            }
+        }
         let recv_ty = obj.ty;
         if read && let BackendTy::Enum(id, _) = obj.ty.non_nullable(self.tt) {
             let getter = vn_core::AccessorKind::Get.key(&name);
@@ -131,7 +141,7 @@ impl<'a> FnEmitter<'a> {
             && name.as_ref() == vn_core::MemberKey::Length.name()
             && matches!(
                 obj.ty.non_nullable(self.tt),
-                BackendTy::Array(_) | BackendTy::Tuple(_) | BackendTy::Str | BackendTy::Bytes
+                BackendTy::Array(..) | BackendTy::Tuple(_) | BackendTy::Str | BackendTy::Bytes
             )
         {
             return TirExpr {

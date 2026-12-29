@@ -1,0 +1,60 @@
+import { monoNanos } from "std:time";
+
+class Node {
+    next: Node | null;
+    value: int;
+    constructor(next: Node | null, value: int) {
+        this.next = next;
+        this.value = value;
+    }
+}
+
+function byClass(node: Node, depth: int): int {
+    if(depth == 0) {
+        return node.value;
+    }
+    return byClass(node, depth - 1) + byClass(node, depth - 1);
+}
+
+function byNullable(node: Node | null, depth: int): int {
+    if(depth == 0) {
+        return node == null ? 0 : node.value;
+    }
+    return byNullable(node, depth - 1) + byNullable(node, depth - 1);
+}
+
+function byText(text: str, depth: int): int {
+    if(depth == 0) {
+        return text.length;
+    }
+    return byText(text, depth - 1) + byText(text, depth - 1);
+}
+
+function odd(node: Node, depth: int): int {
+    if(depth == 0) {
+        return node.value;
+    }
+    return even(node, depth - 1) + even(node, depth - 1);
+}
+
+function even(node: Node, depth: int): int {
+    if(depth == 0) {
+        return node.value;
+    }
+    return odd(node, depth - 1) + odd(node, depth - 1);
+}
+
+function work(): int {
+    const node = new Node(null, 1);
+    let total = 0;
+    for(let i = 0; i < 10; i = i + 1) {
+        total =
+            total + byClass(node, 20) + byNullable(node, 20) + byText("abc", 20) + odd(node, 20);
+    }
+    return total;
+}
+
+const start = monoNanos();
+const checksum = work();
+const elapsed = monoNanos() - start;
+print(`recursion_refs checksum=${checksum} ms=${elapsed / 1000000}`);

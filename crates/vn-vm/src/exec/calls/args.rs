@@ -7,7 +7,7 @@ pub fn bundle_rest_args(
     heap: &mut Heap,
 ) {
     let arity = proto.arity;
-    if proto.has_rest {
+    if proto.has_rest() {
         let rest_idx = proto.rest_register();
         let mut token = VmValue::null();
         if proto.type_args
@@ -21,17 +21,13 @@ pub fn bundle_rest_args(
         if *arg_count > rest_idx {
             let num_to_bundle = *arg_count - rest_idx;
             let start = staging.len() - num_to_bundle;
-            let items: Vec<VmValue> = staging
-                .drain(start..)
-                .filter(|v| v.token_type().is_none())
-                .collect();
-            let nv = heap.alloc_array_repr(false, vn_types::vm_value::ArrayRepr::boxed(items));
+            let nv = heap.alloc_rest_array(proto, staging.drain(start..));
             staging.push(nv);
         } else {
             for _ in *arg_count..rest_idx {
                 staging.push(VmValue::null());
             }
-            let nv = heap.alloc_array_repr(false, vn_types::vm_value::ArrayRepr::boxed(Vec::new()));
+            let nv = heap.alloc_rest_array(proto, std::iter::empty());
             staging.push(nv);
         }
         *arg_count = rest_idx + 1;

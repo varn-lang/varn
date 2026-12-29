@@ -19,8 +19,10 @@ pub(super) fn raw_signature(proto: &FunctionProto, nparams: usize, cc: CallConv)
         sig.params.push(AbiParam::new(types::I64));
     }
     for i in 0..nparams {
-        let is_float = proto.param_kinds.get(i) == Some(&SlotKind::Float)
-            || super::emit::meta_is_float(&proto.register_meta, 1 + i);
+        let is_float = matches!(
+            proto.param_kinds.get(i),
+            Some(SlotKind::Float | SlotKind::F32)
+        ) || super::emit::meta_is_float(&proto.register_meta, 1 + i);
         if is_float {
             sig.params.push(AbiParam::new(types::F64));
         } else {
@@ -32,7 +34,7 @@ pub(super) fn raw_signature(proto: &FunctionProto, nparams: usize, cc: CallConv)
         SlotKind::Int | SlotKind::U64 | SlotKind::Bool | SlotKind::Char | SlotKind::Variant
     ) {
         sig.returns.push(AbiParam::new(types::I64));
-    } else if proto.return_kind == SlotKind::Float {
+    } else if matches!(proto.return_kind, SlotKind::Float | SlotKind::F32) {
         sig.returns.push(AbiParam::new(types::F64));
     }
     sig
@@ -127,11 +129,7 @@ pub(super) fn build_wrapper(
     let cc = isa.default_call_conv();
     let is_windows = wrapper_returns_via_sret(cc);
     let mut func = Function::with_name_signature(UserFuncName::user(0, 1), wrapper_signature(cc));
-    let nparams = if osr {
-        0
-    } else {
-        proto.arity.saturating_sub(1)
-    };
+    let nparams = if osr { 0 } else { proto.entry_kinds().len() };
     let shape = NativeShape::of_proto(proto);
     let raw_sig = func.import_signature(match activation {
         Activation::Native => shape.signature(),
@@ -204,7 +202,7 @@ pub(super) fn build_wrapper(
                         Some(SlotKind::Float | SlotKind::F32)
                     ) || super::emit::meta_is_float(&proto.register_meta, 1 + i) =>
                     {
-                        super::emit::unbox_f64_coerce(&mut b, boxed)
+                        super::emit::unbox_float(&mut b, boxed)
                     }
                     Some(SlotKind::Float)
                     | Some(SlotKind::F32)
@@ -266,7 +264,7 @@ pub(crate) fn push_native_arg(
             args.push(super::emit::unbox_variant(b, boxed))
         }
         NativeClass::Word => args.push(super::emit::unbox_int(b, boxed)),
-        NativeClass::Float => args.push(super::emit::unbox_f64_coerce(b, boxed)),
+        NativeClass::Float => args.push(super::emit::unbox_float(b, boxed)),
         NativeClass::Boxed => {
             let (tag, payload) = b.ins().isplit(boxed);
             args.push(tag);

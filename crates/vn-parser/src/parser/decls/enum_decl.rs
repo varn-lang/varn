@@ -8,7 +8,7 @@ use vn_core::TokenKind;
 pub fn parse_enum_decl(s: &mut TokenStream) -> PResult<EnumDecl> {
     let range = s.range();
     s.expect(TokenKind::Enum)?;
-    let id_offset = s.range().start.offset;
+    let id_at = s.range().start;
     let id = s.expect_id()?;
 
     let type_params = if s.check(TokenKind::LAngle) {
@@ -66,7 +66,7 @@ pub fn parse_enum_decl(s: &mut TokenStream) -> PResult<EnumDecl> {
                         s.expect(TokenKind::Colon)?;
                         (name, range)
                     } else {
-                        let n = s.interner.intern(&format!("value{idx}"));
+                        let n = s.interner.intern(&EnumField::positional_name(idx));
                         idx += 1;
                         (n, field_range)
                     };
@@ -324,7 +324,7 @@ pub fn parse_enum_decl(s: &mut TokenStream) -> PResult<EnumDecl> {
     let full_range = s.span_from(range);
     Ok(EnumDecl {
         id,
-        id_offset,
+        id_at,
         ast_id: s.next_ast_id(),
         type_params,
         implements,

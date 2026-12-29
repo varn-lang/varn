@@ -166,8 +166,6 @@ pub(crate) fn exec_native_op(
         | OpCode::BuildObjectWithShape
         | OpCode::GetIndex
         | OpCode::SetIndex
-        | OpCode::ObjectRest
-        | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod
         | OpCode::GetPropertyMaybe
@@ -190,6 +188,7 @@ pub(crate) fn exec_native_op(
         | OpCode::AllocInstance
         | OpCode::BindMethod
         | OpCode::KindOf
+        | OpCode::KindTest
         | OpCode::TypeTest
         | OpCode::In
         | OpCode::IsNull

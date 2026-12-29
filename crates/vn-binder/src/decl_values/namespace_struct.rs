@@ -18,8 +18,9 @@ impl<'r> super::super::Binder<'r> {
         );
         let mut sym =
             Symbol::new(SymbolKind::Namespace, n.id, n.range.start.line).with_type(namespace_ty);
-        sym.offset = n.id_offset;
-        sym.col = n.range.start.column + (n.id_offset - n.range.start.offset);
+        sym.offset = n.id_at.offset;
+        sym.line = n.id_at.line;
+        sym.col = n.id_at.column;
         sym.doc = self
             .doc_at(n.range.start.offset)
             .map(|s| self.intern_local(&s));
@@ -86,8 +87,8 @@ impl<'r> super::super::Binder<'r> {
                         is_generator: f.modifiers.is_generator,
                         is_static: false,
                         is_optional: false,
-                        line: f.range.start.line.saturating_sub(1),
-                        col: f.range.start.column,
+                        line: f.id_at.line.saturating_sub(1),
+                        col: f.id_at.column,
                         offset: f.range.start.offset,
                         ty: fn_type,
                         members: Vec::new(),
@@ -126,8 +127,8 @@ impl<'r> super::super::Binder<'r> {
                         is_generator: false,
                         is_static: false,
                         is_optional: false,
-                        line: c.range.start.line.saturating_sub(1),
-                        col: c.range.start.column,
+                        line: c.id_at.line.saturating_sub(1),
+                        col: c.id_at.column,
                         offset: c.range.start.offset,
                         ty: class_ty,
                         members: class_members,
@@ -190,8 +191,8 @@ impl<'r> super::super::Binder<'r> {
                         is_generator: false,
                         is_static: false,
                         is_optional: false,
-                        line: n.range.start.line.saturating_sub(1),
-                        col: n.range.start.column,
+                        line: n.id_at.line.saturating_sub(1),
+                        col: n.id_at.column,
                         offset: n.range.start.offset,
                         ty: ns_ty,
                         members: inner_members,
@@ -223,8 +224,8 @@ impl<'r> super::super::Binder<'r> {
                         is_generator: false,
                         is_static: false,
                         is_optional: false,
-                        line: t.range.start.line.saturating_sub(1),
-                        col: t.range.start.column,
+                        line: t.id_at.line.saturating_sub(1),
+                        col: t.id_at.column,
                         offset: t.range.start.offset,
                         ty: alias_ty,
                         members: Vec::new(),
@@ -259,8 +260,8 @@ impl<'r> super::super::Binder<'r> {
                         is_generator: false,
                         is_static: false,
                         is_optional: false,
-                        line: e.range.start.line.saturating_sub(1),
-                        col: e.range.start.column,
+                        line: e.id_at.line.saturating_sub(1),
+                        col: e.id_at.column,
                         offset: e.range.start.offset,
                         ty: enum_ty,
                         members: variants,
@@ -295,8 +296,8 @@ impl<'r> super::super::Binder<'r> {
                         is_generator: false,
                         is_static: false,
                         is_optional: false,
-                        line: i.range.start.line.saturating_sub(1),
-                        col: i.range.start.column,
+                        line: i.id_at.line.saturating_sub(1),
+                        col: i.id_at.column,
                         offset: i.range.start.offset,
                         ty: iface_ty,
                         members: interface_members,

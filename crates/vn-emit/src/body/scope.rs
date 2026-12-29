@@ -70,7 +70,7 @@ impl<'a> FnEmitter<'a> {
                 | other @ BackendTy::Bytes
                 | other @ BackendTy::Decimal
                 | other @ BackendTy::BigInt
-                | other @ BackendTy::Array(_)
+                | other @ BackendTy::Array(..)
                 | other @ BackendTy::Map(..)
                 | other @ BackendTy::Set(_)
                 | other @ BackendTy::Range(_)
@@ -98,7 +98,7 @@ impl<'a> FnEmitter<'a> {
                 | other @ BackendTy::Bytes
                 | other @ BackendTy::Decimal
                 | other @ BackendTy::BigInt
-                | other @ BackendTy::Array(_)
+                | other @ BackendTy::Array(..)
                 | other @ BackendTy::Map(..)
                 | other @ BackendTy::Set(_)
                 | other @ BackendTy::Range(_)

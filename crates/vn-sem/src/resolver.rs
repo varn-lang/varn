@@ -71,6 +71,9 @@ pub trait ImportResolver {
                 || bind
                     .members_local(crate::types::DeclKind::Interface, type_name)
                     .is_some()
+                || bind
+                    .members_local(crate::types::DeclKind::Enum, type_name)
+                    .is_some()
             {
                 return Some(bind);
             }

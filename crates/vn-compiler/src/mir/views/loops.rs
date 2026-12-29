@@ -1,5 +1,5 @@
 use rustc_hash::FxHashSet;
-use vn_types::mir::{MirInst, MirProto};
+use vn_types::mir::{MirInst, MirProto, ViewKind};
 use vn_types::ssa::SsaOp;
 
 use super::jumps_to;
@@ -11,7 +11,20 @@ struct Loop {
     body: FxHashSet<usize>,
     stored_globals: FxHashSet<u32>,
     repaired_in: FxHashSet<usize>,
+    keeps_arrays: bool,
+    suspends: bool,
 }
+
+impl Loop {
+    fn holds(&self, kind: ViewKind) -> bool {
+        match kind {
+            ViewKind::Array(_) | ViewKind::Bytes => self.keeps_arrays,
+            ViewKind::Text => !self.suspends,
+        }
+    }
+}
+
+static NOTHING_TO_REPAIR: FxHashSet<usize> = FxHashSet::with_hasher(rustc_hash::FxBuildHasher);
 
 pub(super) struct ViewHome<'a> {
     pub preheader: usize,
@@ -88,12 +101,11 @@ impl Loops {
                     .any(|i| !mir.keeps_views(&i.op))
             };
             let repaired_in: FxHashSet<usize> = body.iter().copied().filter(loses).collect();
-            if has_try && !repaired_in.is_empty() {
-                continue;
-            }
-            if !repaired_in.iter().all(|&block| repairable(mir, block)) {
-                continue;
-            }
+            let keeps_arrays = repaired_in.is_empty()
+                || (!has_try && repaired_in.iter().all(|&block| repairable(mir, block)));
+            let suspends = insts().any(|inst| {
+                inst.resume.is_some() || inst.op.source().is_some_and(|op| op.effects().suspends)
+            });
             let stored_globals = insts()
                 .filter_map(|i| match i.op.source() {
                     Some(SsaOp::StoreGlobalIdx { slot, .. }) => Some(*slot),
@@ -106,6 +118,8 @@ impl Loops {
                 body,
                 stored_globals,
                 repaired_in,
+                keeps_arrays,
+                suspends,
             });
         }
         invariant.sort_by_key(|l| (std::cmp::Reverse(l.body.len()), l.header));
@@ -116,13 +130,21 @@ impl Loops {
         self.has_try
     }
 
-    pub(super) fn home_for(&self, block: usize, operand_block: usize) -> Option<ViewHome<'_>> {
+    pub(super) fn home_for(
+        &self,
+        block: usize,
+        operand_block: usize,
+        kind: ViewKind,
+    ) -> Option<ViewHome<'_>> {
         self.invariant
             .iter()
-            .find(|l| l.body.contains(&block) && !l.body.contains(&operand_block))
+            .find(|l| l.holds(kind) && l.body.contains(&block) && !l.body.contains(&operand_block))
             .map(|l| ViewHome {
                 preheader: l.preheader,
-                repaired_in: &l.repaired_in,
+                repaired_in: match kind {
+                    ViewKind::Array(_) | ViewKind::Bytes => &l.repaired_in,
+                    ViewKind::Text => &NOTHING_TO_REPAIR,
+                },
             })
     }
 

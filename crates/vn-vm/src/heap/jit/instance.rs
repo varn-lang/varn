@@ -1,12 +1,10 @@
 use super::super::cells::CellSpace;
 use super::super::obj::HeapObj;
 use super::super::structs::{Heap, HeapInner};
-use super::super::young::YoungGen;
 
 use super::RCBOX_PREFIX;
 impl Heap {
     pub(crate) fn jit_instance_alloc() -> vn_jit_image::JitInstanceAlloc {
-        super::super::young::YoungGen::probe_born_layout();
         let cls = std::rc::Rc::new(vn_types::ClassObj::new("jit-probe"));
         let cls_id = cls.id;
         let cls_val = std::rc::Rc::as_ptr(&cls) as usize;
@@ -31,12 +29,13 @@ impl Heap {
         vn_jit_image::JitInstanceAlloc {
             cells_off: RCBOX_PREFIX + std::mem::offset_of!(HeapInner, cells),
             classes_off: std::mem::offset_of!(CellSpace, classes),
-            young_off: RCBOX_PREFIX + std::mem::offset_of!(HeapInner, young),
-            born_off: std::mem::offset_of!(YoungGen, born),
             native_off: std::mem::offset_of!(CellSpace, native),
             class_tag,
             class_ref_off,
             class_id_off,
+            class_extended_off: 2 * std::mem::size_of::<usize>()
+                + std::mem::offset_of!(vn_types::ClassObj, extended),
+            type_answers_off: RCBOX_PREFIX + std::mem::offset_of!(HeapInner, type_answers),
             hotspot_off: RCBOX_PREFIX + std::mem::offset_of!(HeapInner, hotspot),
         }
     }

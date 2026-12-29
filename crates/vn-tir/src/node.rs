@@ -33,6 +33,8 @@ pub enum TirUnOp {
 
     IsNull,
 
+    IsAbsent,
+
     Present,
 
     ToStr,
@@ -64,9 +66,9 @@ pub enum TirArrayEl {
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub enum TirObjectEntry {
-    Field { name: Arc<str>, value: TirExpr },
-    Spread(TirExpr),
+pub struct TirObjectEntry {
+    pub name: Arc<str>,
+    pub value: TirExpr,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -148,6 +150,11 @@ pub enum TirExprKind {
         class: ClassId,
     },
 
+    KindTest {
+        value: Box<TirExpr>,
+        kind: vn_core::KindQuery,
+    },
+
     ShapeTest {
         value: Box<TirExpr>,
         target: BackendTy,
@@ -218,11 +225,6 @@ pub enum TirExprKind {
         start: Box<TirExpr>,
         end: Box<TirExpr>,
         inclusive: bool,
-    },
-
-    ObjectRest {
-        object: Box<TirExpr>,
-        skip_keys: Vec<Arc<str>>,
     },
 
     ExtensionCall {

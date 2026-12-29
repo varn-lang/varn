@@ -146,15 +146,6 @@ pub(super) fn emit_effect(
             );
             return Ok(true);
         }
-        SsaOp::ObjectMerge { target, source } => {
-            chunk.emit_rr(
-                OpCode::ObjectMerge,
-                reg[target.0 as usize],
-                reg[source.0 as usize],
-                line,
-            );
-            return Ok(true);
-        }
 
         SsaOp::AssertNotNull { operand } => {
             chunk.emit1(
@@ -261,6 +252,7 @@ pub(super) fn emit_effect(
         | SsaOp::Binary { .. }
         | SsaOp::Unary { .. }
         | SsaOp::KindOf { .. }
+        | SsaOp::KindTest { .. }
         | SsaOp::LoadGlobal(_)
         | SsaOp::LoadGlobalIdx(_)
         | SsaOp::LoadNativeGlobalIdx(_)
@@ -286,7 +278,6 @@ pub(super) fn emit_effect(
         | SsaOp::BuildTuple { .. }
         | SsaOp::BuildObject { .. }
         | SsaOp::BuildMap { .. }
-        | SsaOp::ObjectRest { .. }
         | SsaOp::ToString { .. }
         | SsaOp::BuildStr { .. }
         | SsaOp::MakeClosure { .. }
@@ -328,8 +319,7 @@ pub(super) fn emit_effect(
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }
         | SsaOp::CallNativeSpread { .. }
-        | SsaOp::BuildArraySpread { .. }
-        | SsaOp::BuildObjectSpread { .. } => {}
+        | SsaOp::BuildArraySpread { .. } => {}
     }
 
     Ok(false)

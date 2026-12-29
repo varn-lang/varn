@@ -19,6 +19,7 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         }
         SsaOp::Unary { op, operand } => format!("{} {}", unop(*op), val(*operand)),
         SsaOp::KindOf { operand } => format!("kindof {}", val(*operand)),
+        SsaOp::KindTest { operand, kind } => format!("kindtest {} {}", val(*operand), kind.name()),
         SsaOp::LoadGlobal(name) => format!("global {name}"),
         SsaOp::LoadGlobalIdx(slot) => format!("global @{slot}"),
         SsaOp::LoadNativeGlobalIdx(slot) => format!("native-global @{slot}"),
@@ -175,9 +176,6 @@ pub fn inst_kind(kind: &SsaOp) -> String {
                 val(*value)
             )
         }
-        SsaOp::ObjectMerge { target, source } => {
-            format!("objectmerge {} <- {}", val(*target), val(*source))
-        }
         SsaOp::MethodCall { recv, name, args } => {
             format!("callmethod {}.{name}{}", val(*recv), args_list(args))
         }
@@ -209,9 +207,6 @@ pub fn inst_kind(kind: &SsaOp) -> String {
                 .collect::<Vec<_>>()
                 .join(", ");
             format!("map {{{inner}}}")
-        }
-        SsaOp::ObjectRest { object, skip_keys } => {
-            format!("objectrest {} skip={:?}", val(*object), skip_keys)
         }
         SsaOp::ToString { operand } => format!("tostring {}", val(*operand)),
         SsaOp::BuildStr { parts } => format!("buildstr{}", args_list(parts)),
@@ -295,7 +290,7 @@ pub fn inst_kind(kind: &SsaOp) -> String {
                 .join(", ");
             format!("callspread {}({a})", val(*callee))
         }
-        SsaOp::BuildArraySpread { elements } => {
+        SsaOp::BuildArraySpread { elements, .. } => {
             let a = elements
                 .iter()
                 .map(|a| {
@@ -308,17 +303,6 @@ pub fn inst_kind(kind: &SsaOp) -> String {
                 .collect::<Vec<_>>()
                 .join(", ");
             format!("array[{a}]")
-        }
-        SsaOp::BuildObjectSpread { parts } => {
-            let a = parts
-                .iter()
-                .map(|p| match &p.key {
-                    Some(k) => format!("{k}: {}", val(p.value)),
-                    None => format!("...{}", val(p.value)),
-                })
-                .collect::<Vec<_>>()
-                .join(", ");
-            format!("object {{{a}}}")
         }
         SsaOp::LoadCaptured { var } => format!("loadcaptured {var:?}"),
         SsaOp::StoreCaptured { var, value } => {

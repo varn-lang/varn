@@ -1,85 +1,20 @@
 use super::super::heap::{boxed_value, exec_ctx};
 use super::super::store::Out;
 use super::super::Ctx;
-use super::extra_shared::{native, stage};
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
-use vn_types::ssa::ValueId;
-use vn_types::ssa::{SsaObjectSpreadPart, SsaSpread};
+use vn_types::ssa::SsaSpread;
 
 pub(super) fn array_spread(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     values: &[Option<Value>],
     elements: &[SsaSpread],
+    storage: vn_core::ArrayStorage,
 ) -> Result<Option<Option<Out>>, String> {
     ctx.frame_for("extra op")?;
-    let r = emit_array_spread(b, ctx, values, elements)?;
+    let r = emit_array_spread(b, ctx, values, elements, storage)?;
     Ok(Some(Some(Out::Boxed(r))))
-}
-
-pub(super) fn object_spread(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    values: &[Option<Value>],
-    parts: &[SsaObjectSpreadPart],
-    cs_base: u16,
-) -> Result<Option<Option<Out>>, String> {
-    ctx.frame_for("extra op")?;
-    let r = emit_object_spread(b, ctx, values, parts, cs_base)?;
-    Ok(Some(Some(Out::Boxed(r))))
-}
-
-pub(super) fn object_merge(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    values: &mut [Option<Value>],
-    target: ValueId,
-    source: ValueId,
-) -> Result<Option<Option<Out>>, String> {
-    let ectx = exec_ctx(ctx);
-    let h = ctx.helpers;
-    let a = boxed_value(b, ctx, values, target)?;
-    let c = boxed_value(b, ctx, values, source)?;
-    let (at, ap) = b.ins().isplit(a);
-    let (ct, cp) = b.ins().isplit(c);
-    crate::clif::from_mir::exceptions::call_checked(
-        b,
-        ctx,
-        h.object_merge,
-        &[ectx, at, ap, ct, cp],
-    )?;
-    Ok(Some(None))
-}
-
-pub(super) fn object_rest(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    values: &mut [Option<Value>],
-    object: ValueId,
-    skip_keys: &[std::sync::Arc<str>],
-) -> Result<Option<Option<Out>>, String> {
-    let ectx = exec_ctx(ctx);
-    let h = ctx.helpers;
-    let o = boxed_value(b, ctx, values, object)?;
-    let (ot, op_) = b.ins().isplit(o);
-    let mut keys = Vec::with_capacity(skip_keys.len());
-    for k in skip_keys {
-        keys.push(super::super::pool::literal(
-            b,
-            ctx,
-            "string",
-            |l| matches!(l, vn_types::Literal::Str(t) if t.as_ref() == k.as_ref()),
-        )?);
-    }
-    let (addr, n) = stage(b, ctx, &keys);
-    crate::clif::from_mir::exceptions::call_checked(
-        b,
-        ctx,
-        h.object_rest_window,
-        &[ectx, ot, op_, addr, n],
-    )?;
-    Ok(Some(Some(Out::Boxed(native(b, ectx, h)))))
 }
 
 fn emit_array_spread(
@@ -87,6 +22,7 @@ fn emit_array_spread(
     ctx: &Ctx<'_>,
     values: &[Option<Value>],
     elements: &[SsaSpread],
+    storage: vn_core::ArrayStorage,
 ) -> Result<Value, String> {
     let ectx = exec_ctx(ctx);
     let h = ctx.helpers;
@@ -97,11 +33,12 @@ fn emit_array_spread(
     ));
     let addr = b.ins().stack_addr(types::I64, slot, 0);
     let zero = b.ins().iconst(types::I64, 0);
+    let bits = b.ins().iconst(types::I64, i64::from(storage.bits()));
     crate::clif::from_mir::exceptions::call_checked(
         b,
         ctx,
         h.build_array_window,
-        &[ectx, addr, zero, zero],
+        &[ectx, addr, zero, bits],
     )?;
     let fresh = |b: &mut FunctionBuilder| crate::clif::emit::load_native_result(b, h, ectx);
     for s in elements {
@@ -123,63 +60,6 @@ fn emit_array_spread(
                 h.array_push,
                 &[ectx, at, ap, vt, vp],
             )?;
-        }
-    }
-    Ok(fresh(b))
-}
-
-fn emit_object_spread(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    values: &[Option<Value>],
-    parts: &[SsaObjectSpreadPart],
-    cs_base: u16,
-) -> Result<Value, String> {
-    let ectx = exec_ctx(ctx);
-    let h = ctx.helpers;
-    let frame = ctx.frame_for("spread")?;
-    crate::clif::from_mir::exceptions::call_checked(b, ctx, h.build_empty_object, &[ectx])?;
-    let fresh = |b: &mut FunctionBuilder| crate::clif::emit::load_native_result(b, h, ectx);
-    let mut keyed = 0u32;
-    for p in parts {
-        match &p.key {
-            Some(k) => {
-                let obj = fresh(b);
-                let (ot, op_) = b.ins().isplit(obj);
-                let v = boxed_value(b, ctx, values, p.value)?;
-                let (vt, vp) = b.ins().isplit(v);
-                let niv = b
-                    .ins()
-                    .iconst(types::I64, super::super::props::str_idx(ctx, k)? as i64);
-                let cs = if cs_base == u16::from(vn_types::chunk::Chunk::NO_IC_SLOT) {
-                    cs_base
-                } else {
-                    cs_base + keyed as u16
-                };
-                let csv = b.ins().iconst(types::I64, i64::from(cs));
-                let ipv = b.ins().iconst(types::I64, 0);
-                crate::clif::from_mir::exceptions::call_checked(
-                    b,
-                    ctx,
-                    h.set_property_flat,
-                    &[ectx, frame.closure, ot, op_, vt, vp, niv, csv, ipv],
-                )?;
-
-                super::super::store::drop_home_addrs(ctx);
-                keyed += 1;
-            }
-            None => {
-                let obj = fresh(b);
-                let (ot, op_) = b.ins().isplit(obj);
-                let v = boxed_value(b, ctx, values, p.value)?;
-                let (vt, vp) = b.ins().isplit(v);
-                crate::clif::from_mir::exceptions::call_checked(
-                    b,
-                    ctx,
-                    h.object_merge,
-                    &[ectx, ot, op_, vt, vp],
-                )?;
-            }
         }
     }
     Ok(fresh(b))

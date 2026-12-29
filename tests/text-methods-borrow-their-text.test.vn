@@ -6,7 +6,7 @@ const plain = "   short enough to live in place   ";
 
 function shapes(): str[] {
     let grown = "";
-    for (let i = 0; i < 60; i++) {
+    for(let i = 0; i < 60; i++) {
         grown = `${grown}${i % 10} `;
     }
     return ["", " x ", plain, line, line.slice(2, 50), ` ${line}${plain}`, grown];
@@ -14,7 +14,7 @@ function shapes(): str[] {
 
 await describe("text methods read their text in place", async () => {
     await it("trims every kind of text without touching it", async () => {
-        for (const text of shapes()) {
+        for(const text of shapes()) {
             const before = `${text}`;
             const cut = text.trim();
             expect(cut.startsWith(" ")).toBeFalsy();
@@ -28,7 +28,7 @@ await describe("text methods read their text in place", async () => {
     });
 
     await it("maps, pads and replaces every kind of text", async () => {
-        for (const text of shapes()) {
+        for(const text of shapes()) {
             expect(text.toUpperCase().toLowerCase()).toBe(text.toLowerCase());
             expect(text.padStart(text.length + 2, "*")).toBe(`**${text}`);
             expect(text.replaceAll(" ", "_").includes(" ")).toBeFalsy();
@@ -38,23 +38,27 @@ await describe("text methods read their text in place", async () => {
 
     await it("keeps the pieces after the source is gone", async () => {
         const kept: str[] = [];
-        for (let i = 0; i < 20000; i++) {
+        for(let i = 0; i < 20000; i++) {
             const source = `  item number ${i} with a tail that is long enough to be shared  `;
             const piece = source.trim();
-            if (i % 1000 == 0) {
+            if(i % 1000 == 0) {
                 kept.push(piece);
                 kept.push(piece.slice(5, 16));
             }
         }
         expect(kept.length).toBe(40);
-        for (let k = 0; k < 20; k++) {
-            expect(kept[k * 2]).toBe(`item number ${k * 1000} with a tail that is long enough to be shared`);
+        for(let k = 0; k < 20; k++) {
+            expect(kept[k * 2]).toBe(
+                `item number ${k * 1000} with a tail that is long enough to be shared`,
+            );
             expect(kept[k * 2 + 1].startsWith("number ")).toBeTruthy();
         }
     });
 
     await it("passes lists of texts and absent texts", async () => {
-        expect(join("a", "b", "c con espacios y bastante largo para el monton").endsWith("monton")).toBeTruthy();
+        expect(
+            join("a", "b", "c con espacios y bastante largo para el monton").endsWith("monton"),
+        ).toBeTruthy();
         expect("7".padStart(3)).toBe("  7");
     });
 });

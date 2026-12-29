@@ -3,13 +3,12 @@ use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::cell::{
-    class_for, CELL_CLASSES, LANE_BUMP_OFF, LANE_END_OFF, LANE_FREE_OFF, SIZE_CLASS_LANE_OFF,
-    SIZE_CLASS_STRIDE, VEC_CAP_OFF, VEC_LEN_OFF, VEC_PTR_OFF,
+    class_for, BLOCK_BYTES, BLOCK_VISIT_OFF, CELL_CLASSES, LANE_BUMP_OFF, LANE_END_OFF,
+    SIZE_CLASS_LANE_OFF, SIZE_CLASS_STRIDE,
 };
 use vn_types::vm_value::KIND_HEAP;
 
 const YOUNG: i64 = 3;
-const NEXT_FREE_OFF: i32 = 8;
 
 pub(super) struct NewCell {
     pub(super) at: Value,
@@ -18,10 +17,16 @@ pub(super) struct NewCell {
 
 impl NewCell {
     pub(super) fn stamp_header(&self, b: &mut FunctionBuilder, kind: u8, state_bits: u8) {
+        let flags = MemFlagsData::trusted();
         let header =
             YOUNG | i64::from(state_bits) | (i64::from(kind) << 8) | ((self.class as i64) << 16);
         let header = b.ins().iconst(types::I64, header);
-        b.ins().store(MemFlagsData::trusted(), header, self.at, 0);
+        b.ins().store(flags, header, self.at, 0);
+        if state_bits != 0 {
+            let block = b.ins().band_imm_s(self.at, -(BLOCK_BYTES as i64));
+            let bits = b.ins().iconst(types::I64, i64::from(state_bits));
+            b.ins().istore8(flags, bits, block, BLOCK_VISIT_OFF as i32);
+        }
     }
 }
 
@@ -52,82 +57,43 @@ pub(super) fn emit(
         .ins()
         .load(types::I64, flags, heap, layout.hotspot_off as i32);
     let watched = b.ins().icmp_imm_u(IntCC::NotEqual, hotspot, 0);
-    let cells = b.ins().iadd_imm_u(heap, layout.cells_off as i64);
-    let native = b
-        .ins()
-        .load(types::I8, flags, cells, layout.native_off as i32);
-    let native = b.ins().icmp_imm_u(IntCC::NotEqual, native, 0);
-
-    let born = b
-        .ins()
-        .iadd_imm_u(heap, (layout.young_off + layout.born_off) as i64);
-    let born_ptr = b.ins().load(types::I64, flags, born, VEC_PTR_OFF as i32);
-    let born_len = b.ins().load(types::I64, flags, born, VEC_LEN_OFF as i32);
-    let born_cap = b.ins().load(types::I64, flags, born, VEC_CAP_OFF as i32);
-    let born_full = b
-        .ins()
-        .icmp(IntCC::UnsignedGreaterThanOrEqual, born_len, born_cap);
-
-    let classes = b.ins().load(
-        types::I64,
+    let native = b.ins().load(
+        types::I8,
         flags,
-        cells,
-        (layout.classes_off + VEC_PTR_OFF) as i32,
+        heap,
+        (layout.cells_off + layout.native_off) as i32,
     );
-    let lane = b.ins().iadd_imm_u(
-        classes,
-        (class * SIZE_CLASS_STRIDE + SIZE_CLASS_LANE_OFF) as i64,
-    );
-    let free = b.ins().load(types::I64, flags, lane, LANE_FREE_OFF as i32);
+    let native = b.ins().icmp_imm_u(IntCC::NotEqual, native, 0);
+    let lane =
+        layout.cells_off + layout.classes_off + class * SIZE_CLASS_STRIDE + SIZE_CLASS_LANE_OFF;
+    let bump = b
+        .ins()
+        .load(types::I64, flags, heap, (lane + LANE_BUMP_OFF) as i32);
+    let end = b
+        .ins()
+        .load(types::I64, flags, heap, (lane + LANE_END_OFF) as i32);
+    let full = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, bump, end);
 
     let slow_block = cold_block(b);
-    let choose = b.create_block();
-    let from_free = b.create_block();
-    let from_bump = b.create_block();
-    let bumped = b.create_block();
     let taken = b.create_block();
     let join = b.create_block();
-    b.append_block_param(taken, types::I64);
     b.append_block_param(join, types::I128);
 
     let guard = b.ins().bor(watched, native);
-    let guard = b.ins().bor(guard, born_full);
+    let guard = b.ins().bor(guard, full);
     let guard = match refuse {
         Some(refuse) => b.ins().bor(guard, refuse),
         None => guard,
     };
-    b.ins().brif(guard, slow_block, &[], choose, &[]);
-
-    b.switch_to_block(choose);
-    let has_free = b.ins().icmp_imm_u(IntCC::NotEqual, free, 0);
-    b.ins().brif(has_free, from_free, &[], from_bump, &[]);
-
-    b.switch_to_block(from_free);
-    let next = b.ins().load(types::I64, flags, free, NEXT_FREE_OFF);
-    b.ins().store(flags, next, lane, LANE_FREE_OFF as i32);
-    b.ins().jump(taken, &[free.into()]);
-
-    b.switch_to_block(from_bump);
-    let bump = b.ins().load(types::I64, flags, lane, LANE_BUMP_OFF as i32);
-    let end = b.ins().load(types::I64, flags, lane, LANE_END_OFF as i32);
-    let after = b.ins().iadd_imm_u(bump, cell_bytes);
-    let full = b.ins().icmp(IntCC::UnsignedGreaterThan, after, end);
-    b.ins().brif(full, slow_block, &[], bumped, &[]);
-
-    b.switch_to_block(bumped);
-    b.ins().store(flags, after, lane, LANE_BUMP_OFF as i32);
-    b.ins().jump(taken, &[bump.into()]);
+    b.ins().brif(guard, slow_block, &[], taken, &[]);
 
     b.switch_to_block(taken);
-    let at = b.block_params(taken)[0];
-    init(b, &NewCell { at, class })?;
-    let place = b.ins().ishl_imm_u(born_len, 3);
-    let place = b.ins().iadd(born_ptr, place);
-    b.ins().store(flags, at, place, 0);
-    let births = b.ins().iadd_imm_u(born_len, 1);
-    b.ins().store(flags, births, born, VEC_LEN_OFF as i32);
+    let after = b.ins().iadd_imm_u(bump, cell_bytes);
+    b.ins()
+        .store(flags, after, heap, (lane + LANE_BUMP_OFF) as i32);
+    init(b, &NewCell { at: bump, class })?;
     let tag = b.ins().iconst(types::I64, KIND_HEAP as i64);
-    let boxed = b.ins().iconcat(tag, at);
+    let boxed = b.ins().iconcat(tag, bump);
     b.ins().jump(join, &[boxed.into()]);
 
     b.switch_to_block(slow_block);

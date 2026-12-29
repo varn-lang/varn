@@ -1,15 +1,17 @@
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
-use super::super::{arrays, heap, text, Ctx};
+use super::super::{arrays, heap, Ctx};
 use super::invoke::boxed_window;
 use super::method::probe::str_probe;
 use vn_core::intrinsic_ops::StrProbe;
 use vn_types::ssa::ValueId;
+mod fits;
 mod helpers;
 mod reads;
 mod table_probe;
 mod writes;
+pub(in crate::clif::from_mir) use fits::{emit_fits, is_a_sealed_type_test};
 use helpers::*;
 pub(in crate::clif::from_mir) use reads::emit_map_get;
 pub(in crate::clif::from_mir) use writes::emit_map_set;
@@ -38,22 +40,7 @@ pub(crate) fn emit_call_native_op(
         return emit_stamp(b, ctx, receiver, (token_tag, token_payload));
     }
     if args.len() <= 1 && op_id == vn_core::op_id::KnownOp::GeneratorResume.id() {
-        return emit_generator_resume(b, ctx, receiver);
-    }
-    if args.len() == 1 && op_id == vn_core::op_id::KnownOp::StrCharCodeAt.id() {
-        let receiver = b.ins().isplit(receiver);
-        let at = heap::boxed_parts(b, ctx, values, args[0])?;
-        return text::emit_char_code_at(b, ctx, receiver, at);
-    }
-    if args.len() == 1 && op_id == vn_core::runtime_ops::RuntimeOp::StrIndex.id() {
-        let receiver = b.ins().isplit(receiver);
-        let at = heap::boxed_parts(b, ctx, values, args[0])?;
-        return text::emit_char_at(b, ctx, receiver, at);
-    }
-    if args.len() == 1 && op_id == vn_core::runtime_ops::RuntimeOp::StrStep.id() {
-        let receiver = b.ins().isplit(receiver);
-        let offset = heap::boxed_parts(b, ctx, values, args[0])?;
-        return text::emit_step(b, ctx, receiver, offset);
+        return super::native_entry::emit_generator_resume(b, ctx, object, receiver);
     }
     if args.is_empty() && op_id == vn_core::runtime_ops::RuntimeOp::CharOf.id() {
         let (_, code) = b.ins().isplit(receiver);

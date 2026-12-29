@@ -1,0 +1,20 @@
+import { monoNanos } from "std:time";
+
+function* upTo(end: int): Generator<int> {
+    for(let i = 0; i < end; i = i + 1) {
+        yield i;
+    }
+}
+
+function work(): int {
+    let total = 0;
+    for(const value of upTo(10000000)) {
+        total = total + value;
+    }
+    return total;
+}
+
+const start = monoNanos();
+const checksum = work();
+const elapsed = monoNanos() - start;
+print(`generator_loop checksum=${checksum} ms=${elapsed / 1000000}`);

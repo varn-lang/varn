@@ -17,7 +17,9 @@ pub fn run(func: &mut SsaFunc) -> Result<u16, crate::OptError> {
     }
     let points = split::suspend_points(func)?;
     let survivors = split::values_live_across(func, &points);
-    let size = u16::try_from(survivors.len())
+    let given = &func.block(func.entry).params;
+    let kept = survivors.iter().filter(|v| !given.contains(v)).count();
+    let size = u16::try_from(given.len() + kept)
         .ok()
         .and_then(|n| n.checked_add(generator_slot::FIRST_VALUE))
         .ok_or(crate::OptError::Unsupported(
@@ -28,7 +30,7 @@ pub fn run(func: &mut SsaFunc) -> Result<u16, crate::OptError> {
     let keeps_homes = !crate::ssa::suspend::captured_home_regs(func, 0).is_empty();
     let resumes = split::cut_at_yields(func, &points, frame, keeps_homes);
     let body = split::detach_entry(func);
-    demote::run(func, frame, &survivors, body);
+    demote::run(func, frame, &survivors);
     split::dispatch(func, frame, body, &resumes);
     crate::ssa::verify::recompute_preds(func);
     Ok(size)

@@ -1,0 +1,30 @@
+import { monoNanos } from "std:time";
+
+class Point {
+    x: int;
+    y: int;
+    constructor(x: int, y: int) {
+        this.x = x;
+        this.y = y;
+    }
+}
+
+function work(): int {
+    const ring: Point[] = [];
+    for(let i = 0; i < 64; i = i + 1) {
+        ring.push(new Point(i, i));
+    }
+    for(let i = 0; i < 20000000; i = i + 1) {
+        ring[i & 63] = new Point(i, 2);
+    }
+    let total = 0;
+    for(let i = 0; i < 64; i = i + 1) {
+        total = total + ring[i].x;
+    }
+    return total;
+}
+
+const start = monoNanos();
+const checksum = work();
+const elapsed = monoNanos() - start;
+print(`short_objects checksum=${checksum} ms=${elapsed / 1000000}`);

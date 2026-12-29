@@ -1,4 +1,3 @@
-use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
@@ -60,25 +59,30 @@ fn field_trusts_dest(
     };
     match kind {
         K::Str => dest == SlotKind::Str,
-        K::Array | K::Map | K::Set | K::Tuple | K::Object | K::Class | K::Function | K::Opaque => {
-            dest == SlotKind::Ref
-        }
+        K::Array
+        | K::Map
+        | K::Set
+        | K::Tuple
+        | K::Object
+        | K::Class
+        | K::Function
+        | K::Opaque
+        | K::BigInt
+        | K::Decimal
+        | K::Range
+        | K::Bytes
+        | K::Enum
+        | K::Task
+        | K::TaskHandle
+        | K::GeneratorCursor
+        | K::AsyncGeneratorCursor => dest == SlotKind::Ref,
         K::Null
         | K::Bool
         | K::Int
         | K::Float
         | K::F32
-        | K::BigInt
-        | K::Decimal
         | K::Char
-        | K::GeneratorCursor
-        | K::Task
-        | K::Range
-        | K::Enum
         | K::Variant
-        | K::TaskHandle
-        | K::Bytes
-        | K::AsyncGeneratorCursor
         | K::U64
         | K::I8
         | K::I16
@@ -126,35 +130,105 @@ pub(crate) fn emit_get_fixed_field(
             Out::Boxed(loaded)
         });
     }
-    if let vn_core::FieldAccess::Record(kind) = access {
-        let loaded = emit_get_record_slot(b, ctx, obj, slot)?;
-        let Some(d) = dest else {
-            return Ok(Out::Boxed(loaded));
-        };
-        let held = ctx.mir.value_ty(d);
-        if holds_scalar(kind, held) {
-            let value = super::super::heap::unbox_dest(b, held, loaded)?;
-            return Ok(Out::Native(value));
+    let Some(kind) = slot_of_a_cell(ctx.mir, object, access) else {
+        return Ok(Out::Boxed(emit_get_slot_call(b, ctx, obj, slot)?));
+    };
+    let (base, at) = cell_slot(b, ctx, obj, usize::from(slot), access);
+    let held = dest.map_or(vn_types::register_meta::SlotKind::Dynamic, |d| {
+        ctx.mir.value_ty(d)
+    });
+    let flags = cranelift_codegen::ir::MemFlagsData::trusted();
+    if holds_scalar(kind, held) {
+        let payload = at + vn_types::VmValue::PAYLOAD_OFF;
+        let ty = native_ty(held);
+        return Ok(Out::Native(b.ins().load(ty, flags, base, payload as i32)));
+    }
+    let loaded = b.ins().load(types::I128, flags, base, at as i32);
+    Ok(if field_trusts_dest(kind, held) {
+        Out::Trusted(loaded)
+    } else {
+        Out::Boxed(loaded)
+    })
+}
+
+fn slot_of_a_cell(
+    mir: &vn_types::mir::MirProto,
+    object: ValueId,
+    access: vn_core::FieldAccess,
+) -> Option<Option<vn_core::FieldKind>> {
+    use vn_core::FieldAccess;
+    use vn_types::mir::{MirTy, RefShape};
+    match access {
+        FieldAccess::Record(kind) | FieldAccess::Tuple(kind) => Some(kind),
+        FieldAccess::Variant(kind) => matches!(
+            mir.values[object.0 as usize].ty,
+            MirTy::Ref {
+                shape: RefShape::EnumCell,
+                ..
+            }
+        )
+        .then_some(kind),
+        FieldAccess::Slot | FieldAccess::Compact(_) => None,
+    }
+}
+
+pub(crate) fn reads_a_plain_slot(
+    mir: &vn_types::mir::MirProto,
+    object: ValueId,
+    access: vn_core::FieldAccess,
+    dest: Option<ValueId>,
+) -> bool {
+    let held = dest.map_or(vn_types::register_meta::SlotKind::Dynamic, |d| {
+        mir.value_ty(d)
+    });
+    slot_of_a_cell(mir, object, access).is_some_and(|kind| {
+        held == vn_types::register_meta::SlotKind::Dynamic
+            || holds_scalar(kind, held)
+            || field_trusts_dest(kind, held)
+    })
+}
+
+fn native_ty(held: vn_types::register_meta::SlotKind) -> cranelift_codegen::ir::Type {
+    use vn_types::register_meta::SlotKind;
+    match held {
+        SlotKind::Float | SlotKind::F32 => types::F64,
+        SlotKind::Int | SlotKind::U64 | SlotKind::Bool | SlotKind::Char | SlotKind::Variant => {
+            types::I64
         }
-        return Ok(if field_trusts_dest(kind, held) {
-            Out::Trusted(loaded)
-        } else {
-            Out::Boxed(loaded)
-        });
+        SlotKind::Str | SlotKind::Ref | SlotKind::Dynamic => types::I128,
     }
-    if access == vn_core::FieldAccess::Variant
-        && ctx.mir.value_ty(object) == vn_types::register_meta::SlotKind::Ref
-    {
-        let (_, cell) = b.ins().isplit(obj);
-        let value = b.ins().load(
-            types::I128,
-            cranelift_codegen::ir::MemFlagsData::trusted(),
-            cell,
-            vn_types::value::variant_slot_off(usize::from(slot)) as i32,
-        );
-        return Ok(Out::Boxed(value));
+}
+
+fn cell_slot(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    obj: Value,
+    slot: usize,
+    access: vn_core::FieldAccess,
+) -> (Value, usize) {
+    use vn_core::FieldAccess;
+    match access {
+        FieldAccess::Record(_) => {
+            let layout = &ctx.helpers.object_layout;
+            let (_, cell) = b.ins().isplit(obj);
+            (cell, layout.data_off + layout.values_off + slot * 16)
+        }
+        FieldAccess::Tuple(_) => {
+            let layout = &ctx.helpers.array_layout;
+            let repr = crate::clif::emit::trusted_array_payload(b, obj, layout);
+            let elements = b.ins().load(
+                types::I64,
+                cranelift_codegen::ir::MemFlagsData::trusted(),
+                repr,
+                layout.elems_ptr_off as i32,
+            );
+            (elements, slot * 16)
+        }
+        FieldAccess::Variant(_) | FieldAccess::Slot | FieldAccess::Compact(_) => {
+            let (_, cell) = b.ins().isplit(obj);
+            (cell, vn_types::value::variant_slot_off(slot))
+        }
     }
-    Ok(Out::Boxed(emit_get_slot_call(b, ctx, obj, slot)?))
 }
 
 fn emit_get_slot_call(
@@ -192,42 +266,6 @@ fn emit_set_slot_call(
         ctx.helpers.set_fixed_field,
         &[ectx, ot, op, slot_v, vt, vp],
     )
-}
-
-fn emit_get_record_slot(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    obj: Value,
-    slot: u16,
-) -> Result<Value, String> {
-    use cranelift_codegen::ir::condcodes::IntCC;
-    let (_, address) = b.ins().isplit(obj);
-    let layout = &ctx.helpers.object_layout;
-    let flags = cranelift_codegen::ir::MemFlagsData::trusted();
-    let data = b
-        .ins()
-        .load(types::I64, flags, address, layout.payload_off as i32);
-    let inline_len = b.ins().load(types::I32, flags, data, layout.len_off as i32);
-    let inline = b
-        .ins()
-        .icmp_imm_u(IntCC::UnsignedGreaterThan, inline_len, i64::from(slot));
-    let direct = b.create_block();
-    let spilled = cold_block(b);
-    let merge = b.create_block();
-    b.append_block_param(merge, types::I128);
-    b.ins().brif(inline, direct, &[], spilled, &[]);
-
-    b.switch_to_block(direct);
-    let at = layout.values_off + usize::from(slot) * 16;
-    let value = b.ins().load(types::I128, flags, data, at as i32);
-    b.ins().jump(merge, &[value.into()]);
-
-    b.switch_to_block(spilled);
-    let called = emit_get_slot_call(b, ctx, obj, slot)?;
-    b.ins().jump(merge, &[called.into()]);
-
-    b.switch_to_block(merge);
-    Ok(b.block_params(merge)[0])
 }
 
 fn emit_get_fixed_field_native(
@@ -377,7 +415,8 @@ pub(crate) fn emit_set_fixed_field(
     let kind = match access {
         vn_core::FieldAccess::Compact(kind) => kind,
         vn_core::FieldAccess::Slot
-        | vn_core::FieldAccess::Variant
+        | vn_core::FieldAccess::Variant(_)
+        | vn_core::FieldAccess::Tuple(_)
         | vn_core::FieldAccess::Record(_) => {
             let val = boxed_value(b, ctx, values, value)?;
             return emit_set_slot_call(b, ctx, obj, val, slot);

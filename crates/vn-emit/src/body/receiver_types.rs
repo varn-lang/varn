@@ -50,7 +50,7 @@ impl<'a> FnEmitter<'a> {
             BackendTy::Bytes => K::Bytes,
             BackendTy::Decimal => K::Decimal,
             BackendTy::BigInt => K::BigInt,
-            BackendTy::Array(_) => K::Array,
+            BackendTy::Array(..) => K::Array,
             BackendTy::Map(..) => K::Map,
             BackendTy::Set(_) => K::Set,
             BackendTy::Range(_) => K::Range,
@@ -112,7 +112,7 @@ impl<'a> FnEmitter<'a> {
             literal @ BackendTy::Unique(..) | literal @ BackendTy::Literal(_) => {
                 return self.core_class_name(literal.representation())
             }
-            BackendTy::Array(_) => T::Array,
+            BackendTy::Array(..) => T::Array,
             BackendTy::Str => T::Str,
             BackendTy::Map(..) => T::Map,
             BackendTy::Set(_) => T::Set,

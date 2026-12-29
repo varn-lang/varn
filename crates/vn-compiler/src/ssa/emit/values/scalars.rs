@@ -153,6 +153,18 @@ pub(super) fn emit_convert(
     chunk.write(Chunk::pack(reg[operand.0 as usize], conv as u8), line);
 }
 
+pub(super) fn emit_kind_test(
+    chunk: &mut Chunk,
+    d: u8,
+    operand: Value,
+    reg: &[u8],
+    kind: vn_core::KindQuery,
+    line: u32,
+) {
+    chunk.write(Chunk::pack_op(OpCode::KindTest, d), line);
+    chunk.write(Chunk::pack(reg[operand.0 as usize], kind.bits()), line);
+}
+
 pub(super) fn emit_to_string(chunk: &mut Chunk, d: u8, operand: Value, reg: &[u8], line: u32) {
     chunk.emit_rr(OpCode::ToString, d, reg[operand.0 as usize], line);
 }

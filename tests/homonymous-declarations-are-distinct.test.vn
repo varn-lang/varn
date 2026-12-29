@@ -72,9 +72,9 @@ await describe("two declarations with one name", async () => {
         let caught = "";
         try {
             throw new lib.Failure("x");
-        } catch (e: Failure) {
+        } catch(e: Failure) {
             caught = e.other;
-        } catch (e: lib.Failure) {
+        } catch(e: lib.Failure) {
             caught = `${e.code}`;
         }
         expect(caught).toBe("7");

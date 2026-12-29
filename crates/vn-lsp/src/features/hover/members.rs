@@ -64,20 +64,12 @@ pub fn format_member_sig(
         ResolvedMemberKind::NestedType(k @ DeclKind::Enum) => {
             format!("{} {name}", k.label())
         }
-        ResolvedMemberKind::EnumMember => format_enum_member(name, ""),
+        ResolvedMemberKind::EnumMember => name.to_string(),
     };
     MemberSig {
         kind,
         owner,
         signature,
-    }
-}
-
-pub fn format_enum_member(member_name: &str, init_value: &str) -> String {
-    if init_value.is_empty() {
-        member_name.to_owned()
-    } else {
-        format!("{member_name} = {init_value}")
     }
 }
 

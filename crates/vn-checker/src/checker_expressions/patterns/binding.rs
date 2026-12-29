@@ -91,6 +91,10 @@ impl<'r> Checker<'r> {
                         .map(|(t, _)| t)
                         .or(default_ty)
                         .unwrap_or(Type::Error);
+                    if !prop.shorthand {
+                        let at = prop.range.start.offset;
+                        self.record_named_field(rec, at, value_ty, key, prop_ty, bind);
+                    }
                     self.check_pattern(rec, &prop.value, &prop_ty, bind);
                 }
                 if let Some(r) = rest {
@@ -98,7 +102,8 @@ impl<'r> Checker<'r> {
                         .iter()
                         .map(|prop| bind.interner.resolve(prop.key))
                         .collect();
-                    let rest_ty = self.object_rest_type(value_ty, &extracted, *r.range(), bind);
+                    let rest_ty =
+                        self.object_rest_type(rec, value_ty, &extracted, *r.range(), bind);
                     self.check_pattern(rec, r, &rest_ty, bind);
                 }
             }
@@ -110,44 +115,34 @@ impl<'r> Checker<'r> {
         }
     }
 
-    pub(super) fn object_rest_type(
+    pub(crate) fn object_rest_type(
         &mut self,
+        rec: &mut Recorder,
         value_ty: &Type,
         extracted: &[&str],
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) -> Type {
-        if value_ty.is_error() {
-            return *value_ty;
-        }
-        if let vn_core::TypeKind::Record(id) | vn_core::TypeKind::Interface(id) =
-            self.ty_table.get(value_ty.0)
-        {
-            let remaining: Vec<vn_sem::types::ObjectTypeMember> = self
-                .ty_table
-                .get_object_members(id)
-                .iter()
-                .filter(|m| match m {
-                    vn_sem::types::ObjectTypeMember::Property { name, .. }
-                    | vn_sem::types::ObjectTypeMember::Method { name, .. } => {
-                        !extracted.contains(&name.as_ref())
-                    }
-                    vn_sem::types::ObjectTypeMember::Callable { .. } => true,
-                })
-                .cloned()
-                .collect();
-            return Type::record(remaining, std::sync::Arc::make_mut(&mut self.ty_table));
-        }
-        self.emit(
-            vn_core::Diagnostic::error(
-                vn_core::ErrorCode::TypeMismatch,
-                format!(
-                    "object rest needs an object type, found '{}'",
-                    value_ty.display(&self.ty_table, &bind.interner)
-                ),
-            )
-            .with_range(range),
+        let Some(mut fields) =
+            self.require_data_fields(value_ty, "take the remaining fields of", range, bind)
+        else {
+            return Type::Error;
+        };
+        fields.retain(|(name, _)| !extracted.contains(&name.as_ref()));
+        let members = fields
+            .iter()
+            .map(|(name, ty)| vn_sem::types::ObjectTypeMember::Property {
+                name: name.clone(),
+                ty: ty.0,
+                optional: false,
+                readonly: false,
+            })
+            .collect();
+        let ty = Type::record(members, std::sync::Arc::make_mut(&mut self.ty_table));
+        rec.desugar.rest_fields.insert(
+            range.start.offset,
+            vn_sem::output::RestFields { ty, fields },
         );
-        Type::Error
+        ty
     }
 }

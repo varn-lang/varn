@@ -50,6 +50,7 @@ pub mod text_repr;
 pub mod token;
 pub mod trivia;
 pub mod type_desc;
+mod value_form;
 pub mod variance;
 pub mod well_known;
 pub mod writeback;
@@ -100,6 +101,7 @@ pub use term::{chalk, chalk_fmt, Chalk};
 pub use token::{ParsedNumber, Token, TokenKind, WordClass};
 pub use trivia::{Trivia, TriviaKind};
 pub use type_desc::{ClassRef, TypeDesc};
+pub use value_form::{KindQuery, ValueForm};
 pub use variance::Variance;
 
 pub const HOST_API_VERSION: u32 = 3;

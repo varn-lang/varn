@@ -1,5 +1,5 @@
 use crate::module::{TirClassDef, TirFunction};
-use crate::node::{TirArg, TirArrayEl, TirExpr, TirExprKind, TirObjectEntry, TirStmt};
+use crate::node::{TirArg, TirArrayEl, TirExpr, TirExprKind, TirStmt};
 
 pub fn function_exprs_mut(func: &mut TirFunction, f: &mut impl FnMut(&mut TirExpr)) {
     stmts_mut(&mut func.body, f);
@@ -109,9 +109,7 @@ pub fn expr_mut(expr: &mut TirExpr, f: &mut impl FnMut(&mut TirExpr)) {
         | TirExprKind::Cast { operand }
         | TirExprKind::Checked { operand, .. }
         | TirExprKind::Length { operand } => expr_mut(operand, f),
-        TirExprKind::Field { object, .. } | TirExprKind::ObjectRest { object, .. } => {
-            expr_mut(object, f)
-        }
+        TirExprKind::Field { object, .. } => expr_mut(object, f),
         TirExprKind::Index { object, index } => {
             expr_mut(object, f);
             expr_mut(index, f);
@@ -141,11 +139,7 @@ pub fn expr_mut(expr: &mut TirExpr, f: &mut impl FnMut(&mut TirExpr)) {
         TirExprKind::TupleLit(items) => items.iter_mut().for_each(|e| expr_mut(e, f)),
         TirExprKind::ObjectLit { entries } => {
             for entry in entries {
-                match entry {
-                    TirObjectEntry::Field { value: e, .. } | TirObjectEntry::Spread(e) => {
-                        expr_mut(e, f)
-                    }
-                }
+                expr_mut(&mut entry.value, f);
             }
         }
         TirExprKind::Await { future } => expr_mut(future, f),
@@ -158,6 +152,7 @@ pub fn expr_mut(expr: &mut TirExpr, f: &mut impl FnMut(&mut TirExpr)) {
         | TirExprKind::VariantName { value }
         | TirExprKind::VariantPayload { value, .. }
         | TirExprKind::TypeTest { value, .. }
+        | TirExprKind::KindTest { value, .. }
         | TirExprKind::ShapeTest { value, .. } => expr_mut(value, f),
         TirExprKind::DynamicTypeTest { value, class } => {
             expr_mut(value, f);

@@ -12,6 +12,7 @@ fn scalar_return(k: SlotKind) -> bool {
         SlotKind::Int
             | SlotKind::U64
             | SlotKind::Float
+            | SlotKind::F32
             | SlotKind::Bool
             | SlotKind::Char
             | SlotKind::Variant
@@ -87,11 +88,8 @@ pub(super) fn emit_term(
         } => polls(*then_blk) || polls(*else_blk),
         SsaTerm::Return(_) | SsaTerm::Throw(_) | SsaTerm::Unreachable => false,
     };
-    if loops && let Some(frame) = &ctx.frame {
-        let exec_ctx = frame.exec_ctx;
-        super::super::alloc::emit_gc_poll(b, ctx.helpers, exec_ctx, |b| {
-            super::super::emit::call_helper_void(b, ctx.cc, ctx.helpers.gc_safepoint, &[exec_ctx]);
-        });
+    if loops && ctx.collects {
+        super::stack_exit::poll(b, ctx);
     }
     match term {
         SsaTerm::Return(Some(v)) => {

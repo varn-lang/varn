@@ -2,7 +2,7 @@ use crate::ast::expr::ExprKind;
 use crate::ast::stmt::StmtKind;
 use crate::source::SourceRange;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct ExprId(u32);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

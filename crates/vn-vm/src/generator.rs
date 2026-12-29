@@ -9,10 +9,11 @@ use crate::error::{RuntimeError, VmResult};
 use crate::exec::{ExecCtx, VmSuspend};
 use crate::frame::CallFrame;
 use crate::frame_store::SlotAddr;
-use crate::heap::Owner;
+use crate::heap::{HeapObj, Owner};
 use crate::value::VmValue;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
 enum Status {
     Fresh,
     Suspended,
@@ -37,10 +38,12 @@ pub struct GenState {
     seed: Option<Rc<Body>>,
     claimed: Cell<bool>,
     slots: Box<[Cell<VmValue>]>,
+    slots_at: *const Cell<VmValue>,
+    closure: Cell<*const VmClosure>,
+    outer: Cell<*const GenState>,
     homes: RefCell<Vec<VmValue>>,
     open: RefCell<Vec<(SlotClass, u32, VmUpvalue)>>,
     pub(crate) is_async: bool,
-    closing: Cell<bool>,
     pub(crate) owner: Owner,
 }
 
@@ -68,16 +71,29 @@ impl GenState {
         let proto = &body.closure.proto;
         let is_async = proto.is_async;
         let size = proto.state_size.max(generator_slot::FIRST_VALUE);
+        let slots: Box<[Cell<VmValue>]> = (0..size).map(|_| Cell::new(VmValue::null())).collect();
+        let slot = |index: u16| &slots[usize::from(index)];
+        slot(generator_slot::NEXT).set(VmValue::from_int(0));
+        slot(generator_slot::CLOSING).set(VmValue::from_bool(false));
+        if let Some((&receiver, given)) = body.args.split_first() {
+            slot(generator_slot::RECEIVER).set(receiver);
+            let places = &slots[usize::from(generator_slot::FIRST_VALUE)..];
+            for (place, &value) in places.iter().zip(given) {
+                place.set(value);
+            }
+        }
         Rc::new(GenState {
             status: Cell::new(Status::Fresh),
-            slots: (0..size).map(|_| Cell::new(VmValue::null())).collect(),
+            slots_at: slots.as_ptr(),
+            slots,
+            closure: Cell::new(Rc::as_ptr(&body.closure)),
+            outer: Cell::new(std::ptr::null()),
             body: RefCell::new(Some(body)),
             seed,
             claimed: Cell::new(false),
             homes: RefCell::new(Vec::new()),
             open: RefCell::new(Vec::new()),
             is_async,
-            closing: Cell::new(false),
             owner: Owner::default(),
         })
     }
@@ -99,15 +115,49 @@ impl GenState {
     }
 
     pub(crate) fn begin_close(&self) {
-        self.closing.set(true);
+        self.slot(generator_slot::CLOSING)
+            .set(VmValue::from_bool(true));
     }
 
-    pub(crate) fn resume_input(&self) -> VmValue {
-        VmValue::from_bool(self.closing.get())
+    fn is_closing(&self) -> bool {
+        self.slot(generator_slot::CLOSING).get().as_bool()
+    }
+
+    fn has_yielded(&self) -> bool {
+        self.slot(generator_slot::NEXT).get().as_int() != 0
+    }
+
+    fn cell_offset() -> usize {
+        let closure = VmClosure::new(
+            Rc::new(vn_types::FunctionProto::default()),
+            Vec::new(),
+            crate::settings::ExecSettings::default(),
+        );
+        let held = HeapObj::Generator(Self::new(Rc::new(closure), Vec::new(), None));
+        let HeapObj::Generator(state) = &held else {
+            unreachable!("the probe builds a generator")
+        };
+        vn_types::cell::HEADER_BYTES + std::ptr::from_ref(state) as usize - &raw const held as usize
+    }
+
+    pub(crate) fn jit_layout() -> vn_jit_image::JitGeneratorLayout {
+        use std::mem::offset_of;
+        vn_jit_image::JitGeneratorLayout {
+            running_off: offset_of!(ExecCtx, jit)
+                + offset_of!(crate::exec::ctx::JitState, generator),
+            cell_off: Self::cell_offset(),
+            status_off: offset_of!(GenState, status),
+            suspended: Status::Suspended as usize,
+            in_progress: Status::Running as usize,
+            slots_off: offset_of!(GenState, slots_at),
+            closure_off: offset_of!(GenState, closure),
+            outer_off: offset_of!(GenState, outer),
+        }
     }
 
     pub(crate) fn close(&self) {
         self.status.set(Status::Done);
+        self.closure.set(std::ptr::null());
         if let Ok(mut body) = self.body.try_borrow_mut() {
             *body = None;
         }
@@ -158,28 +208,19 @@ pub(crate) enum Entry {
 }
 
 impl ExecCtx {
-    pub(crate) fn resume_generator(
-        &mut self,
-        generator: &Rc<GenState>,
-        input: VmValue,
-    ) -> VmResult<VmValue> {
-        match self.enter_generator(generator, input)? {
+    pub(crate) fn resume_generator(&mut self, generator: &Rc<GenState>) -> VmResult<VmValue> {
+        match self.enter_generator(generator)? {
             Entry::Done(v) => Ok(v),
             Entry::Mounted(depth) => self.run_generator(depth),
         }
     }
 
-    pub(crate) fn enter_generator(
-        &mut self,
-        generator: &Rc<GenState>,
-        input: VmValue,
-    ) -> VmResult<Entry> {
-        let point = match generator.status.get() {
+    pub(crate) fn enter_generator(&mut self, generator: &Rc<GenState>) -> VmResult<Entry> {
+        match generator.status.get() {
             Status::Done => return Ok(Entry::Done(VmValue::null())),
             Status::Running => return Err(RuntimeError::new("generator is already running")),
-            Status::Fresh => VmValue::from_int(0),
-            Status::Suspended => generator.slot(generator_slot::NEXT).get(),
-        };
+            Status::Fresh | Status::Suspended => {}
+        }
         if self.call_depth() >= crate::frame::MAX_CALL_DEPTH {
             generator.close();
             return Err(crate::frame::call_depth_exceeded());
@@ -197,13 +238,7 @@ impl ExecCtx {
             self.frames.push(frame);
         }
         generator.status.set(Status::Running);
-        generator.slot(generator_slot::RESUME).set(point);
-        generator
-            .slot(generator_slot::NEXT)
-            .set(VmValue::from_int(0));
-        generator.slot(generator_slot::INPUT).set(input);
-        self.jit.generator_frame = generator.slots.as_ptr();
-        self.running_generators.push(Rc::clone(generator));
+        self.push_generator(generator);
         Ok(Entry::Mounted(depth))
     }
 
@@ -240,7 +275,8 @@ impl ExecCtx {
             generator.close();
             return Ok(());
         }
-        let ran = self.resume_generator(generator, VmValue::from_bool(true));
+        generator.begin_close();
+        let ran = self.resume_generator(generator);
         generator.close();
         ran.map(|_| ())
     }
@@ -260,9 +296,8 @@ impl ExecCtx {
         generator: &Rc<GenState>,
         returned: VmValue,
     ) -> VmResult<VmValue> {
-        let yielded = generator.slot(generator_slot::NEXT).get().as_int() != 0;
-        if yielded && generator.closing.get() {
-            self.running_generators.pop();
+        if generator.has_yielded() && generator.is_closing() {
+            self.pop_generator();
             generator.close();
             return self.step_of(None);
         }
@@ -271,11 +306,15 @@ impl ExecCtx {
     }
 
     pub(crate) fn leave_generator(&mut self, depth: usize, returned: VmValue) -> VmResult<VmValue> {
-        let Some(generator) = self.running_generators.pop() else {
+        self.unwind_to(depth);
+        self.settle_generator(returned)
+    }
+
+    pub(crate) fn settle_generator(&mut self, returned: VmValue) -> VmResult<VmValue> {
+        let Some(generator) = self.pop_generator() else {
             return Err(RuntimeError::new("no generator is running"));
         };
-        self.unwind_to(depth);
-        if generator.slot(generator_slot::NEXT).get().as_int() == 0 {
+        if !generator.has_yielded() {
             generator.close();
             return Ok(VmValue::null());
         }
@@ -285,12 +324,50 @@ impl ExecCtx {
     }
 
     pub(crate) fn abandon_generator(&mut self, depth: usize) {
-        let generator = self.running_generators.pop();
         self.unwind_to(depth);
         self.try_handlers.retain(|h| h.frame_depth <= depth);
-        if let Some(generator) = generator {
+        self.fail_generator();
+    }
+
+    pub(crate) fn fail_generator(&mut self) {
+        if let Some(generator) = self.pop_generator() {
             generator.close();
         }
+    }
+
+    pub(crate) fn push_generator(&mut self, generator: &Rc<GenState>) {
+        generator.outer.set(self.jit.generator);
+        self.jit.generator = Rc::as_ptr(generator);
+    }
+
+    fn pop_generator(&mut self) -> Option<Rc<GenState>> {
+        let generator = self.running_generator()?;
+        self.jit.generator = generator.outer.replace(std::ptr::null());
+        Some(generator)
+    }
+
+    fn running_generator(&self) -> Option<Rc<GenState>> {
+        let running = self.jit.generator;
+        if running.is_null() {
+            return None;
+        }
+        Some(unsafe {
+            Rc::increment_strong_count(running);
+            Rc::from_raw(running)
+        })
+    }
+
+    pub(crate) fn running_generators(&self) -> impl Iterator<Item = &GenState> {
+        let mut next = self.jit.generator;
+        std::iter::from_fn(move || {
+            let generator = unsafe { next.as_ref() }?;
+            next = generator.outer.get();
+            Some(generator)
+        })
+    }
+
+    pub fn running_slots(&self) -> *const Cell<VmValue> {
+        unsafe { (*self.jit.generator).slots_at }
     }
 
     pub(crate) fn unwind_to(&mut self, depth: usize) {
@@ -301,7 +378,7 @@ impl ExecCtx {
     }
 
     pub fn save_generator_homes(&mut self) {
-        let Some(generator) = self.running_generators.last().cloned() else {
+        let Some(generator) = self.running_generator() else {
             return;
         };
         let Some(frame) = self.frames.last() else {
@@ -337,7 +414,7 @@ impl ExecCtx {
     }
 
     pub fn restore_generator_homes(&mut self) -> VmResult<()> {
-        let Some(generator) = self.running_generators.last().cloned() else {
+        let Some(generator) = self.running_generator() else {
             return Ok(());
         };
         let Some(frame) = self.frames.last() else {

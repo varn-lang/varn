@@ -102,7 +102,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Bool
             | BackendTy::Num(_)
             | BackendTy::Class(..) => true,
-            BackendTy::Array(_)
+            BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)

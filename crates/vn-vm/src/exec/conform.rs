@@ -1,4 +1,4 @@
-use crate::exec::advanced::{class_test, declares_interface, held_name, kind_of_val};
+use crate::exec::advanced::{class_test, declares_interface, held_name, kind_test};
 use crate::heap::{Birth, Heap, HeapObj};
 use crate::value::VmValue;
 use std::cell::RefCell;
@@ -16,6 +16,8 @@ mod natives;
 pub(crate) use natives::*;
 mod fitting;
 use fitting::*;
+mod remembered;
+pub(crate) use remembered::fits_token;
 
 pub(crate) fn reify(
     heap: &Heap,
@@ -215,7 +217,7 @@ fn exact(holds: bool) -> Option<()> {
 }
 
 fn kind_is(heap: &Heap, v: VmValue, kind: RuntimeKind) -> bool {
-    kind_of_val(v, heap) == kind.name()
+    kind_test(v, kind, heap)
 }
 
 pub(crate) fn fit(

@@ -1,6 +1,9 @@
 import { describe, it, expect } from "std:test";
 
-enum Mark { None, At(int) }
+enum Mark {
+    None,
+    At(int)
+}
 
 function long(n: int): str {
     return `a text long enough to live in the heap ${n}`

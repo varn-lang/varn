@@ -54,7 +54,10 @@ impl<'m> Builder<'m> {
         let (vals, any_spread) = self.lower_spreadable(args)?;
         if any_spread {
             self.emit(
-                SsaOp::BuildArraySpread { elements: vals },
+                SsaOp::BuildArraySpread {
+                    elements: vals,
+                    storage: vn_core::ArrayStorage::Boxed,
+                },
                 BackendTy::Dynamic(DynReason::Boxed),
             );
         }
@@ -351,6 +354,7 @@ impl<'m> Builder<'m> {
             | vn_tir::TirExprKind::VariantName { .. }
             | vn_tir::TirExprKind::VariantPayload { .. }
             | vn_tir::TirExprKind::TypeTest { .. }
+            | vn_tir::TirExprKind::KindTest { .. }
             | vn_tir::TirExprKind::DynamicTypeTest { .. }
             | vn_tir::TirExprKind::ShapeTest { .. }
             | vn_tir::TirExprKind::Cast { .. }
@@ -368,7 +372,6 @@ impl<'m> Builder<'m> {
             | vn_tir::TirExprKind::BigIntLit(_)
             | vn_tir::TirExprKind::RangeLit { .. }
             | vn_tir::TirExprKind::TypeArgs(_)
-            | vn_tir::TirExprKind::ObjectRest { .. }
             | vn_tir::TirExprKind::ExtensionCall { .. }
             | vn_tir::TirExprKind::BindExtension { .. } => arg,
         };

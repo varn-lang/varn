@@ -3,7 +3,7 @@ import { Receiver, Task, channel, spawn } from "std:task";
 
 async function churn(turns: int): Task<int> {
     let total = 0;
-    for (let i = 0; i < turns; i++) {
+    for(let i = 0; i < turns; i++) {
         const made = [`x${i}`, `y${i}`];
         await Task.yield();
         total += made.length;
@@ -34,7 +34,7 @@ async function group(n: int, gate: Receiver<str>): Task<str> {
     try {
         const all = await Task.all([slow(gate), fails(n), slow(gate)]);
         return all[0];
-    } catch (e: Error) {
+    } catch(e: Error) {
         return e.message;
     }
 }
@@ -43,14 +43,14 @@ await describe("parked tasks across collections", async () => {
     await it("keeps what a long parked task holds", async () => {
         const gate = channel<str>(1);
         const held: TaskHandle<str>[] = [];
-        for (let i = 0; i < 100; i++) {
+        for(let i = 0; i < 100; i++) {
             held.push(spawn(hold(i, gate.rx)));
         }
         expect(await churn(20000)).toBe(40000);
-        for (let i = 0; i < 100; i++) {
+        for(let i = 0; i < 100; i++) {
             await gate.tx.send(`v${i}`);
         }
-        for (let i = 0; i < 100; i++) {
+        for(let i = 0; i < 100; i++) {
             expect(await held[i]).toBe(`task ${i} v${i}`);
         }
     });
@@ -58,11 +58,11 @@ await describe("parked tasks across collections", async () => {
     await it("keeps the error of a group that is still cleaning up", async () => {
         const gate = channel<str>(1);
         const groups: TaskHandle<str>[] = [];
-        for (let i = 0; i < 60; i++) {
+        for(let i = 0; i < 60; i++) {
             groups.push(spawn(group(i, gate.rx)));
         }
         const noise = spawn(churn(20000));
-        for (let i = 0; i < 60; i++) {
+        for(let i = 0; i < 60; i++) {
             expect(await groups[i]).toBe(`failure ${i}`);
         }
         expect(await noise).toBe(40000);

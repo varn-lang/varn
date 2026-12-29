@@ -23,7 +23,10 @@ impl<'r> Checker<'r> {
             Decl::Interface(interface) => {
                 self.check_interface_this(&interface.body);
                 self.check_builtin_contracts(&interface.extends, bind);
-                self.next_child_scope(bind);
+                if let Some(scope) = self.next_child_scope(bind) {
+                    let (start, end) = (interface.range.start.offset, interface.range.end.offset);
+                    self.record_scope_span(rec, start, end, scope);
+                }
             }
 
             Decl::Extension(ext) => self.check_extension(rec, ext, bind),
@@ -33,6 +36,12 @@ impl<'r> Checker<'r> {
                 if let Some(ns_scope) = self.next_child_scope(bind) {
                     self.cursor.current_scope = ns_scope;
                     self.record_scope(rec, ns.range.start.offset);
+                    self.record_scope_span(
+                        rec,
+                        ns.range.start.offset,
+                        ns.range.end.offset,
+                        ns_scope,
+                    );
                 }
                 self.check_decls(rec, &ns.body, bind);
                 self.cursor.current_scope = saved_scope;
@@ -42,7 +51,7 @@ impl<'r> Checker<'r> {
                 self.check_export(rec, e, bind);
             }
 
-            Decl::TypeAlias(alias) => self.check_type_alias(alias, bind),
+            Decl::TypeAlias(alias) => self.check_type_alias(rec, alias, bind),
 
             Decl::Import(_) => {}
         }

@@ -7,7 +7,7 @@ class Failed extends Error {
 }
 
 function deepest(n: int): int {
-    if (n >= 0) {
+    if(n >= 0) {
         throw new Failed(`failed ${n}`);
     }
     return n;
@@ -20,8 +20,8 @@ function middle(n: int): int {
 function caught(n: int): Error {
     try {
         middle(n);
-    } catch (e) {
-        if (e is Failed) {
+    } catch(e) {
+        if(e is Failed) {
             return e;
         }
     }
@@ -29,7 +29,7 @@ function caught(n: int): Error {
 }
 
 function deep(n: int): int {
-    if (n == 0) {
+    if(n == 0) {
         throw new Failed("bottom");
     }
     return deep(n - 1) + 1;
@@ -60,12 +60,12 @@ await describe("the stack of an error", async () => {
         seen.set(e.stack, 7);
         expect(seen.get(copy) ?? 0).toBe(7);
         let letters = 0;
-        for (const _c of e.stack) {
+        for(const _c of e.stack) {
             letters = letters + 1;
         }
         expect(letters).toBe(copy.length);
         let grown = e.stack;
-        for (let i = 0; i < 50; i++) {
+        for(let i = 0; i < 50; i++) {
             grown = grown + "x";
         }
         expect(grown.length).toBe(copy.length + 50);
@@ -78,8 +78,8 @@ await describe("the stack of an error", async () => {
         const before = `${first.stack}`;
         try {
             throw first;
-        } catch (again) {
-            if (again is Error) {
+        } catch(again) {
+            if(again is Error) {
                 expect(again.stack).toBe(before);
                 expect(again.message).toBe("failed 3");
             }
@@ -91,8 +91,8 @@ await describe("the stack of an error", async () => {
         let stack = "";
         try {
             xs[xs.length + 4];
-        } catch (e) {
-            if (e is RangeError) {
+        } catch(e) {
+            if(e is RangeError) {
                 stack = e.stack;
             }
         }
@@ -103,8 +103,8 @@ await describe("the stack of an error", async () => {
         let stack = "";
         try {
             deep(500);
-        } catch (e) {
-            if (e is Failed) {
+        } catch(e) {
+            if(e is Failed) {
                 stack = e.stack;
             }
         }
@@ -113,14 +113,14 @@ await describe("the stack of an error", async () => {
 
     await it("outlives thousands of errors nobody reads", async () => {
         const kept: Error[] = [];
-        for (let i = 0; i < 30000; i++) {
+        for(let i = 0; i < 30000; i++) {
             const e = caught(i);
-            if (i % 5000 == 0) {
+            if(i % 5000 == 0) {
                 kept.push(e);
             }
         }
         expect(kept.length).toBe(6);
-        for (const e of kept) {
+        for(const e of kept) {
             expect(e.stack.includes("deepest")).toBeTruthy();
             expect(e.message.startsWith("failed ")).toBeTruthy();
         }

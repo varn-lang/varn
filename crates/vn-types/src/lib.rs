@@ -20,6 +20,7 @@ mod sandbox;
 pub mod ssa;
 pub mod str_util;
 pub mod task;
+pub mod type_answers;
 pub mod upvalue;
 pub mod value;
 pub mod vm_value;

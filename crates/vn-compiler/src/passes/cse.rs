@@ -21,6 +21,7 @@ enum Key {
     Binary(u32, u32, u32),
     Unary(u32, u32),
     KindOf(u32),
+    KindTest(u32, vn_core::KindQuery),
     IsNull(u32),
     IsArray(u32),
     TypeTest(u32, u32),
@@ -209,6 +210,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         SsaOp::Binary { op, lhs, rhs } => Key::Binary(bin_tag(*op), id(*lhs), id(*rhs)),
         SsaOp::Unary { op, operand } => Key::Unary(un_tag(*op), id(*operand)),
         SsaOp::KindOf { operand } => Key::KindOf(id(*operand)),
+        SsaOp::KindTest { operand, kind } => Key::KindTest(id(*operand), *kind),
         SsaOp::IsNull { operand } => Key::IsNull(id(*operand)),
         SsaOp::TypeTest { value, class } => Key::TypeTest(id(*value), id(*class)),
         SsaOp::IsArray { operand } => Key::IsArray(id(*operand)),
@@ -263,7 +265,6 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         | SsaOp::BytesSetIndex { .. }
         | SsaOp::MapSetIndex { .. }
         | SsaOp::ArrayPush { .. }
-        | SsaOp::ObjectMerge { .. }
         | SsaOp::MethodCall { .. }
         | SsaOp::InvokeSlot { .. }
         | SsaOp::InterfaceGet { .. }
@@ -275,7 +276,6 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         | SsaOp::BuildTuple { .. }
         | SsaOp::BuildObject { .. }
         | SsaOp::BuildMap { .. }
-        | SsaOp::ObjectRest { .. }
         | SsaOp::ToString { .. }
         | SsaOp::BuildStr { .. }
         | SsaOp::MakeClosure { .. }
@@ -316,8 +316,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }
         | SsaOp::CallNativeSpread { .. }
-        | SsaOp::BuildArraySpread { .. }
-        | SsaOp::BuildObjectSpread { .. } => return None,
+        | SsaOp::BuildArraySpread { .. } => return None,
     })
 }
 

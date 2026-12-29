@@ -1,12 +1,15 @@
 mod chain_queries;
 pub mod classes;
+mod declared;
 pub mod import;
+mod places;
 pub mod position;
 mod resolution;
 mod semantic_db;
 mod symbol_queries;
 mod symbol_view;
 mod types;
+mod written;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -14,7 +17,9 @@ use vn_core::TokenKind;
 use vn_sem::symbol::SymbolKind;
 use vn_sem::types::Type;
 
+pub use declared::Declared;
 pub use import::{import_path_at, named_import_module_at, named_imported_names_at, uri_to_path};
+pub use places::Place;
 pub use semantic_db::SemanticDB;
 pub use symbol_view::SymbolView;
 
@@ -48,6 +53,21 @@ pub struct TokenRecord {
     pub offset: u32,
 
     pub end: u32,
+}
+
+impl TokenRecord {
+    pub fn written_in(source: &str, token: &vn_core::Token) -> Self {
+        let (start, end) = (token.range.start.offset, token.range.end.offset);
+        let line_start = source[..start as usize].rfind('\n').map_or(0, |at| at + 1);
+        Self {
+            kind: token.kind,
+            line: token.range.start.line.saturating_sub(1),
+            col: source[line_start..start as usize].chars().count() as u32,
+            length: source[start as usize..end as usize].chars().count() as u32,
+            offset: start,
+            end,
+        }
+    }
 }
 
 pub fn token_lexeme<'a>(source: &'a str, tok: &TokenRecord) -> &'a str {
@@ -123,6 +143,14 @@ pub struct DocumentState {
 
 pub type DocumentAnalysis = DocumentState;
 
+fn module_uri(module: &str) -> String {
+    if module.starts_with("file://") || vn_core::ModuleKind::of(module).is_some() {
+        module.to_owned()
+    } else {
+        vn_modules::resolver::path_to_uri(module)
+    }
+}
+
 impl DocumentState {
     pub fn members_of(
         &self,
@@ -132,7 +160,10 @@ impl DocumentState {
             SymbolKind::Class
             | SymbolKind::Interface
             | SymbolKind::Enum
-            | SymbolKind::Namespace => self.db.named_type(sym.name()),
+            | SymbolKind::Namespace => match self.db.nominal(sym.ty()) {
+                Some(_) => *sym.ty(),
+                None => self.db.named_type(sym.name()),
+            },
             SymbolKind::Var
             | SymbolKind::Let
             | SymbolKind::Const
@@ -145,7 +176,15 @@ impl DocumentState {
             | SymbolKind::Extension
             | SymbolKind::EnumMember => *sym.ty(),
         };
-        self.members_of_type(&ty)
+        let origin = self.db.nominal(&ty).and_then(|(_, origin)| origin);
+        match self.home_of(origin.as_deref()) {
+            Some(home) => {
+                let mut types = self.db.types_mut();
+                types.absorb(&home.ty_table);
+                vn_checker::get_members_of_type(self.resolver.as_ref(), &ty, &home, &mut types)
+            }
+            None => self.members_of_type(&ty),
+        }
     }
 
     pub fn members_of_type(&self, ty: &Type) -> Vec<vn_sem::semantic_info::ResolvedMemberSummary> {
@@ -185,11 +224,13 @@ impl DocumentState {
                 .or(self.db.bind.arena.get(id).ty.as_ref())
                 .unwrap_or(&symbol_view::UNKNOWN_TY),
             db: &self.db,
+            interner: &self.db.bind.interner,
+            home: None,
         }
     }
 
-    pub fn expr_entry_at_offset(&self, offset: u32) -> Option<&vn_sem::output::TypeEntry> {
-        let ast_id = self.spatial_index.innermost_at(offset)?;
+    pub fn expr_entry_starting_at(&self, start: u32) -> Option<&vn_sem::output::TypeEntry> {
+        let ast_id = self.spatial_index.innermost_starting_at(start)?;
         self.db.expr_table.get(&ast_id)
     }
 
@@ -199,7 +240,8 @@ impl DocumentState {
     }
 
     pub fn resolve_symbol_id_at_offset(&self, offset: u32) -> Option<vn_sem::symbol::SymbolId> {
-        if let Some(entry) = self.expr_entry_at_offset(offset)
+        let token = self.tokens.iter().find(|t| t.offset == offset)?;
+        if let Some(entry) = self.expr_entry_starting_at(offset)
             && let Some(sid) = entry.symbol_id
         {
             return Some(sid);
@@ -209,7 +251,6 @@ impl DocumentState {
         {
             return Some(sid);
         }
-        let token = self.tokens.iter().find(|t| t.offset == offset)?;
         if let Some((sid, _)) = self.db.resolve_at(self.lexeme(token), token.offset) {
             return Some(sid);
         }
@@ -237,15 +278,8 @@ impl DocumentState {
                 .original_name
                 .map(|a| self.name(a).to_owned())
                 .unwrap_or_else(|| name.clone());
-            let origin_uri = if origin_mod.starts_with("file://")
-                || vn_core::ModuleKind::of(origin_mod).is_some()
-            {
-                origin_mod.to_string()
-            } else {
-                vn_modules::resolver::path_to_uri(origin_mod)
-            };
             return Some(SymbolTarget::Global {
-                origin: origin_uri,
+                origin: module_uri(origin_mod),
                 canonical_name,
             });
         }
@@ -258,12 +292,7 @@ impl DocumentState {
             .bindings
             .values()
             .any(|&sid| sid == id);
-        let norm_uri =
-            if self.uri.starts_with("file://") || vn_core::ModuleKind::of(&self.uri).is_some() {
-                self.uri.clone()
-            } else {
-                vn_modules::resolver::path_to_uri(&self.uri)
-            };
+        let norm_uri = module_uri(&self.uri);
 
         if is_global {
             Some(SymbolTarget::Global {
@@ -279,9 +308,11 @@ impl DocumentState {
     }
 
     pub fn symbol_target_at_offset(&self, offset: u32) -> Option<SymbolTarget> {
-        if let Some(token) = self.tokens.iter().find(|t| t.offset == offset)
-            && let Some((parent_name, member)) = self.member_at_pos(token.line, token.col)
-        {
+        let token = self.tokens.iter().find(|t| t.offset == offset)?;
+        if let Some(declared) = self.declaration_at(token) {
+            return Some(declared.target(self));
+        }
+        if let Some((parent_name, member)) = self.member_at_pos(token.line, token.col) {
             return Some(SymbolTarget::Member {
                 parent_name,
                 member_name: member.name.to_string(),

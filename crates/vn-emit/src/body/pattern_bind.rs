@@ -22,9 +22,9 @@ impl<'a> FnEmitter<'a> {
                     res: Resolution::Param(i as u32),
                     span: Span::EMPTY,
                 };
-                let is_null = TirExpr {
+                let is_absent = TirExpr {
                     kind: TirExprKind::Unary {
-                        op: TirUnOp::IsNull,
+                        op: TirUnOp::IsAbsent,
                         operand: Box::new(pvar()),
                     },
                     ty: BackendTy::Bool,
@@ -60,7 +60,7 @@ impl<'a> FnEmitter<'a> {
                 };
                 out.append(&mut self.pending);
                 out.push(TirStmt::If {
-                    cond: is_null,
+                    cond: is_absent,
                     then_body: vec![TirStmt::Expr(assign)],
                     else_body: vec![],
                 });
@@ -111,19 +111,7 @@ impl<'a> FnEmitter<'a> {
                     self.bind_pattern(&prop.value, field, out);
                 }
                 if let Some(rest_pat) = rest {
-                    let skip: Vec<Arc<str>> = properties
-                        .iter()
-                        .map(|p| Arc::from(self.m.interner.resolve(p.key)))
-                        .collect();
-                    let rest_obj = TirExpr {
-                        kind: TirExprKind::ObjectRest {
-                            object: Box::new(src.clone()),
-                            skip_keys: skip,
-                        },
-                        ty: BackendTy::Dynamic(DynReason::Declared),
-                        res: Resolution::None,
-                        span: src.span,
-                    };
+                    let rest_obj = self.remaining_fields(&src, rest_pat.range().start.offset);
                     self.bind_pattern(rest_pat, rest_obj, out);
                 }
             }
@@ -190,7 +178,7 @@ impl<'a> FnEmitter<'a> {
             .as_ref()
             .and_then(|els| els.get(i).copied())
             .unwrap_or_else(|| match src.ty.non_nullable(self.tt) {
-                BackendTy::Array(e) => self.tt.get(e),
+                BackendTy::Array(e, _) => self.tt.get(e),
                 BackendTy::Str => BackendTy::Str,
                 BackendTy::Unique(..)
                 | BackendTy::Literal(_)
@@ -298,7 +286,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
@@ -330,7 +318,7 @@ impl<'a> FnEmitter<'a> {
             | t @ BackendTy::Bytes
             | t @ BackendTy::Decimal
             | t @ BackendTy::BigInt
-            | t @ BackendTy::Array(_)
+            | t @ BackendTy::Array(..)
             | t @ BackendTy::Map(..)
             | t @ BackendTy::Set(_)
             | t @ BackendTy::Range(_)

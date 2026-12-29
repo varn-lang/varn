@@ -1,8 +1,11 @@
-use crate::document::DocumentState;
+use crate::document::{DocumentState, SymbolView};
+use crate::util::kinds::to_completion_kind;
 use rustc_hash::FxHashSet;
+use std::sync::Arc;
 use tower_lsp_f::lsp_types::{CompletionItem, CompletionItemKind, InsertTextFormat};
 use vn_core::TokenKind;
 use vn_sem::semantic_info::{ResolvedMemberKind, ResolvedMemberSummary};
+use vn_sem::symbol::SymbolKind;
 use vn_sem::types::DeclKind;
 use vn_sem::types::Type;
 
@@ -30,11 +33,49 @@ pub fn build_member_completions(
         .collect();
     members.sort_by(|a, b| a.name.cmp(&b.name));
     let mut seen = FxHashSet::default();
-    members
-        .iter()
-        .filter(|m| seen.insert(m.name.clone()))
-        .map(|m| summary_to_completion_item(state, m, use_snippets, prefix))
-        .collect()
+    let mut items = Vec::new();
+    if !is_instance {
+        for declared in state.members_declared_in(&ty) {
+            let view = declared.view(state);
+            if seen.insert(Arc::from(view.name())) {
+                items.push(declared_item(state, view, use_snippets, prefix));
+            }
+        }
+    }
+    items.extend(
+        members
+            .iter()
+            .filter(|m| seen.insert(m.name.clone()))
+            .map(|m| summary_to_completion_item(state, m, use_snippets, prefix)),
+    );
+    items
+}
+
+fn declared_item(
+    state: &DocumentState,
+    view: SymbolView<'_>,
+    use_snippets: bool,
+    prefix: &str,
+) -> CompletionItem {
+    let name = view.name();
+    let called = use_snippets && view.kind() == SymbolKind::Function;
+    CompletionItem {
+        label: name.to_owned(),
+        kind: Some(to_completion_kind(view.kind())),
+        detail: (!state.db.is_unknown(view.ty())).then(|| view.ty_text()),
+        insert_text: Some(if called {
+            format!("{name}($0)")
+        } else {
+            name.to_owned()
+        }),
+        insert_text_format: called.then_some(InsertTextFormat::Snippet),
+        sort_text: Some(format!(
+            "{}_{}_{name}",
+            super::scope::scope_group(view.kind()),
+            super::scope::prefix_boost(name, prefix)
+        )),
+        ..Default::default()
+    }
 }
 
 fn unwrap_class_object(state: &DocumentState, info: ReceiverInfo) -> (Type, bool) {

@@ -10,7 +10,7 @@ pub fn parse_struct_decl(s: &mut TokenStream, decorators: Vec<Decorator>) -> PRe
     let range = s.range();
     s.expect(TokenKind::Struct)?;
 
-    let id_offset = s.token().range.start.offset;
+    let id_at = s.token().range.start;
     let id = s.expect_id()?;
     let type_params = if s.check(TokenKind::LAngle) {
         parse_type_params(s)?
@@ -127,7 +127,7 @@ pub fn parse_struct_decl(s: &mut TokenStream, decorators: Vec<Decorator>) -> PRe
     Ok(ClassDecl {
         id: Some(id),
         ast_id: s.next_ast_id(),
-        id_offset,
+        id_at,
         type_params,
         super_class: None,
         super_type_args: vec![],

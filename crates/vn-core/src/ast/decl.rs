@@ -5,7 +5,7 @@ use super::operators::{Modifiers, Visibility};
 use super::pattern::Param;
 use super::stmt::VariableDecl;
 use super::types::{Decorator, TypeNode, TypeParam};
-use crate::source::SourceRange;
+use crate::source::{SourceLocation, SourceRange};
 
 #[derive(Clone, Debug)]
 pub enum Decl {
@@ -75,7 +75,7 @@ pub struct FunctionDecl {
     pub id: Atom,
     pub ast_id: AstId,
 
-    pub id_offset: u32,
+    pub id_at: SourceLocation,
     pub type_params: Vec<TypeParam>,
     pub params: Vec<Param>,
     pub return_type: Option<TypeNode>,
@@ -90,7 +90,7 @@ pub struct ClassDecl {
     pub id: Option<Atom>,
     pub ast_id: AstId,
 
-    pub id_offset: u32,
+    pub id_at: SourceLocation,
     pub type_params: Vec<TypeParam>,
     pub super_class: Option<ExprId>,
     pub super_type_args: Vec<TypeNode>,
@@ -159,6 +159,32 @@ pub enum ClassMember {
     },
 }
 
+impl ClassMember {
+    pub fn signature_range(&self) -> SourceRange {
+        match self {
+            ClassMember::Constructor { range, .. } => *range,
+            ClassMember::Method {
+                key_range, range, ..
+            }
+            | ClassMember::Property {
+                key_range, range, ..
+            }
+            | ClassMember::Getter {
+                key_range, range, ..
+            }
+            | ClassMember::Setter {
+                key_range, range, ..
+            }
+            | ClassMember::Field {
+                key_range, range, ..
+            } => SourceRange {
+                start: key_range.end,
+                end: range.end,
+            },
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct PositionalConstructor {
     pub params: Vec<Param>,
@@ -225,7 +251,7 @@ impl ClassDecl {
 #[derive(Clone, Debug)]
 pub struct InterfaceDecl {
     pub id: Atom,
-    pub id_offset: u32,
+    pub id_at: SourceLocation,
     pub ast_id: AstId,
     pub type_params: Vec<TypeParam>,
     pub extends: Vec<TypeNode>,
@@ -233,7 +259,7 @@ pub struct InterfaceDecl {
     pub range: SourceRange,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[allow(clippy::large_enum_variant)]
 pub enum InterfaceMember {
     Property {
@@ -265,7 +291,7 @@ pub enum InterfaceMember {
 #[derive(Clone, Debug)]
 pub struct TypeAliasDecl {
     pub id: Atom,
-    pub id_offset: u32,
+    pub id_at: SourceLocation,
     pub ast_id: AstId,
     pub type_params: Vec<TypeParam>,
     pub alias: TypeNode,
@@ -275,7 +301,7 @@ pub struct TypeAliasDecl {
 #[derive(Clone, Debug)]
 pub struct EnumDecl {
     pub id: Atom,
-    pub id_offset: u32,
+    pub id_at: SourceLocation,
     pub ast_id: AstId,
     pub type_params: Vec<TypeParam>,
     pub implements: Vec<TypeNode>,
@@ -305,10 +331,16 @@ pub struct EnumField {
     pub range: SourceRange,
 }
 
+impl EnumField {
+    pub fn positional_name(index: usize) -> String {
+        format!("value{index}")
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct NamespaceDecl {
     pub id: Atom,
-    pub id_offset: u32,
+    pub id_at: SourceLocation,
     pub ast_id: AstId,
     pub body: Vec<Decl>,
     pub is_declare: bool,

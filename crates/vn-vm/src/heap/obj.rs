@@ -12,11 +12,11 @@ use vn_types::{
 #[derive(Debug)]
 #[repr(u8)]
 pub enum HeapObj {
-    Str(TextKey, HeapStr),
-    Array(VmArray),
+    Str(TextKey, HeapStr) = vn_types::cell::CELL_KIND_TEXT,
+    Array(VmArray) = vn_types::cell::CELL_KIND_ARRAY,
     Tuple(VmArray),
     Object(ObjRef),
-    Buffer(vn_types::VmBuffer),
+    Buffer(vn_types::VmBuffer) = vn_types::cell::CELL_KIND_BYTES,
 
     Module(Rc<ModuleObj>),
 
@@ -25,13 +25,13 @@ pub enum HeapObj {
     Class(Rc<ClassObj>),
     NativeFn(NativeFn, &'static str, u64),
     BoundMethod(Box<BoundMethod>),
-    Map(MapRef),
-    Set(SetRef),
+    Map(MapRef) = vn_types::cell::CELL_KIND_MAP,
+    Set(SetRef) = vn_types::cell::CELL_KIND_SET,
     Task(crate::task::TaskStart),
     TaskHandle(Rc<crate::task::TaskCell>),
     Range(RangeData),
-    BigInt(Box<num_bigint::BigInt>),
-    Decimal(Box<bigdecimal::BigDecimal>),
+    BigInt(Box<num_bigint::BigInt>) = vn_types::cell::CELL_KIND_BIGINT,
+    Decimal(Box<bigdecimal::BigDecimal>) = vn_types::cell::CELL_KIND_DECIMAL,
     Generator(Rc<crate::generator::GenState>),
     Spread(VmValue),
     Upvalue(crate::closure::UpvalueCell),
@@ -58,7 +58,6 @@ impl HeapObj {
             | HeapObj::Decimal(_)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
-            | HeapObj::Object(_)
             | HeapObj::Buffer(_)
             | HeapObj::Module(_)
             | HeapObj::FrozenModule(_)
@@ -68,7 +67,10 @@ impl HeapObj {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_) => STATE_NEEDS_DROP,
-            HeapObj::NativeFn(..) | HeapObj::Spread(_) | HeapObj::Upvalue(_) => 0,
+            HeapObj::Object(_)
+            | HeapObj::NativeFn(..)
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => 0,
         }
     }
 

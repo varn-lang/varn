@@ -1,8 +1,10 @@
 import { describe, it, expect } from "std:test";
 
 class Node {
-  value: int;
-  constructor(value: int) { this.value = value; }
+    value: int;
+    constructor(value: int) {
+        this.value = value;
+    }
 }
 
 const table: int[] = [1, 2, 3, 4];
@@ -10,57 +12,66 @@ let counter = 0;
 let current = new Node(1);
 
 function bump(): int {
-  counter = counter + 1;
-  current = new Node(counter * 10);
-  return counter;
+    counter = counter + 1;
+    current = new Node(counter * 10);
+    return counter;
 }
 
 function sumWithCalls(n: int): int {
-  let total = 0;
-  for (let i = 0; i < n; i++) {
-    const before = counter;
-    const after = bump();
-    total = total + (after - before) * table[i & 3] + (counter - after) + current.value - after * 10;
-  }
-  return total;
+    let total = 0;
+    for(let i = 0; i < n; i++) {
+        const before = counter;
+        const after = bump();
+        total =
+            total +
+                (after - before) * table[i & 3] +
+                (counter - after) +
+                current.value -
+                after * 10;
+    }
+    return total;
 }
 
-async function settle(): Task<int> { return 1; }
+async function settle(): Task<int> {
+    return 1;
+}
 
 async function sumWithAwait(n: int): Task<int> {
-  let total = 0;
-  for (let i = 0; i < n; i++) {
-    const seen = counter;
-    bump();
-    await settle();
-    total = total + counter - seen + table[i & 3];
-  }
-  return total;
+    let total = 0;
+    for(let i = 0; i < n; i++) {
+        const seen = counter;
+        bump();
+        await settle();
+        total = total + counter - seen + table[i & 3];
+    }
+    return total;
 }
 
 function localClass(n: int): int {
-  let total = 0;
-  for (let i = 0; i < n; i++) {
-    class Inner {
-      v: int;
-      constructor(v: int) { this.v = v; }
+    let total = 0;
+    for(let i = 0; i < n; i++) {
+        class Inner {
+            v: int;
+            constructor(v: int) {
+                this.v = v;
+            }
+        }
+        total = total + new Inner(i).v + bump() - counter;
     }
-    total = total + new Inner(i).v + bump() - counter;
-  }
-  return total;
+    return total;
 }
 
 await describe("module variables read in a loop that calls", async () => {
-  await it("shows every new value of a reassigned one", async () => {
-    expect(sumWithCalls(400)).toBe(1000);
-    expect(sumWithCalls(4000)).toBe(10000);
-  });
+    await it("shows every new value of a reassigned one", async () => {
+        expect(sumWithCalls(400)).toBe(1000);
+        expect(sumWithCalls(4000)).toBe(10000);
+    });
 
-  await it("shows them after a suspension too", async () => {
-    expect(await sumWithAwait(400)).toBe(1400);
-  });
+    await it("shows them after a suspension too", async () => {
+        expect(await sumWithAwait(400)).toBe(1400);
+    });
 
-  await it("finds a class declared in the loop on every pass", async () => {
-    expect(localClass(1000)).toBe(499500);
-  });
+    await it("finds a class declared in the loop on every pass", async () => {
+        expect(localClass(1000)).toBe(499500);
+    });
 });

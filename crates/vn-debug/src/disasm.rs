@@ -262,6 +262,14 @@ fn disassemble(code: &CodeBytes, helpers: &JitHelpers, start: usize, end: usize)
             },
         });
     }
+    let is_padding = |decoded: &Decoded| {
+        code.bytes[decoded.offset as usize..end]
+            .iter()
+            .all(|byte| *byte == 0)
+    };
+    while out.last().is_some_and(is_padding) {
+        out.pop();
+    }
     let steps: Vec<&Step> = out.iter().map(|decoded| &decoded.step).collect();
     let notes = annotate_calls(&steps);
     for (decoded, note) in out.iter_mut().zip(notes) {

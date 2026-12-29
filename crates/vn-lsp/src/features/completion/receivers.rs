@@ -83,6 +83,16 @@ pub fn dot_receiver(
         return miss("lone-dot", String::new());
     }
 
+    if let Some(scope) = state.scope_named_at(&state.tokens[dot_pos - 1]) {
+        return hit(
+            state,
+            "declared-scope",
+            &state.tokens[dot_pos - 1],
+            scope,
+            false,
+        );
+    }
+
     let after: Vec<_> = state
         .tokens
         .iter()
@@ -153,7 +163,7 @@ pub fn dot_receiver(
         }
     }
 
-    if let Some(entry) = state.expr_entry_at_offset(before.offset) {
+    if let Some(entry) = state.expr_entry_starting_at(before.offset) {
         let is_instance = !entry
             .symbol_id
             .filter(|s| *s < state.db.bind.arena.len())
@@ -199,7 +209,7 @@ fn dot_receiver_source_fallback(
         .max_by_key(|t| (t.offset, t.col))?;
 
     if receiver_tok.kind == TokenKind::RParen || receiver_tok.kind == TokenKind::RBracket {
-        let entry = state.expr_entry_at_offset(receiver_tok.offset)?;
+        let entry = state.expr_entry_ending_at(receiver_tok.end)?;
         let is_instance = !entry
             .symbol_id
             .filter(|s| *s < state.db.bind.arena.len())

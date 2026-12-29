@@ -27,6 +27,7 @@ impl<'a> FnEmitter<'a> {
             | TirExprKind::VariantName { .. }
             | TirExprKind::VariantPayload { .. }
             | TirExprKind::TypeTest { .. }
+            | TirExprKind::KindTest { .. }
             | TirExprKind::DynamicTypeTest { .. }
             | TirExprKind::ShapeTest { .. }
             | TirExprKind::Cast { .. }
@@ -44,7 +45,6 @@ impl<'a> FnEmitter<'a> {
             | TirExprKind::BigIntLit(_)
             | TirExprKind::RangeLit { .. }
             | TirExprKind::TypeArgs(_)
-            | TirExprKind::ObjectRest { .. }
             | TirExprKind::ExtensionCall { .. }
             | TirExprKind::BindExtension { .. } => self.hoist(e),
         }
@@ -87,6 +87,7 @@ impl<'a> FnEmitter<'a> {
             | other @ TirExprKind::VariantName { .. }
             | other @ TirExprKind::VariantPayload { .. }
             | other @ TirExprKind::TypeTest { .. }
+            | other @ TirExprKind::KindTest { .. }
             | other @ TirExprKind::DynamicTypeTest { .. }
             | other @ TirExprKind::ShapeTest { .. }
             | other @ TirExprKind::Cast { .. }
@@ -104,7 +105,6 @@ impl<'a> FnEmitter<'a> {
             | other @ TirExprKind::BigIntLit(_)
             | other @ TirExprKind::RangeLit { .. }
             | other @ TirExprKind::TypeArgs(_)
-            | other @ TirExprKind::ObjectRest { .. }
             | other @ TirExprKind::ExtensionCall { .. }
             | other @ TirExprKind::BindExtension { .. } => other,
         };

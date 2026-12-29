@@ -300,11 +300,10 @@ pub fn set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> V
             } else {
                 ""
             };
-            if !key_str.is_empty() {
-                o.set_field_str(key_str, val);
-            } else {
-                let key_s = heap.str_repr(key);
-                o.set_field_str(&key_s, val);
+            if !o.set(key_str, val) {
+                return Err(RuntimeError::new(format!(
+                    "cannot set property '{key_str}': no such field"
+                )));
             }
             heap.write_barrier(heap_idx, val);
             Ok(())

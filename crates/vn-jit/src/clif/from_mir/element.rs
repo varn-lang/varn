@@ -1,14 +1,15 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::{FunctionBuilder, Variable};
 use vn_core::ArrayStorage;
-use vn_types::mir::{MirTy, ViewKind};
+use vn_types::mir::{MirTy, RefShape, ViewKind};
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::ValueId;
 
 use super::super::emit::{
-    array_disc, box_int, emit_array_payload, is_past_the_barrier, HEAP_KIND, KIND_MASK,
+    array_disc, box_int, emit_array_payload, is_past_the_barrier, trusted_array_payload, HEAP_KIND,
+    KIND_MASK,
 };
 use super::arrays::ElemCodegen;
 use super::{exceptions, heap, load_value, Ctx, Out};
@@ -25,6 +26,7 @@ pub(crate) struct ElementView {
 
 pub(crate) struct Views {
     elements: BTreeMap<ValueId, ElementView>,
+    settled: BTreeSet<ValueId>,
 }
 
 impl Views {
@@ -42,12 +44,43 @@ impl Views {
                 );
             }
         }
-        Views { elements }
+        Views {
+            elements,
+            settled: views_of_settled_storage(mir),
+        }
     }
 
     pub(super) fn element(&self, view: ValueId) -> Option<ElementView> {
         self.elements.get(&view).copied()
     }
+
+    fn is_settled(&self, view: ValueId) -> bool {
+        self.settled.contains(&view)
+    }
+}
+
+fn views_of_settled_storage(mir: &MirProto) -> BTreeSet<ValueId> {
+    let mut settled = BTreeSet::new();
+    for inst in mir.blocks.iter().flat_map(|blk| &blk.insts) {
+        if let (Some(view), MirOp::ArrayView { array, .. }) = (inst.def(), &inst.op)
+            && let Some(storage) = settled_storage(mir, *array)
+            && mir.values[view.0 as usize].ty == MirTy::View(ViewKind::Array(storage))
+        {
+            settled.insert(view);
+        }
+    }
+    settled
+}
+
+fn settled_storage(mir: &MirProto, array: ValueId) -> Option<ArrayStorage> {
+    let MirTy::Ref {
+        shape: RefShape::Array(held),
+        nullable: false,
+    } = mir.values[array.0 as usize].ty
+    else {
+        return None;
+    };
+    held.settled.then_some(held.storage)
 }
 
 struct Target {
@@ -85,14 +118,39 @@ pub(super) fn emit_view(
         .element(view)
         .ok_or("from_mir: view without variables")?;
     let obj = heap::boxed_value(b, ctx, values, array)?;
+    if kind == ViewKind::Text {
+        let bytes = super::text::open(b, ctx, obj);
+        b.def_var(vars.data, bytes.data);
+        b.def_var(vars.len, bytes.len);
+        b.def_var(vars.disc, bytes.known);
+        return Ok(());
+    }
+    if let (true, ViewKind::Array(storage)) = (ctx.views.is_settled(view), kind) {
+        let payload = trusted_array_payload(b, obj, &ctx.helpers.array_layout);
+        let (data, len) = extent(b, ctx, payload);
+        let disc = b.ins().iconst(types::I64, i64::from(storage.bits()));
+        b.def_var(vars.data, data);
+        b.def_var(vars.len, len);
+        b.def_var(vars.disc, disc);
+        return Ok(());
+    }
     let absent = cold_block(b);
     let done = b.create_block();
     for _ in 0..3 {
         b.append_block_param(done, types::I64);
     }
     let target = match kind {
-        ViewKind::Array(storage) => array_target(b, ctx, obj, storage, absent),
+        ViewKind::Array(storage) => {
+            let lay = &ctx.helpers.array_layout;
+            let payload = if is_surely_indexable(ctx.mir, array) {
+                trusted_array_payload(b, obj, lay)
+            } else {
+                emit_array_payload(b, obj, lay, absent)
+            };
+            array_target(b, ctx, payload, storage, absent)
+        }
         ViewKind::Bytes => bytes_target(b, ctx, obj, absent),
+        ViewKind::Text => return Err("from_mir: a text opens through its own view".into()),
     };
     b.ins().jump(
         done,
@@ -109,15 +167,18 @@ pub(super) fn emit_view(
     Ok(())
 }
 
-fn array_target(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    obj: Value,
-    want: ArrayStorage,
-    absent: Block,
-) -> Target {
+pub(super) fn is_surely_indexable(mir: &MirProto, array: ValueId) -> bool {
+    matches!(
+        mir.values[array.0 as usize].ty,
+        MirTy::Ref {
+            shape: RefShape::Array(_) | RefShape::Tuple,
+            nullable: false,
+        }
+    )
+}
+
+fn extent(b: &mut FunctionBuilder, ctx: &Ctx<'_>, payload: Value) -> (Value, Value) {
     let lay = &ctx.helpers.array_layout;
-    let payload = emit_array_payload(b, obj, lay, absent);
     let m = MemFlagsData::trusted();
     let data = b
         .ins()
@@ -125,6 +186,18 @@ fn array_target(
     let len = b
         .ins()
         .load(types::I64, m, payload, lay.elems_len_off as i32);
+    (data, len)
+}
+
+fn array_target(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    payload: Value,
+    want: ArrayStorage,
+    absent: Block,
+) -> Target {
+    let lay = &ctx.helpers.array_layout;
+    let (data, len) = extent(b, ctx, payload);
     let disc = array_disc(b, payload, lay);
     let mut fits = b
         .ins()
@@ -135,12 +208,10 @@ fn array_target(
             .icmp_imm_u(IntCC::Equal, disc, i64::from(ArrayStorage::Ref.bits()));
         fits = b.ins().bor(fits, is_ref);
     }
-    let zero = b.ins().iconst(types::I64, 0);
-    Target {
-        data: b.ins().select(fits, data, zero),
-        len: b.ins().select(fits, len, zero),
-        disc,
-    }
+    let usable = b.create_block();
+    b.ins().brif(fits, usable, &[], absent, &[]);
+    b.switch_to_block(usable);
+    Target { data, len, disc }
 }
 
 fn bytes_target(b: &mut FunctionBuilder, ctx: &Ctx<'_>, obj: Value, absent: Block) -> Target {
@@ -199,6 +270,11 @@ fn address(
     Ok((data, disc))
 }
 
+fn yields_its_declared_type(ctx: &Ctx<'_>, array: ValueId, dest: Option<ValueId>) -> bool {
+    is_surely_indexable(ctx.mir, array)
+        && dest.is_some_and(|dest| ctx.mir.value_ty(dest) != SlotKind::Dynamic)
+}
+
 pub(super) fn emit_load(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
@@ -215,7 +291,7 @@ pub(super) fn emit_load(
     b.append_block_param(merge, want.widened_ty());
 
     let (data, disc) = address(b, ctx, access, key, slow)?;
-    if want == ArrayStorage::Boxed {
+    if want == ArrayStorage::Boxed && !ctx.views.is_settled(access.view) {
         let wide = b.create_block();
         let by_ref = b.create_block();
         let is_boxed = b
@@ -250,7 +326,12 @@ pub(super) fn emit_load(
     let result = crate::clif::emit::load_native_result(b, ctx.helpers, exec_ctx);
     let result = match dest {
         Some(dest) if want == ArrayStorage::Ref => {
-            heap::unbox_checked(b, ctx, ctx.mir.value_ty(dest), result)?
+            let kind = ctx.mir.value_ty(dest);
+            if is_surely_indexable(ctx.mir, access.array) {
+                heap::unbox_dest(b, kind, result)?
+            } else {
+                heap::unbox_checked(b, ctx, kind, result)?
+            }
         }
         Some(_) | None => want.unbox_elem(b, result),
     };
@@ -261,6 +342,11 @@ pub(super) fn emit_load(
     let loaded = b.block_params(merge)[0];
     Ok(match kind {
         ViewKind::Array(ArrayStorage::Ref) => Out::Trusted(loaded),
+        ViewKind::Array(ArrayStorage::Boxed)
+            if yields_its_declared_type(ctx, access.array, dest) =>
+        {
+            Out::Trusted(loaded)
+        }
         ViewKind::Array(ArrayStorage::Boxed) => Out::Boxed(loaded),
         ViewKind::Array(
             ArrayStorage::Int
@@ -276,7 +362,7 @@ pub(super) fn emit_load(
             | ArrayStorage::F32
             | ArrayStorage::U64,
         ) => Out::Native(loaded),
-        ViewKind::Bytes => {
+        ViewKind::Bytes | ViewKind::Text => {
             if dest.is_some_and(|d| ctx.mir.value_ty(d) == SlotKind::Int) {
                 Out::Native(loaded)
             } else {
@@ -313,6 +399,25 @@ pub(super) fn emit_store(
     Ok(())
 }
 
+fn settled_for(mir: &MirProto, array: ValueId, value: ValueId) -> Option<ArrayStorage> {
+    settled_storage(mir, array).filter(|storage| match storage {
+        ArrayStorage::Ref => mir.value_ty(value) == SlotKind::Ref,
+        ArrayStorage::Boxed => true,
+        ArrayStorage::Int
+        | ArrayStorage::Float
+        | ArrayStorage::Char
+        | ArrayStorage::Bool
+        | ArrayStorage::I8
+        | ArrayStorage::U8
+        | ArrayStorage::I16
+        | ArrayStorage::U16
+        | ArrayStorage::I32
+        | ArrayStorage::U32
+        | ArrayStorage::F32
+        | ArrayStorage::U64 => false,
+    })
+}
+
 pub(super) fn emit_tagged_store(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
@@ -327,7 +432,11 @@ pub(super) fn emit_tagged_store(
     let merge = b.create_block();
     let obj = heap::boxed_value(b, ctx, values, array)?;
     let raw = heap::boxed_value(b, ctx, values, value)?;
-    let payload = emit_array_payload(b, obj, lay, slow);
+    let payload = if is_surely_indexable(ctx.mir, array) {
+        trusted_array_payload(b, obj, lay)
+    } else {
+        emit_array_payload(b, obj, lay, slow)
+    };
     let len = b
         .ins()
         .load(types::I64, flags, payload, lay.elems_len_off as i32);
@@ -342,31 +451,38 @@ pub(super) fn emit_tagged_store(
     let data = b
         .ins()
         .load(types::I64, flags, payload, lay.elems_ptr_off as i32);
-    let disc = array_disc(b, payload, lay);
-    let wide = b.create_block();
-    let narrow = b.create_block();
-    let is_boxed = b
-        .ins()
-        .icmp_imm_u(IntCC::Equal, disc, i64::from(ArrayStorage::Boxed.bits()));
-    b.ins().brif(is_boxed, wide, &[], narrow, &[]);
-
-    b.switch_to_block(narrow);
-    let holds_refs = b
-        .ins()
-        .icmp_imm_u(IntCC::Equal, disc, i64::from(ArrayStorage::Ref.bits()));
-    let (tag, _) = b.ins().isplit(raw);
-    let kind = b.ins().band_imm_u(tag, KIND_MASK);
-    let is_ref = b.ins().icmp_imm_u(IntCC::Equal, kind, HEAP_KIND);
-    let fits = b.ins().band(holds_refs, is_ref);
-    let by_ref = b.create_block();
-    b.ins().brif(fits, by_ref, &[], slow, &[]);
-
-    for (block, storage) in [(wide, ArrayStorage::Boxed), (by_ref, ArrayStorage::Ref)] {
-        b.switch_to_block(block);
+    let put = |b: &mut FunctionBuilder, storage: ArrayStorage| {
         let offset = b.ins().ishl_imm_u(key, storage.scale());
         let at = b.ins().iadd(data, offset);
         storage.store(b, raw, at);
         b.ins().jump(merge, &[]);
+    };
+    if let Some(storage) = settled_for(ctx.mir, array, value) {
+        put(b, storage);
+    } else {
+        let disc = array_disc(b, payload, lay);
+        let wide = b.create_block();
+        let narrow = b.create_block();
+        let is_boxed =
+            b.ins()
+                .icmp_imm_u(IntCC::Equal, disc, i64::from(ArrayStorage::Boxed.bits()));
+        b.ins().brif(is_boxed, wide, &[], narrow, &[]);
+
+        b.switch_to_block(narrow);
+        let holds_refs =
+            b.ins()
+                .icmp_imm_u(IntCC::Equal, disc, i64::from(ArrayStorage::Ref.bits()));
+        let (tag, _) = b.ins().isplit(raw);
+        let kind = b.ins().band_imm_u(tag, KIND_MASK);
+        let is_ref = b.ins().icmp_imm_u(IntCC::Equal, kind, HEAP_KIND);
+        let fits = b.ins().band(holds_refs, is_ref);
+        let by_ref = b.create_block();
+        b.ins().brif(fits, by_ref, &[], slow, &[]);
+
+        b.switch_to_block(wide);
+        put(b, ArrayStorage::Boxed);
+        b.switch_to_block(by_ref);
+        put(b, ArrayStorage::Ref);
     }
 
     b.switch_to_block(slow);

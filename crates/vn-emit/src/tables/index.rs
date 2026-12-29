@@ -19,6 +19,7 @@ pub struct NameIndex {
     type_params: rustc_hash::FxHashSet<Arc<str>>,
     declared_params: FxHashMap<Arc<str>, Vec<Arc<str>>>,
     shapes: FxHashMap<vn_sem::types::Type, (usize, vn_sem::output::ResolvedShape)>,
+    reduced_unions: FxHashMap<vn_sem::types::TyListId, Vec<vn_sem::types::CheckerTyId>>,
 }
 
 impl NameIndex {
@@ -115,6 +116,11 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                 .aliases
                 .insert(Arc::from(bind.interner.resolve(symbol.name)), target);
         }
+    }
+    for union in &desugar.reduced_unions {
+        names
+            .reduced_unions
+            .insert(union.members, union.kept.clone());
     }
     for (index, shape) in desugar.shapes.iter().enumerate() {
         names.shapes.insert(shape.ty, (index, shape.clone()));

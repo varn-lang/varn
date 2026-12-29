@@ -99,8 +99,6 @@ pub(crate) fn exec_control_calls_op(
         | OpCode::BuildObjectWithShape
         | OpCode::GetIndex
         | OpCode::SetIndex
-        | OpCode::ObjectRest
-        | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod
         | OpCode::IfaceGet
@@ -125,6 +123,7 @@ pub(crate) fn exec_control_calls_op(
         | OpCode::AllocInstance
         | OpCode::BindMethod
         | OpCode::KindOf
+        | OpCode::KindTest
         | OpCode::TypeTest
         | OpCode::In
         | OpCode::IsNull

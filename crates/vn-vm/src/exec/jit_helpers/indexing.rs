@@ -177,47 +177,6 @@ pub(crate) unsafe extern "C" fn jit_array_set_fast(
             ctx_ref.heap.map_store(obj, key, val);
             return;
         }
-        if let Some(crate::heap::HeapObj::Object(o)) = ctx_ref.heap.get(heap_idx) {
-            let o = *o;
-            let mut buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
-            let key_str = if key.is_sso() {
-                Some(key.sso_as_str(&mut buf))
-            } else if key.is_heap() {
-                match ctx_ref.heap.get(key.as_heap()) {
-                    Some(crate::heap::HeapObj::Str(_, s)) => Some(s.as_str()),
-                    Some(
-                        crate::heap::HeapObj::Array(_)
-                        | crate::heap::HeapObj::Tuple(_)
-                        | crate::heap::HeapObj::Object(_)
-                        | crate::heap::HeapObj::Buffer(_)
-                        | crate::heap::HeapObj::Module(_)
-                        | crate::heap::HeapObj::FrozenModule(_)
-                        | crate::heap::HeapObj::VmClosure(_)
-                        | crate::heap::HeapObj::Class(_)
-                        | crate::heap::HeapObj::NativeFn(..)
-                        | crate::heap::HeapObj::BoundMethod(_)
-                        | crate::heap::HeapObj::Map(_)
-                        | crate::heap::HeapObj::Set(_)
-                        | crate::heap::HeapObj::Task(_)
-                        | crate::heap::HeapObj::TaskHandle(_)
-                        | crate::heap::HeapObj::Range(_)
-                        | crate::heap::HeapObj::BigInt(_)
-                        | crate::heap::HeapObj::Decimal(_)
-                        | crate::heap::HeapObj::Generator(_)
-                        | crate::heap::HeapObj::Spread(_)
-                        | crate::heap::HeapObj::Upvalue(_),
-                    )
-                    | None => None,
-                }
-            } else {
-                None
-            };
-            if let Some(ks) = key_str {
-                o.set_field_str(ks, val);
-                ctx_ref.heap.write_barrier(heap_idx, val);
-                return;
-            }
-        }
     }
 
     let ctx_ref = unsafe { &mut *ctx };

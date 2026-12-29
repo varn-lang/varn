@@ -5,6 +5,7 @@ use vn_sem::symbol::SymbolKind;
 
 impl<'r> Binder<'r> {
     pub(crate) fn bind_stmts(&mut self, stmts: &[StmtId]) {
+        self.announce_types(stmts);
         let hoisted = self.hoist_type_aliases(stmts);
         for &stmt in stmts {
             if !hoisted.contains(&stmt) {

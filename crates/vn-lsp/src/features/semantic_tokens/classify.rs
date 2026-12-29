@@ -51,6 +51,11 @@ pub fn resolve_token(state: &DocumentState, tok: &TokenRecord, ctx: &TokenContex
         return Some(TT_NUMBER);
     }
 
+    if let Some(declaration) = &ctx.declaration {
+        let view = declaration.view(state);
+        return Some(tt_from_symbol(state, view.kind(), view.ty(), false));
+    }
+
     if ctx.enum_member_declaration {
         return Some(TT_ENUM_MEMBER);
     }
@@ -175,11 +180,7 @@ pub fn resolve_token(state: &DocumentState, tok: &TokenRecord, ctx: &TokenContex
     }
 
     if ctx.in_specifier_list
-        && let Some(kind) = state
-            .symbol_map
-            .get(state.lexeme(tok))
-            .copied()
-            .or(ctx.specifier_kind)
+        && let Some(kind) = state.symbol_map.get(state.lexeme(tok)).copied()
     {
         return Some(symbol_tt(state, kind, None, false));
     }

@@ -1,4 +1,3 @@
-use super::packed::for_storage;
 use super::{ArrayRepr, BoxedElems, CellVec, Packed, VmArray, VmValue};
 use crate::memory::ExternalLedger;
 use vn_core::ArrayStorage;
@@ -111,33 +110,13 @@ impl VmArray {
             self.repr_mut(),
             items => push_packed(items, val),
             boxed(boxed) => {
-                let holds_items = !boxed.items.is_empty();
-                if holds_items {
-                    push_vec(&mut boxed.items, self.sealed(val));
-                }
-                holds_items
+                push_vec(&mut boxed.items, self.sealed(val));
+                true
             },
         );
         if !pushed {
-            self.push_repr_change(val);
-        }
-    }
-
-    #[cold]
-    fn push_repr_change(&self, val: VmValue) {
-        if self.repr().storage() != ArrayStorage::Boxed {
             self.migrate_to_boxed().push(self.sealed(val));
-            return;
         }
-        let storage = ArrayRepr::infer_storage(&[val]);
-        for_storage!(
-            storage,
-            Elem => {
-                ExternalLedger::grow(std::mem::size_of::<Elem>());
-                self.replace(ArrayRepr::from_storage_owned(storage, vec![val]));
-            },
-            boxed => self.migrate_to_boxed().push(self.sealed(val)),
-        )
     }
 
     pub fn repack(&self, storage: ArrayStorage) {

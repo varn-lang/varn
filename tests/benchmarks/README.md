@@ -8,7 +8,7 @@ directamente sin transpilar.
 
 ## Contenido por carpeta
 
-- `vn/` — benchmarks Varn (28 ficheros `bench_*.vn`).
+- `vn/` — benchmarks Varn (35 ficheros `bench_*.vn`).
 - `ts/` — contrapartes TypeScript para Bun/Node.
 - `js/` — contrapartes JavaScript planas (las corren Bun y Node).
 - `py/` — contrapartes Python + `_harness.py` compartido.

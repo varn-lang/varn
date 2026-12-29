@@ -14,7 +14,7 @@ impl<'m> Builder<'m> {
     ) -> Result<Value> {
         let v = self.lower_expr(operand)?;
         match op {
-            TirUnOp::IsNull => match self.value_ty(v) {
+            TirUnOp::IsNull | TirUnOp::IsAbsent => match self.value_ty(v) {
                 BackendTy::Unique(..)
                 | BackendTy::Literal(_)
                 | BackendTy::Num(_)
@@ -29,7 +29,7 @@ impl<'m> Builder<'m> {
                 | BackendTy::BigInt
                 | BackendTy::Void
                 | BackendTy::Never
-                | BackendTy::Array(_)
+                | BackendTy::Array(..)
                 | BackendTy::Map(..)
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)
@@ -88,9 +88,6 @@ impl<'m> Builder<'m> {
                 ))
             }
             TirUnOp::Scalar(op) => {
-                if op == vn_core::UnOp::KindOf {
-                    return Ok(self.emit(SsaOp::KindOf { operand: v }, BackendTy::Str));
-                }
                 let slot = self.slot_kind(self.value_ty(v));
                 let sel = vn_types::ssa::select_un(op, slot).ok_or_else(|| {
                     crate::OptError::Internal("from_tir: unsupported unary op".to_owned())
@@ -119,7 +116,7 @@ impl<'m> Builder<'m> {
             BackendTy::Unique(..) | BackendTy::Literal(_) => None,
             BackendTy::Num(_)
             | BackendTy::Str
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
@@ -134,7 +131,7 @@ impl<'m> Builder<'m> {
                 BackendTy::Unique(..) | BackendTy::Literal(_) => None,
                 BackendTy::Num(_)
                 | BackendTy::Str
-                | BackendTy::Array(_)
+                | BackendTy::Array(..)
                 | BackendTy::Map(..)
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)
@@ -257,7 +254,7 @@ impl<'m> Builder<'m> {
             | BackendTy::BigInt
             | BackendTy::Void
             | BackendTy::Never
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)

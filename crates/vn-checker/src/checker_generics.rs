@@ -65,7 +65,7 @@ fn signature_mentions(ft: &FunctionType, name: &str, checker: &Checker, bind: &B
             continue;
         }
         if let TypeKind::Named(atom, _) = checker.ty_table.get(current.0)
-            && bind.interner.resolve(atom) == name
+            && *checker.resolve_bind_atom(bind, atom) == *name
         {
             return true;
         }
@@ -117,7 +117,6 @@ pub(crate) fn build_call_mapping(
                 &fn_type_params,
                 &mut from_return,
                 &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
-                &bind.interner,
             );
             for (name, ty) in from_return {
                 if ty.is_error() {
@@ -240,7 +239,6 @@ pub(crate) fn infer_mapping_from_args(
             type_params,
             &mut mapping,
             &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
-            &bind.interner,
         );
     }
 
@@ -271,7 +269,6 @@ pub(crate) fn infer_mapping_from_args(
             type_params,
             &mut mapping,
             &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
-            &bind.interner,
         );
     }
 
@@ -300,7 +297,6 @@ pub(crate) fn infer_mapping_from_args(
                             type_params,
                             &mut mapping,
                             &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
-                            &bind.interner,
                         );
                         continue;
                     }
@@ -315,7 +311,6 @@ pub(crate) fn infer_mapping_from_args(
             type_params,
             &mut mapping,
             &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
-            &bind.interner,
         );
     }
 

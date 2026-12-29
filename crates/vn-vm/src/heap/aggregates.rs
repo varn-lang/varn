@@ -37,17 +37,28 @@ impl HeapInner {
         }
     }
 
+    pub fn alloc_rest_array(
+        &mut self,
+        proto: &vn_types::FunctionProto,
+        passed: impl Iterator<Item = VmValue>,
+    ) -> VmValue {
+        let storage = proto.rest.unwrap_or(vn_core::ArrayStorage::Boxed);
+        let items = passed.filter(|v| v.token_type().is_none()).collect();
+        self.alloc_array_repr(
+            false,
+            vn_types::vm_value::ArrayRepr::from_storage_owned(storage, items),
+        )
+    }
+
     pub fn alloc_tuple_vm(&mut self, items: Vec<VmValue>) -> VmValue {
-        let storage = ArrayRepr::infer_storage(&items);
-        self.alloc_items(true, storage, items)
+        self.alloc_items(true, vn_core::ArrayStorage::Boxed, items)
     }
 
     pub(crate) fn alloc_tuple_slice_vm(&mut self, items: &[VmValue]) -> VmValue {
-        let storage = ArrayRepr::infer_storage(items);
         if items.len() <= INLINE_ARRAY_MAX {
-            self.alloc_array_inline_vm(true, storage, items)
+            self.alloc_array_inline_vm(true, vn_core::ArrayStorage::Boxed, items)
         } else {
-            self.alloc_items(true, storage, items.to_vec())
+            self.alloc_items(true, vn_core::ArrayStorage::Boxed, items.to_vec())
         }
     }
 
@@ -102,7 +113,6 @@ impl HeapInner {
         let r = self
             .cells
             .alloc_map_inline(entries, super::cells::SlotState::Young);
-        self.young.born.push(r);
         VmValue::from_heap(r)
     }
 
@@ -129,7 +139,6 @@ impl HeapInner {
                 set.insert(*key);
             }
         }
-        self.young.born.push(r);
         VmValue::from_heap(r)
     }
 
@@ -140,7 +149,6 @@ impl HeapInner {
                 .record_alloc(vn_core::RuntimeKind::Map.name());
         }
         let r = self.cells.alloc_map(map, super::cells::SlotState::Young);
-        self.young.born.push(r);
         VmValue::from_heap(r)
     }
 }

@@ -3,7 +3,7 @@ use super::signature::lower_signature;
 use super::union::lower_union;
 use vn_core::{AtomInterner, BuiltinType, LangPrimitive, TypeKind};
 use vn_sem::types::{CheckerTyTable, Type};
-use vn_tir::{BackendTy, DynReason, TyTable};
+use vn_tir::{BackendTy, DynReason, Elements, TyTable};
 mod builtin;
 pub use builtin::*;
 mod shapes;
@@ -143,7 +143,7 @@ fn lower_kind(
                 | other @ BackendTy::Bytes
                 | other @ BackendTy::Decimal
                 | other @ BackendTy::BigInt
-                | other @ BackendTy::Array(_)
+                | other @ BackendTy::Array(..)
                 | other @ BackendTy::Map(..)
                 | other @ BackendTy::Set(_)
                 | other @ BackendTy::Range(_)
@@ -177,7 +177,7 @@ fn lower_kind(
 
         TypeKind::Array(el) => {
             let inner = lower_type(&Type::resolved(el), table, interner, tt, names);
-            BackendTy::Array(tt.intern(inner))
+            BackendTy::Array(tt.intern(inner), Elements::Exact)
         }
 
         TypeKind::Tuple(els) => {

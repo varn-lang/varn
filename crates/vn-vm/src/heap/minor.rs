@@ -1,4 +1,4 @@
-use super::cells::{CellSpace, MarkQueue, SlotState};
+use super::cells::{CellSpace, MarkQueue, Run, SlotState};
 use super::children::for_each_child;
 use super::obj::HeapObj;
 use super::structs::HeapInner;
@@ -7,8 +7,9 @@ use vn_types::HeapRef;
 
 impl HeapInner {
     pub(crate) fn minor_gc(&mut self, roots: &[HeapRef]) {
+        self.cells.detach_all();
         let trace = crate::gc_trace::note_start(
-            self.young.len() + self.young.survivors.len(),
+            self.cells.young_cells() + self.young.survivors.len(),
             self.young.minor_gc_promoted,
         );
         let mark_started = std::time::Instant::now();
@@ -59,13 +60,6 @@ impl HeapInner {
         let (born, survived) = self.sweep_young();
         let young_swept = sweep_started.elapsed();
         self.adapt_nursery(born, survived);
-
-        if self.verify_gc && !self.young.born.is_empty() {
-            panic!(
-                "{} cells were born during a minor sweep",
-                self.young.born.len()
-            );
-        }
 
         edges.retain(|&(parent, child)| {
             self.cells.state(parent) != SlotState::Free && self.is_young(VmValue::from_heap(child))
@@ -168,30 +162,62 @@ impl HeapInner {
         }
     }
 
+    fn keep_young(&mut self, r: HeapRef, survivors: &mut Vec<HeapRef>) {
+        self.cells.settle_young(r);
+        survivors.push(r);
+        if let Some(key) = self.get(r).and_then(Self::identity_key) {
+            self.identity_index.insert(key, r);
+        }
+    }
+
+    fn visit_run(&mut self, run: Run, survivors: &mut Vec<HeapRef>) {
+        let (cells, _) = self.cells.cells_of(run);
+        let mut dead_until = cells;
+        for index in (0..cells).rev() {
+            let r = self.cells.cell_in(run, index);
+            if self.cells.state(r) == SlotState::Young && !CellSpace::is_minor_marked(r) {
+                if self.cells.has_side_entry(r) {
+                    self.forget(r);
+                }
+                self.cells.bury(r);
+                continue;
+            }
+            self.cells.give_back(run, index + 1..dead_until);
+            dead_until = index;
+            if self.cells.state(r) == SlotState::Young {
+                self.keep_young(r, survivors);
+            }
+        }
+        self.cells.give_back(run, 0..dead_until);
+    }
+
     fn sweep_young(&mut self) -> (usize, usize) {
-        let mut born = std::mem::take(&mut self.young.born);
-        let mut bytes = 0u64;
         let mut survivors = std::mem::take(&mut self.young.survivors);
         let mut next_survivors: Vec<HeapRef> = Vec::with_capacity(survivors.len());
-        for (i, &r) in born.iter().enumerate() {
-            CellSpace::expect_soon(&born, i);
-            bytes += self.cells.cell_bytes(r);
-            if self.verify_gc && self.cells.state(r) != SlotState::Young {
-                panic!(
-                    "born cell {r:?} has state {:?} at the start of a minor sweep",
-                    self.cells.state(r)
-                );
+        let mut born = 0;
+        let mut bytes = 0;
+        let mut runs = std::mem::take(&mut self.cells.runs);
+        for &run in runs.iter().rev() {
+            let (cells, span) = self.cells.cells_of(run);
+            born += cells;
+            bytes += span;
+            if self.cells.lies_dead(run) {
+                self.cells.give_back(run, 0..cells);
+            } else {
+                self.visit_run(run, &mut next_survivors);
             }
+        }
+        let mut large = std::mem::take(&mut self.cells.large_born);
+        for r in large.drain(..) {
+            born += 1;
+            bytes += self.cells.cell_bytes(r);
             if CellSpace::is_minor_marked(r) {
-                CellSpace::set_state_raw(r, SlotState::Survivor);
-                next_survivors.push(r);
-                if let Some(key) = self.get(r).and_then(Self::identity_key) {
-                    self.identity_index.insert(key, r);
-                }
+                self.keep_young(r, &mut next_survivors);
             } else {
                 self.release_young(r);
             }
         }
+        self.cells.large_born = large;
         for (i, &r) in survivors.iter().enumerate() {
             CellSpace::expect_soon(&survivors, i);
             if CellSpace::is_minor_marked(r) {
@@ -208,16 +234,20 @@ impl HeapInner {
                 self.release_young(r);
             }
         }
+        self.cells.end_runs(&runs);
+        runs.clear();
+        self.cells.runs = runs;
         let survived = next_survivors.len();
         survivors.clear();
         survivors.extend_from_slice(&next_survivors);
         self.young.survivors = survivors;
-        self.young.retired += born.len() as u64;
+        self.young.retired += born as u64;
         self.young.bytes = bytes;
-        self.young.avg_cell_bytes = (bytes / born.len().max(1) as u64).max(1);
-        let counts = (born.len(), survived);
-        born.clear();
-        self.young.born = born;
-        counts
+        self.young.avg_cell_bytes = (bytes / born.max(1) as u64).max(1);
+        (born, survived)
+    }
+
+    pub(crate) fn young_births(&self) -> u64 {
+        self.young.retired + self.cells.young_cells() as u64
     }
 }

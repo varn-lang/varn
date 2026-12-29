@@ -145,8 +145,13 @@ impl TypeDesc {
                 encode_bindings(heritage, out);
                 encode_fields(fields, out);
             }
-            TypeDesc::Enum { class, name, args } => {
-                out.push('E');
+            TypeDesc::Enum {
+                class,
+                name,
+                plain,
+                args,
+            } => {
+                out.push(if *plain { 'e' } else { 'E' });
                 class.encode_into(out);
                 out.push_str(name);
                 out.push(';');

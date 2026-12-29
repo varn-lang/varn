@@ -59,6 +59,9 @@ pub(super) fn lower_block(
         };
         store::define(b, ctx, values, p, pv);
     }
+    if job.is_call_entry && super::frame_policy::polls_on_entry(ctx) {
+        super::stack_exit::poll(b, ctx);
+    }
     if shared.landing_live.contains_key(&job.ssa_idx) {
         let err_val = exceptions::landing_error(ctx, job.ssa_idx)?;
         let err_param = params
@@ -175,6 +178,7 @@ fn entry_param(
                 SlotKind::Int
                     | SlotKind::U64
                     | SlotKind::Float
+                    | SlotKind::F32
                     | SlotKind::Bool
                     | SlotKind::Char
                     | SlotKind::Variant

@@ -54,10 +54,10 @@ pub fn get_fixed_field(obj: VmValue, slot: usize, heap: &mut Heap) -> VmResult<V
         let found = match heap.get(obj.as_heap()) {
             Some(HeapObj::Object(o)) => o.field_at(slot),
             Some(HeapObj::Class(cls)) => cls.static_at(slot),
+            Some(HeapObj::Tuple(items)) => items.get_vm(slot),
             Some(
                 HeapObj::Str(..)
                 | HeapObj::Array(_)
-                | HeapObj::Tuple(_)
                 | HeapObj::Buffer(_)
                 | HeapObj::Module(_)
                 | HeapObj::FrozenModule(_)
@@ -84,9 +84,8 @@ pub fn get_fixed_field(obj: VmValue, slot: usize, heap: &mut Heap) -> VmResult<V
     let details = if obj.is_heap() {
         match heap.get(obj.as_heap()) {
             Some(HeapObj::Object(o)) => format!(
-                "Object[inline_len={}, slot_count={}, props={:?}]",
+                "Object[len={}, props={:?}]",
                 o.inline_len(),
-                o.slot_count(),
                 o.shape().property_names
             ),
             Some(other) => format!("{:?}", other),

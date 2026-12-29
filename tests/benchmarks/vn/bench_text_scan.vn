@@ -1,0 +1,17 @@
+import { monoNanos } from "std:time";
+
+function work(): int {
+    const text = "the quick brown fox jumps over the lazy dog 0123456789";
+    let total = 0;
+    for(let k = 0; k < 1000000; k = k + 1) {
+        for(let i = 0; i < text.length; i = i + 1) {
+            total = (total + text.charCodeAt(i)) & 1048575;
+        }
+    }
+    return total;
+}
+
+const start = monoNanos();
+const checksum = work();
+const elapsed = monoNanos() - start;
+print(`text_scan checksum=${checksum} ms=${elapsed / 1000000}`);

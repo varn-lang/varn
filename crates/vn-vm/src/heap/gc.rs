@@ -6,7 +6,7 @@ use vn_types::HeapRef;
 impl HeapInner {
     #[inline(always)]
     pub(crate) fn needs_minor_gc(&self) -> bool {
-        self.young.is_full()
+        self.cells.opened >= self.young.limit
     }
 
     #[inline(always)]
@@ -133,9 +133,11 @@ impl HeapInner {
     }
 
     pub(crate) fn recompute_young_limit(&mut self) {
-        const MIN_LIMIT: u64 = 1024;
-        let limit = (self.nursery_effective_bytes() / self.young.avg_cell_bytes).max(MIN_LIMIT);
-        self.young.limit_cells = self.stress_cells.map_or(limit, |cells| limit.min(cells));
+        const STRESSED_CELL_BYTES: u64 = 32;
+        let limit = self.nursery_effective_bytes();
+        self.young.limit = self
+            .stress_cells
+            .map_or(limit, |cells| limit.min(cells * STRESSED_CELL_BYTES));
     }
 
     pub(crate) fn compact_interners(&mut self) {
@@ -154,9 +156,8 @@ impl HeapInner {
 
     pub(crate) fn collect(&mut self, roots: &[HeapRef]) -> usize {
         let started = crate::gc_trace::enabled().then(std::time::Instant::now);
+        self.young.retired += self.cells.young_cells() as u64;
         let freed = self.mark_and_sweep(roots);
-        self.young.retired += self.young.born.len() as u64;
-        self.young.born.clear();
         self.young.survivors.clear();
         self.young.remembered.clear();
         self.young.edges.clear();

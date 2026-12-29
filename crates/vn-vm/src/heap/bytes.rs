@@ -15,11 +15,11 @@ pub(crate) fn held_by(obj: &HeapObj) -> u64 {
     match obj {
         HeapObj::Str(_, s) => s.external_bytes(),
         HeapObj::Array(a) | HeapObj::Tuple(a) => a.repr().heap_bytes(),
-        HeapObj::Object(o) => o.borrow().heap_bytes(),
         HeapObj::Buffer(b) => b.heap_bytes(),
         HeapObj::Map(m) => m.read().heap_bytes(),
         HeapObj::Set(s) => s.read().heap_bytes(),
-        HeapObj::Module(_)
+        HeapObj::Object(_)
+        | HeapObj::Module(_)
         | HeapObj::FrozenModule(_)
         | HeapObj::VmClosure(_)
         | HeapObj::Class(_)

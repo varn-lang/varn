@@ -10,6 +10,7 @@ pub trait Boundary {
     fn type_args(&mut self, sources: [VmValue; 2], desc: VmValue) -> NativeFnResult;
     fn conform(&mut self, value: VmValue, desc: &str) -> NativeFnResult;
     fn fits(&mut self, value: VmValue, desc: &str) -> Result<bool, NativeError>;
+    fn fits_token(&mut self, value: VmValue, token: VmValue) -> Result<bool, NativeError>;
     fn decode(&mut self, value: VmValue, desc: &str) -> NativeFnResult;
     fn parse_typed(&mut self, text: VmValue, desc: &str) -> NativeFnResult;
     fn parse_csv_typed(

@@ -3,9 +3,9 @@ use super::*;
 impl CellSpace {
     pub(crate) fn free_len(&self) -> usize {
         let mut total = 0;
-        for (class_index, (class, cell)) in self.classes.iter().zip(CELL_CLASSES).enumerate() {
+        for (class_index, class) in self.classes.iter().enumerate() {
             for &block in &class.blocks {
-                total += self.free_count_of(class_index, block, cell);
+                total += self.free_count_of(class_index, block);
             }
         }
         total
@@ -31,14 +31,14 @@ impl CellSpace {
 
     pub(crate) fn live_count(&self) -> usize {
         let mut total = 0;
-        for (class_index, (class, cell)) in self.classes.iter().zip(CELL_CLASSES).enumerate() {
+        for (class_index, class) in self.classes.iter().enumerate() {
             for &block in &class.blocks {
                 let b = block_ref(block);
                 if b.swept == 0 {
                     total += self.used_of(class_index, block);
                 } else {
-                    total += self.used_of(class_index, block)
-                        - self.free_count_of(class_index, block, cell);
+                    total +=
+                        self.used_of(class_index, block) - self.free_count_of(class_index, block);
                 }
             }
         }
@@ -83,39 +83,27 @@ impl CellSpace {
             for &block in &class.blocks {
                 let b = block_ref(block);
                 let bound = self.used_of(class_index, block);
-                let mut addr = self.free_head_of(class_index, block);
+                let start = b.cells_start();
+                let limit = start + bound as u64 * cell as u64;
                 let mut seen = 0;
-                while addr != 0 {
-                    if seen >= bound {
+                for (at, hole) in b.holes() {
+                    let end = at + u64::from(hole.cells) * cell as u64;
+                    let aligned = at >= start && (at - start).is_multiple_of(cell as u64);
+                    if !aligned || end > limit || hole.cells == 0 {
                         problems.push(format!(
-                            "free list of block {:#x} (class {cell}) loops after {bound} cells",
+                            "a hole of block {:#x} (class {cell}) spans {at:#x}..{end:#x}, outside its {bound} cells",
                             b.base()
                         ));
                         break;
                     }
-                    let start = b.cells_start();
-                    let span = bound as u64 * cell as u64;
-                    if addr < start
-                        || addr >= start + span
-                        || !(addr - start).is_multiple_of(cell as u64)
-                    {
+                    seen += hole.cells as usize;
+                    if seen > bound {
                         problems.push(format!(
-                            "free list of block {:#x} (class {cell}) holds {addr:#x}, outside its cells",
+                            "the holes of block {:#x} (class {cell}) overlap or loop after {bound} cells",
                             b.base()
                         ));
                         break;
                     }
-                    let h = header(unsafe { HeapRef::from_addr_unchecked(addr) });
-                    if h.state & STATE_MASK != SlotState::Free as u8 {
-                        problems.push(format!(
-                            "free list of block {:#x} (class {cell}) holds live cell {addr:#x} (state {})",
-                            b.base(),
-                            h.state
-                        ));
-                        break;
-                    }
-                    addr = unsafe { *blocks::next_free(addr) };
-                    seen += 1;
                 }
                 total += seen;
             }
@@ -127,6 +115,10 @@ impl CellSpace {
 impl Drop for CellSpace {
     fn drop(&mut self) {
         if !self.abandon_objects {
+            self.detach_all();
+            for class in &self.classes {
+                class.blocks.iter().copied().for_each(Self::settle_holes);
+            }
             let live: Vec<HeapRef> = self.refs().collect();
             for r in live {
                 if CellBody::of(header(r).kind) != CellBody::Object {

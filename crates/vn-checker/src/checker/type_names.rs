@@ -12,7 +12,21 @@ enum AliasCycle {
 }
 
 impl<'r> Checker<'r> {
-    pub(crate) fn check_type_alias(&mut self, alias: &TypeAliasDecl, bind: &BindResult) {
+    pub(crate) fn check_type_alias(
+        &mut self,
+        rec: &mut super::recorder::Recorder,
+        alias: &TypeAliasDecl,
+        bind: &BindResult,
+    ) {
+        if let Some(scope) = bind
+            .scopes
+            .get(self.cursor.current_scope)
+            .resolve(alias.id, &bind.scopes)
+            .and_then(|id| bind.arena.get(id).type_params_scope)
+        {
+            let (start, end) = (alias.range.start.offset, alias.range.end.offset);
+            self.record_scope_span(rec, start, end, scope);
+        }
         self.with_type_params(&alias.type_params, bind, |checker| {
             checker.check_type_names(&alias.alias, bind);
         });

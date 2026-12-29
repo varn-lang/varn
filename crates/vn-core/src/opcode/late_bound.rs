@@ -62,8 +62,6 @@ impl OpCode {
             | Self::BuildTuple
             | Self::BuildObject
             | Self::BuildObjectWithShape
-            | Self::ObjectRest
-            | Self::ObjectMerge
             | Self::GetFixedField
             | Self::SetFixedField
             | Self::GetSuper
@@ -81,6 +79,7 @@ impl OpCode {
             | Self::FreezeClass
             | Self::BindMethod
             | Self::KindOf
+            | Self::KindTest
             | Self::TypeTest
             | Self::In
             | Self::IsNull

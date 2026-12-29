@@ -47,7 +47,7 @@ pub(super) fn define(
     match ctx.carried.get(&v) {
         Some(var) => b.def_var(*var, x),
         None => {
-            if is_heap(ctx.mir.value_ty(v)) {
+            if ctx.collects && is_heap(ctx.mir.value_ty(v)) {
                 b.declare_value_needs_stack_map(x);
             }
             values[v.0 as usize] = Some(x);

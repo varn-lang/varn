@@ -5,50 +5,64 @@ const MIN = -MAX - 1;
 
 function constantFirst(start: int): int {
     let t = start;
-    for (let i = 0; i < 20000; i++) { t = 7 + t; }
+    for(let i = 0; i < 20000; i++) {
+        t = 7 + t;
+    }
     return t;
 }
 
 function constantLast(start: int): int {
     let t = start;
-    for (let i = 0; i < 20000; i++) { t = t + 7; }
+    for(let i = 0; i < 20000; i++) {
+        t = t + 7;
+    }
     return t;
 }
 
 function stepFirst(start: int, k: int): int {
     let t = start;
-    for (let i = 0; i < 20000; i++) { t = k + t; }
+    for(let i = 0; i < 20000; i++) {
+        t = k + t;
+    }
     return t;
 }
 
 function stepLast(start: int, k: int): int {
     let t = start;
-    for (let i = 0; i < 20000; i++) { t = t + k; }
+    for(let i = 0; i < 20000; i++) {
+        t = t + k;
+    }
     return t;
 }
 
 function fall(start: int, k: int): int {
     let t = start;
-    for (let i = 0; i < 20000; i++) { t = t - k; }
+    for(let i = 0; i < 20000; i++) {
+        t = t - k;
+    }
     return t;
 }
 
 function mirror(start: int, k: int): int {
     let t = start;
-    for (let i = 0; i < 20000; i++) { t = k - t; }
+    for(let i = 0; i < 20000; i++) {
+        t = k - t;
+    }
     return t;
 }
 
 function double(start: int): int {
     let t = start;
-    for (let i = 0; i < 20000; i++) { t = t + t; }
+    for(let i = 0; i < 20000; i++) {
+        t = t + t;
+    }
     return t;
 }
 
 function fault(run: () => int): str {
     try {
         return `${run()}`;
-    } catch (e: IntegerOverflow) {
+    } catch(e: IntegerOverflow) {
         return e.message.split(": ")[1].split(" is outside")[0];
     }
 }

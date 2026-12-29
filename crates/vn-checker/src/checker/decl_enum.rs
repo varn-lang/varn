@@ -18,6 +18,7 @@ impl<'r> Checker<'r> {
         let saved_scope = self.cursor.current_scope;
         if let Some(enum_scope) = self.next_child_scope(bind) {
             self.cursor.current_scope = enum_scope;
+            self.record_scope_span(rec, e.range.start.offset, e.range.end.offset, enum_scope);
         }
 
         self.check_enum_variants(rec, e, bind);
@@ -104,7 +105,13 @@ impl<'r> Checker<'r> {
                         let saved_method_scope = self.cursor.current_scope;
                         if let Some(m_scope) = self.next_child_scope(bind) {
                             self.cursor.current_scope = m_scope;
-                            self.record_scope(rec, range.start.offset);
+                            let signature = member.signature_range();
+                            self.record_scope_span(
+                                rec,
+                                signature.start.offset,
+                                signature.end.offset,
+                                m_scope,
+                            );
                         }
 
                         let saved_expected = self.cursor.expected_return_type.take();
@@ -183,7 +190,13 @@ impl<'r> Checker<'r> {
                         let saved_getter_scope = self.cursor.current_scope;
                         if let Some(g_scope) = self.next_child_scope(bind) {
                             self.cursor.current_scope = g_scope;
-                            self.record_scope(rec, range.start.offset);
+                            let signature = member.signature_range();
+                            self.record_scope_span(
+                                rec,
+                                signature.start.offset,
+                                signature.end.offset,
+                                g_scope,
+                            );
                         }
 
                         let saved_expected = self.cursor.expected_return_type.take();
@@ -245,7 +258,13 @@ impl<'r> Checker<'r> {
                         let saved_setter_scope = self.cursor.current_scope;
                         if let Some(s_scope) = self.next_child_scope(bind) {
                             self.cursor.current_scope = s_scope;
-                            self.record_scope(rec, range.start.offset);
+                            let signature = member.signature_range();
+                            self.record_scope_span(
+                                rec,
+                                signature.start.offset,
+                                signature.end.offset,
+                                s_scope,
+                            );
                         }
 
                         let mut param_ty = param
@@ -314,7 +333,13 @@ impl<'r> Checker<'r> {
                     let saved_scope = self.cursor.current_scope;
                     if let Some(ctor_scope) = self.next_child_scope(bind) {
                         self.cursor.current_scope = ctor_scope;
-                        self.record_scope(rec, self.ast_arena.stmt(body).range.start.offset);
+                        let signature = member.signature_range();
+                        self.record_scope_span(
+                            rec,
+                            signature.start.offset,
+                            signature.end.offset,
+                            ctor_scope,
+                        );
                     }
                     self.check_param_defaults(rec, params, bind);
                     self.in_function_body(bind, false, false, |c| c.check_stmt(rec, body, bind));

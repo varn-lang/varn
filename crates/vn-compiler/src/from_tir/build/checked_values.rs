@@ -202,7 +202,7 @@ impl Builder<'_> {
             }
             vn_tir::BackendTy::Unique(..)
             | BackendTy::Literal(_)
-            | vn_tir::BackendTy::Array(_)
+            | vn_tir::BackendTy::Array(..)
             | vn_tir::BackendTy::Map(..)
             | vn_tir::BackendTy::Set(_)
             | vn_tir::BackendTy::Tuple(_)
@@ -274,7 +274,7 @@ impl Builder<'_> {
                     | BackendTy::BigInt
                     | BackendTy::Void
                     | BackendTy::Never
-                    | BackendTy::Array(_)
+                    | BackendTy::Array(..)
                     | BackendTy::Map(..)
                     | BackendTy::Set(_)
                     | BackendTy::Range(_)
@@ -306,7 +306,7 @@ impl Builder<'_> {
             | BackendTy::BigInt
             | BackendTy::Void
             | BackendTy::Never
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)

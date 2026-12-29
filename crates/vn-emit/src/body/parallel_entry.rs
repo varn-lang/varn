@@ -60,6 +60,7 @@ impl FnEmitter<'_> {
         let list_ty = BackendTy::Array(
             self.tt
                 .intern(BackendTy::Dynamic(vn_tir::DynReason::Declared)),
+            vn_tir::Elements::Exact,
         );
         let list = value(TirExprKind::ArrayLit(arguments), list_ty, Resolution::None);
         let delegated = operation(

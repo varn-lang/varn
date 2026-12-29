@@ -81,7 +81,7 @@ function interrupted(n: int): str {
             }
             s = s + "*";
         }
-    } catch(e) {
+    } catch {
         return s + "!";
     }
     return s;
@@ -124,7 +124,9 @@ await describe("a text that grows inside a loop", async () => {
         }
         expect(repeated(30, "ñ€").length).toBe(60);
         expect(repeated(30, "ñ€").charCodeAt(59)).toBe(8364);
-        expect(repeated(3, "a piece that is itself longer than thirty seven bytes").length).toBe(159);
+        expect(repeated(3, "a piece that is itself longer than thirty seven bytes").length).toBe(
+            159,
+        );
         expect(repeated(4, "")).toBe("");
     });
 
@@ -157,12 +159,14 @@ await describe("a text that grows inside a loop", async () => {
             seen.push(s);
         }
         expect(seen.join("|")).toBe(
-            "a generator that grows x|a generator that grows xx|a generator that grows xxx"
+            "a generator that grows x|a generator that grows xx|a generator that grows xxx",
         );
     });
 
     await it("starts again without touching what was handed out", async () => {
-        const found = words("one extraordinarily-long-word two another-very-long-one-that-spills-over-the-cell x");
+        const found = words(
+            "one extraordinarily-long-word two another-very-long-one-that-spills-over-the-cell x",
+        );
         expect(found.length).toBe(5);
         expect(found[1]).toBe("extraordinarily-long-word");
         expect(found[3]).toBe("another-very-long-one-that-spills-over-the-cell");

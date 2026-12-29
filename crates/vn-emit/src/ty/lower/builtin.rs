@@ -59,7 +59,8 @@ pub(super) fn lower_builtin(
         }
         (BuiltinType::Set | BuiltinType::ReadonlySet, [el]) => BackendTy::Set(lower(el, tt)),
         (BuiltinType::Set | BuiltinType::ReadonlySet, _) => BackendTy::Set(tt.intern(bare())),
-        (BuiltinType::Array | BuiltinType::ReadonlyArray, [el]) => BackendTy::Array(lower(el, tt)),
+        (BuiltinType::Array, [el]) => BackendTy::Array(lower(el, tt), Elements::Exact),
+        (BuiltinType::ReadonlyArray, [el]) => BackendTy::Array(lower(el, tt), Elements::Covariant),
         (BuiltinType::Task, [result]) => BackendTy::Task(lower(result, tt)),
         (BuiltinType::GeneratorCursor, [yielded]) => BackendTy::GeneratorCursor(lower(yielded, tt)),
         (BuiltinType::AsyncGeneratorCursor, [yielded]) => {

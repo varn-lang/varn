@@ -1,0 +1,10 @@
+import { describe, it, expect } from "std:test";
+import { spawn, sleep } from "std:task";
+await describe("a program may end with timers running", async () => {
+    await it("does not wait for what nobody awaits", async () => {
+        for(let i = 0; i < 50; i = i + 1) {
+            spawn(sleep(40 + i));
+        }
+        expect(1).toBe(1);
+    });
+});

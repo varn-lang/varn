@@ -72,8 +72,8 @@ impl NativeCtx for Heap {
         self.alloc_tuple_vm(items)
     }
 
-    fn alloc_object(&mut self) -> VmValue {
-        self.deref_mut().alloc_object()
+    fn alloc_object(&mut self, fields: &[(&str, VmValue)]) -> VmValue {
+        self.deref_mut().alloc_object_pairs(fields.iter().copied())
     }
 
     fn alloc_object_with_shape(
@@ -250,7 +250,8 @@ impl NativeCtx for Heap {
         if obj.is_heap() {
             let raw_idx = obj.as_heap();
             if let Some(HeapObj::Object(o)) = self.get(raw_idx) {
-                o.set_field(Arc::from(key), val);
+                let stored = o.set(key, val);
+                debug_assert!(stored, "an object is born with every field it has");
                 self.write_barrier(raw_idx, val);
             } else if let Some(HeapObj::Module(m)) = self.get_mut(raw_idx) {
                 if let Some(s) = m.export_map.get(key).copied() {

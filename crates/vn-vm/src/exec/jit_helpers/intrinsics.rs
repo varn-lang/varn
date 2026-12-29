@@ -1,6 +1,6 @@
 use super::construct::jit_propagate_error;
 use crate::exec::ctx::ExecCtx;
-use crate::heap::{Heap, HeapObj};
+use crate::heap::{Heap, HeapObj, HeapStr};
 use crate::value::VmValue;
 
 #[vn_macros::jit_slow(field = "intrinsic_window")]
@@ -85,40 +85,27 @@ pub(crate) extern "C" fn jit_str_step(
 #[vn_macros::jit_slow(field = "str_ascii_bytes")]
 pub(crate) extern "C" fn jit_str_ascii_bytes(
     ctx: *mut ExecCtx,
-    recv_tag: u64,
-    recv_payload: u64,
+    text_tag: u64,
+    text_payload: u64,
+    len: *mut usize,
 ) -> *const u8 {
     unsafe {
-        let receiver = VmValue::from_raw_parts(recv_tag, recv_payload);
-        match ascii_view(&(*ctx).heap, receiver) {
-            Some(s) => s.as_ptr(),
-            None => std::ptr::null(),
-        }
+        let text = VmValue::from_raw_parts(text_tag, text_payload);
+        let bytes = settled_ascii(&(*ctx).heap, text);
+        len.write(bytes.map_or(0, str::len));
+        bytes.map_or(std::ptr::null(), str::as_ptr)
     }
 }
 
-#[vn_macros::jit_slow(field = "str_ascii_len")]
-pub(crate) extern "C" fn jit_str_ascii_len(
-    ctx: *mut ExecCtx,
-    recv_tag: u64,
-    recv_payload: u64,
-) -> i64 {
-    unsafe {
-        let receiver = VmValue::from_raw_parts(recv_tag, recv_payload);
-        ascii_view(&(*ctx).heap, receiver).map_or(0, |s| s.len() as i64)
-    }
-}
-
-#[inline]
-fn ascii_view(heap: &crate::heap::Heap, receiver: VmValue) -> Option<&str> {
-    if !receiver.is_heap() {
-        return None;
-    }
-    let Some(crate::heap::HeapObj::Str(_, h)) = heap.get(receiver.as_heap()) else {
+fn settled_ascii(heap: &crate::heap::Heap, text: VmValue) -> Option<&str> {
+    let HeapObj::Str(_, held) = text.is_heap().then(|| heap.get(text.as_heap()))?? else {
         return None;
     };
-
-    h.is_ascii().then(|| h.as_str())
+    let stays_put = match held {
+        HeapStr::Shared(..) | HeapStr::Inline { .. } | HeapStr::View { .. } => true,
+        HeapStr::Ext { .. } | HeapStr::Trace { .. } => false,
+    };
+    (stays_put && held.is_ascii()).then(|| held.as_str())
 }
 
 #[inline(always)]

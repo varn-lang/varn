@@ -123,21 +123,12 @@ fn thaw_export(export: &FrozenExport, heap: &mut crate::heap::HeapInner) -> VmVa
             VmValue::from_heap(heap.alloc(HeapObj::Class(cls.clone())))
         }
         FrozenExport::Nested(nested) => {
-            let obj_val = heap.alloc_object();
-            let raw_idx = obj_val.as_heap();
-
-            let fields: Vec<(Arc<str>, FrozenExport)> = nested
+            let fields: Vec<(Arc<str>, VmValue)> = nested
                 .export_map
                 .iter()
-                .map(|(k, &slot)| (k.clone(), nested.exports[slot].clone()))
+                .map(|(name, &slot)| (name.clone(), thaw_export(&nested.exports[slot], heap)))
                 .collect();
-            for (key, child_export) in fields {
-                let child_nv = thaw_export(&child_export, heap);
-                if let Some(HeapObj::Object(o)) = heap.get_mut(raw_idx) {
-                    o.set_field(std::sync::Arc::from(key.as_ref()), child_nv);
-                }
-            }
-            obj_val
+            heap.alloc_object_pairs(fields)
         }
     }
 }

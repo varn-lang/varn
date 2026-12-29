@@ -8,13 +8,13 @@ mod uses;
 
 pub use effects::{Effects, Views};
 pub use op::{SsaOp, NOT_AN_INSTANCE, NOT_A_CLASS, NOT_OF_THIS_MODULE};
-pub use operands::{SsaObjectSpreadPart, SsaSpread, SsaUpvalue, SsaVar};
+pub use operands::{SsaSpread, SsaUpvalue, SsaVar};
 pub use operators::{opcode_of_bin, select_bin, select_un, DynBinOp, DynUnOp, SsaBinOp, SsaUnOp};
 
 pub mod generator_slot {
-    pub const RESUME: u16 = 0;
-    pub const NEXT: u16 = 1;
-    pub const INPUT: u16 = 2;
+    pub const NEXT: u16 = 0;
+    pub const CLOSING: u16 = 1;
+    pub const RECEIVER: u16 = 2;
     pub const FIRST_VALUE: u16 = 3;
 }
 

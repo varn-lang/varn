@@ -168,7 +168,12 @@ impl<'r> Checker<'r> {
         let mut diagnosed = false;
         for prop in properties {
             match prop {
-                ObjectProp::Property { key, value, .. } => {
+                ObjectProp::Property {
+                    key,
+                    value,
+                    shorthand,
+                    range,
+                } => {
                     let key_str = prop_key_str(key);
                     if struct_literal
                         && let Some(name) = key_str
@@ -202,6 +207,12 @@ impl<'r> Checker<'r> {
                             | ObjectTypeMember::Callable { .. } => None,
                         })
                     });
+                    if !shorthand
+                        && let (Some(owner), Some(name), Some(ty)) =
+                            (expected, key_str, prop_expected)
+                    {
+                        self.record_named_field(rec, range.start.offset, &owner, name, ty, bind);
+                    }
                     self.with_expected(prop_expected, |c| c.check_expr(rec, *value, bind));
                     self.require_value(rec, *value, bind);
                     if let Some(expected) = &prop_expected {
@@ -238,10 +249,11 @@ impl<'r> Checker<'r> {
                     }
                     self.check_expr(rec, *argument, bind);
                     let spread = self.infer_type(rec, *argument, bind);
-                    self.reject_unknown_operand(
+                    self.require_data_fields(
                         &spread,
                         "spread",
                         self.ast_arena.expr(*argument).range,
+                        bind,
                     );
                 }
             }

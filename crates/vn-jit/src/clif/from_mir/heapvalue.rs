@@ -276,11 +276,21 @@ pub(super) fn emit(
     } = op
     {
         use cranelift_codegen::ir::condcodes::IntCC;
-        let (a_tag, a_payload) = heap::boxed_parts(b, ctx, values, *lhs)?;
-        let (c_tag, c_payload) = heap::boxed_parts(b, ctx, values, *rhs)?;
-        let tag_eq = b.ins().icmp(IntCC::Equal, a_tag, c_tag);
-        let payload_eq = b.ins().icmp(IntCC::Equal, a_payload, c_payload);
-        let same = b.ins().band(tag_eq, payload_eq);
+        let kind = ctx.mir.value_ty(*lhs);
+        let one_word = kind == ctx.mir.value_ty(*rhs)
+            && crate::clif::native_abi::NativeClass::of(kind)
+                == crate::clif::native_abi::NativeClass::Word;
+        let same = if one_word {
+            let a = load_value(b, ctx, values, *lhs)?;
+            let c = load_value(b, ctx, values, *rhs)?;
+            b.ins().icmp(IntCC::Equal, a, c)
+        } else {
+            let (a_tag, a_payload) = heap::boxed_parts(b, ctx, values, *lhs)?;
+            let (c_tag, c_payload) = heap::boxed_parts(b, ctx, values, *rhs)?;
+            let tag_eq = b.ins().icmp(IntCC::Equal, a_tag, c_tag);
+            let payload_eq = b.ins().icmp(IntCC::Equal, a_payload, c_payload);
+            b.ins().band(tag_eq, payload_eq)
+        };
         let same = b.ins().uextend(cranelift_codegen::ir::types::I64, same);
         let cond = if *op == vn_types::ssa::SsaBinOp::BitsEq {
             same
@@ -342,6 +352,8 @@ pub(super) fn emit(
     } else if let SsaOp::KindOf { operand } = op {
         let boxed = heap::emit_unary_boxed(b, ctx, values, *operand, ctx.helpers.kind_of_val)?;
         Out::Boxed(boxed)
+    } else if let SsaOp::KindTest { operand, kind } = op {
+        Out::Native(super::kind_test::emit(b, ctx, values, *operand, *kind)?)
     } else if let SsaOp::InstanceClass { operand } = op {
         Out::Native(classops::emit_instance_class(b, ctx, values, *operand)?)
     } else if let SsaOp::ClassIdentity { operand } = op {
@@ -351,18 +363,7 @@ pub(super) fn emit(
             b, ctx, values, *operand,
         )?)
     } else if let SsaOp::TypeTest { value, class } = op {
-        let a = heap::boxed_parts(b, ctx, values, *value)?;
-        let c = heap::boxed_parts(b, ctx, values, *class)?;
-        let cond = super::super::generic::boxed_compare(
-            b,
-            ctx.cc,
-            ctx.helpers.type_test,
-            ctx.exec_ctx,
-            None,
-            a,
-            c,
-        );
-        Out::Native(cond)
+        Out::Native(super::class_test::emit(b, ctx, values, *value, *class)?)
     } else if let SsaOp::ToString { operand } = op {
         let boxed = heap::emit_unary_boxed(b, ctx, values, *operand, ctx.helpers.to_string)?;
         Out::Boxed(boxed)

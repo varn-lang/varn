@@ -1,0 +1,7 @@
+// expect: error[VN3046]
+function f(r: { x: int, y: int } | { x: int, z: str }): int {
+    const { x, ...others } = r;
+    print(others);
+    return x;
+}
+print(f({ x: 1, y: 2 }));

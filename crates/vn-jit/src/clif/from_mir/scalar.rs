@@ -32,6 +32,20 @@ pub(super) fn emit_inst(
         MirOp::Covers { guards } => {
             return Ok(Some(Out::Native(element::emit_covers(b, ctx, guards)?)));
         }
+        MirOp::TextLoad {
+            view,
+            text,
+            index,
+            read,
+        } => {
+            let access = super::text::Access {
+                view: *view,
+                text: *text,
+                index: *index,
+                read: *read,
+            };
+            return Ok(Some(super::text::emit_load(b, ctx, values, access, dest)?));
+        }
         MirOp::ElementLoad {
             view,
             array,
@@ -143,6 +157,7 @@ pub(super) fn emit_inst(
                     to,
                 ) if is_heap(to) => Out::Boxed(heap::boxed_value(b, ctx, values, *operand)?),
                 (from, to) if is_heap(from) && from == to => Out::Native(a),
+                (from, _) if is_heap(from) && ctx.mir.is_certain_cast(dest) => Out::Trusted(a),
                 (from, _) if is_heap(from) => Out::Boxed(a),
                 (from, to) => return Err(format!("from_mir: cast {from:?} -> {to:?}")),
             }));
@@ -187,28 +202,7 @@ pub(super) fn emit_inst(
             emit_un(b, ctx, *op, a)?
         }
         SsaOp::SelfCall { args } => {
-            if ctx.frame.is_some() {
-                return Ok(Some(Out::Boxed(call::emit_self_call_framed(
-                    b, ctx, values, args,
-                )?)));
-            }
-            let abi = ctx
-                .self_abi
-                .as_ref()
-                .ok_or("from_mir: frameless self-call without a self-call ABI")?;
-            let next_depth = if ctx.redundant_self_guards.contains(&ctx.site_ip.get()) {
-                b.ins().iadd_imm_u(abi.depth, 1)
-            } else {
-                super::stack_exit::guard_self_call(b, ctx, abi)
-            };
-            let mut a = vec![ctx.exec_ctx, next_depth];
-            for v in args {
-                a.push(load_value(b, ctx, values, *v)?);
-            }
-            let call = b.ins().call(ctx.self_ref, &a);
-            let returned = b.inst_results(call)[0];
-            super::stack_exit::stop_if_self_call_failed(b, ctx, abi);
-            returned
+            return Ok(Some(call::emit_self_call(b, ctx, values, args, dest)?));
         }
         SsaOp::MethodCall { recv, name, args } => {
             return Ok(Some(Out::Boxed(call::emit_method_call(
@@ -255,9 +249,15 @@ pub(super) fn emit_inst(
             args,
             op_id,
         } => {
+            if let [token] = args.as_slice()
+                && call::is_a_sealed_type_test(*op_id)
+            {
+                let answer = call::emit_fits(b, ctx, values, *object, *token)?;
+                return Ok(Some(Out::Native(answer)));
+            }
             return Ok(Some(Out::Boxed(call::emit_call_native_op(
                 b, ctx, values, *object, args, *op_id,
-            )?)))
+            )?)));
         }
         SsaOp::Call { callee, args, .. } => {
             return Ok(Some(call::emit_call(b, ctx, values, *callee, args, dest)?))
@@ -356,6 +356,7 @@ pub(super) fn emit_inst(
         | SsaOp::ClosureFunction { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::KindOf { .. }
+        | SsaOp::KindTest { .. }
         | SsaOp::TypeTest { .. }
         | SsaOp::ToString { .. }
         | SsaOp::BuildStr { .. }
@@ -386,9 +387,6 @@ pub(super) fn emit_inst(
         | SsaOp::StoreGlobal { .. }
         | SsaOp::BuildTuple { .. }
         | SsaOp::BuildArraySpread { .. }
-        | SsaOp::BuildObjectSpread { .. }
-        | SsaOp::ObjectMerge { .. }
-        | SsaOp::ObjectRest { .. }
         | SsaOp::GetPropertyMaybe { .. }
         | SsaOp::AssertNotNull { .. }
         | SsaOp::Range { .. }

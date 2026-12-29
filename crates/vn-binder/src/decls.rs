@@ -197,8 +197,9 @@ impl<'r> super::Binder<'r> {
                 self.bind_expr(left);
                 self.bind_expr(right);
             }
-            ExprKind::Assign { target, value, .. } => {
+            ExprKind::Assign { target, value, op } => {
                 let (target, value) = (*target, *value);
+                self.note_assignment(*op, target);
                 self.bind_expr(target);
                 self.bind_expr(value);
             }
@@ -298,7 +299,10 @@ impl<'r> super::Binder<'r> {
                 }
                 self.match_arm_scopes.insert(subject.index(), arm_scopes);
             }
-            ExprKind::Update { operand, .. } => self.bind_expr(*operand),
+            ExprKind::Update { operand, .. } => {
+                self.note_write(*operand);
+                self.bind_expr(*operand);
+            }
             ExprKind::Spread { argument } => self.bind_expr(*argument),
             ExprKind::Pipeline { left, right } => {
                 let (left, right) = (*left, *right);
@@ -319,6 +323,7 @@ impl<'r> super::Binder<'r> {
             ExprKind::Identifier { name } => {
                 let range = arena.expr(id).range;
                 self.check_local_class_capture(*name, range);
+                self.note_read(*name);
             }
             ExprKind::IntLiteral { .. }
             | ExprKind::FloatLiteral { .. }

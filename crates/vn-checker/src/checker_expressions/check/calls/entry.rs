@@ -180,6 +180,7 @@ impl<'r> Checker<'r> {
                 rec.desugar.call_type_args.insert(call_id, chosen);
                 if holds_value
                     || is_member
+                    || !matches!(arena.expr(callee).kind, ExprKind::Identifier { .. })
                     || callee_sid.is_some_and(|sid| bind.arena.get(sid).takes_type_args)
                 {
                     rec.desugar.typed_calls.insert(call_id);
@@ -224,6 +225,7 @@ impl<'r> Checker<'r> {
                 rec.desugar.decoded_calls.insert(call_id);
             }
             self.check_type_param_constraints(&ft, &mapping, range, bind);
+            self.reject_deferred_open_result(&ft, &mapping, *range, bind);
             let by_atom: rustc_hash::FxHashMap<vn_core::Atom, Type> = mapping
                 .iter()
                 .map(|(name, ty)| (vn_core::Atom::of(name), *ty))
@@ -376,7 +378,6 @@ impl<'r> Checker<'r> {
                 .insert(arena.expr(callee).range.start.offset, call_res);
         }
 
-        self.forget_called_closure(rec, callee, callee_sid, args, bind);
-        self.forget_all_members();
+        self.forget_after_call(rec, bind);
     }
 }

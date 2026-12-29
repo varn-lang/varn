@@ -15,18 +15,15 @@ impl FnEmitter<'_> {
         let BackendTy::Fn(sig) = value.ty else {
             return value;
         };
-        let is_global = matches!(
-            value.res,
-            Resolution::DirectFn(_) | Resolution::GlobalSlot(_) | Resolution::ModuleSlot { .. }
-        );
         let takes_token = match value.res {
             Resolution::DirectFn(id) => self.m.typed_fns.contains(&id.0),
-            Resolution::GlobalSlot(_) | Resolution::ModuleSlot { .. } => true,
-            Resolution::None
+            Resolution::GlobalSlot(_)
+            | Resolution::ModuleSlot { .. }
+            | Resolution::None
             | Resolution::Local(_)
             | Resolution::Param(_)
-            | Resolution::Upvalue(_)
-            | Resolution::NativeGlobal(_)
+            | Resolution::Upvalue(_) => true,
+            Resolution::NativeGlobal(_)
             | Resolution::FieldSlot(_)
             | Resolution::StaticField(_)
             | Resolution::InterfaceMember(_)
@@ -41,9 +38,10 @@ impl FnEmitter<'_> {
         let Some(generic) = self.tt.signature(sig).cloned() else {
             return value;
         };
-        if !is_global || !takes_token || generic.has_rest {
+        if !takes_token || generic.has_rest {
             return value;
         }
+        let held = self.tt.take_outermost_touched();
         let instantiated = match lower_type(
             &instance.ty,
             self.m.checker_table,
@@ -61,7 +59,7 @@ impl FnEmitter<'_> {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Array(_)
+            | BackendTy::Array(..)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
@@ -86,6 +84,20 @@ impl FnEmitter<'_> {
             Some(_) | None => (sig, generic),
         };
         let token = self.type_args_of_chosen(chosen);
+        let touched = self.tt.take_outermost_touched();
+        self.tt.restore_outermost_touched(held);
+        self.tt.restore_outermost_touched(touched);
+        let is_static = matches!(
+            value.res,
+            Resolution::DirectFn(_) | Resolution::GlobalSlot(_) | Resolution::ModuleSlot { .. }
+        );
+        let (value, mut upvalues) = if is_static {
+            (value, Vec::new())
+        } else {
+            self.held_function(value)
+        };
+        let types = self.capture_type_scopes(touched, upvalues.len());
+        upvalues.extend(types.upvalues);
         let span = value.span;
         let ty = BackendTy::Fn(sig);
         let mut args: Vec<TirArg> = signature
@@ -132,18 +144,30 @@ impl FnEmitter<'_> {
             has_rest: false,
             force_inline: false,
             type_args_param: None,
-            type_captures: Vec::new(),
-            type_scopes: Vec::new(),
+            type_captures: types.captures,
+            type_scopes: types.scopes,
         });
         TirExpr {
-            kind: TirExprKind::Closure {
-                func,
-                upvalues: Vec::new(),
-            },
+            kind: TirExprKind::Closure { func, upvalues },
             ty,
             res: Resolution::None,
             span,
         }
+    }
+    fn held_function(&mut self, value: TirExpr) -> (TirExpr, Vec<vn_tir::TirUpvalue>) {
+        let (ty, span) = (value.ty, value.span);
+        let local = self.bind_local(Arc::from("<generic-function>"), ty);
+        self.pending.push(TirStmt::Let {
+            local,
+            ty,
+            init: Some(value),
+        });
+        self.captured_locals.insert(local.0);
+        let held = TirExpr {
+            span,
+            ..super::open_call::read(Resolution::Upvalue(0), ty)
+        };
+        (held, vec![vn_tir::TirUpvalue::ParentLocal(local.0)])
     }
 }
 

@@ -1,55 +1,91 @@
 import { describe, expect, it } from "std:test";
 
-interface Sized { size: int; }
+interface Sized {
+    size: int;
+}
 
 class Box implements Sized {
     mut stored: int;
     mut writes: int = 0;
-    constructor(stored: int) { this.stored = stored; }
-    get size(): int { return this.stored; }
-    get twice(): int { return this.size * 2; }
-    get value(): int { return this.stored; }
+    constructor(stored: int) {
+        this.stored = stored;
+    }
+    get size(): int {
+        return this.stored;
+    }
+    get twice(): int {
+        return this.size * 2;
+    }
+    get value(): int {
+        return this.stored;
+    }
     set value(next: int) {
         this.writes = this.writes + 1;
         this.stored = next > 100 ? 100 : next;
     }
     get label(): str {
-        if (this.stored < 0) { throw new Error("negative"); }
+        if(this.stored < 0) {
+            throw new Error("negative");
+        }
         return `box ${this.stored}`;
     }
 }
 
 class Fixed implements Sized {
-    get size(): int { return 7; }
+    get size(): int {
+        return 7;
+    }
 }
 
 class Base {
     seed: int;
-    constructor(seed: int) { this.seed = seed; }
-    get kind(): int { return this.seed; }
-    get plain(): int { return this.seed + 1; }
-    seen(): int { return this.kind; }
+    constructor(seed: int) {
+        this.seed = seed;
+    }
+    get kind(): int {
+        return this.seed;
+    }
+    get plain(): int {
+        return this.seed + 1;
+    }
+    seen(): int {
+        return this.kind;
+    }
 }
 
 class Derived extends Base {
-    constructor(seed: int) { super(seed); }
-    override get kind(): int { return super.kind * 10; }
+    constructor(seed: int) {
+        super(seed);
+    }
+    override get kind(): int {
+        return super.kind * 10;
+    }
 }
 
 class Last extends Derived {
-    constructor(seed: int) { super(seed); }
+    constructor(seed: int) {
+        super(seed);
+    }
 }
 
 class Named {
     static made: int = 3;
-    static get total(): int { return Named.made * 2; }
-    get total(): int { return 5; }
-    size(): int { return 1; }
+    static get total(): int {
+        return Named.made * 2;
+    }
+    get total(): int {
+        return 5;
+    }
+    size(): int {
+        return 1;
+    }
 }
 
 function times(n: int, step: (i: int) => int): int {
     let total = 0;
-    for (let i = 0; i < n; i++) { total = total + step(i); }
+    for(let i = 0; i < n; i++) {
+        total = total + step(i);
+    }
     return total;
 }
 
@@ -59,7 +95,7 @@ await describe("accessors", async () => {
     await it("read the current value", async () => {
         const b = new Box(1);
         let total = 0;
-        for (let i = 0; i < N; i++) {
+        for(let i = 0; i < N; i++) {
             b.stored = i & 3;
             total = total + b.size + b.twice;
         }
@@ -67,7 +103,9 @@ await describe("accessors", async () => {
     });
     await it("run the setter on every write, also a compound one", async () => {
         const b = new Box(0);
-        for (let i = 0; i < N; i++) { b.value += 1; }
+        for(let i = 0; i < N; i++) {
+            b.value += 1;
+        }
         expect(b.value).toBe(100);
         expect(b.writes).toBe(N);
         b.value++;
@@ -94,11 +132,14 @@ await describe("accessors", async () => {
         const bad = new Box(-1);
         let failed = 0;
         let asked = 0;
-        const pick = (i: int): Box => { asked = asked + 1; return i % 10 == 0 ? bad : good; };
-        for (let i = 0; i < N; i++) {
+        const pick = (i: int): Box => {
+            asked = asked + 1;
+            return i % 10 == 0 ? bad : good;
+        };
+        for(let i = 0; i < N; i++) {
             try {
                 expect(pick(i).label).toBe("box 1");
-            } catch (e) {
+            } catch {
                 failed = failed + 1;
             }
         }

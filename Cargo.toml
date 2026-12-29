@@ -103,30 +103,30 @@ version = "0.2.0"
 edition = "2024"
 
 [workspace.dependencies]
-rustc-hash   = "1.1.0"
+rustc-hash   = "2.1"
 hashbrown     = { version = "0.17", default-features = false }
 pulp         = "0.22"
 libc         = "0.2"
-xxhash-rust  = { version = "0.8.19", features = ["xxh3", "const_xxh3"] }
+xxhash-rust  = { version = "0.8.21", features = ["xxh3", "const_xxh3"] }
 console      = "0.16"
 bigdecimal   = { version = "0.4", features = ["serde"] }
 num-bigint   = { version = "0.4", features = ["serde"] }
 num-traits   = "0.2"
-parking_lot  = "0.12.5"
+parking_lot  = "0.13"
 serde        = { version = "1", features = ["derive"] }
 serde_json   = "1"
 tower-lsp-f  = "0.26"
 ryu          = "1.0"
 itoa         = "1.0"
-postcard     = { version = "1", features = ["alloc"] }
-tokio        = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "io-std", "sync", "time"] }
+postcard     = { version = "1.2", features = ["alloc"] }
+tokio        = { version = "1.55", features = ["macros", "rt-multi-thread", "net", "io-util", "io-std", "sync", "time"] }
 semver       = "1"
-sha2         = "0.10"
+sha2         = "0.11"
 hex          = "0.4"
-mio          = { version = "1.0", features = ["net", "os-poll"] }
+mio          = { version = "1.2", features = ["net", "os-poll"] }
 socket2      = { version = "0.6", features = ["all"] }
 httparse     = { version = "1.9", default-features = false, features = ["std"] }
-toml         = "0.8"
+toml         = "1.2"
 # Extended grapheme clusters (UAX #29): what a reader counts as one character.
 unicode-segmentation = "1"
 # Unicode normalization forms and full case mapping (titlecase), from the ICU4X
@@ -139,11 +139,11 @@ icu_locale_core = "2"
 # algorithm, and `indexOf`/`includes` over a large haystack is the one place
 # that difference is measurable.
 memchr       = "2"
-regex        = "1.10"
-flate2       = "1.0"
-rusqlite     = { version = "0.31", features = ["bundled"] }
+regex        = "1.13"
+flate2       = "1.2"
+rusqlite     = { version = "0.44", features = ["bundled"] }
 tar          = "0.4"
-zip          = { version = "2.2", default-features = false, features = ["deflate"] }
+zip          = { version = "9.10", default-features = false, features = ["deflate"] }
 
 # `unused_crate_dependencies` is the automated form of the manifest audit:
 # a declared dependency no crate target imports becomes a warning instead of

@@ -1,96 +1,125 @@
 import { describe, expect, it } from "std:test";
 
 class Meter {
-  mut stored: int = 1;
-  mut ratio: float = 1.5;
-  mut narrow: u8 = 254;
-  mut maybe: int? = null;
-  mut flag: bool = false;
-  mut writes: int = 0;
+    mut stored: int = 1;
+    mut ratio: float = 1.5;
+    mut narrow: u8 = 254;
+    mut maybe: int? = null;
+    mut flag: bool = false;
+    mut writes: int = 0;
 
-  get value(): int { return this.stored; }
-  set value(next: int) { this.writes++; this.stored = next; }
+    get value(): int {
+        return this.stored;
+    }
+    set value(next: int) {
+        this.writes++;
+        this.stored = next;
+    }
 
-  get rate(): float { return this.ratio; }
-  set rate(next: float) { this.ratio = next; }
+    get rate(): float {
+        return this.ratio;
+    }
+    set rate(next: float) {
+        this.ratio = next;
+    }
 
-  get small(): u8 { return this.narrow; }
-  set small(next: u8) { this.narrow = next; }
+    get small(): u8 {
+        return this.narrow;
+    }
+    set small(next: u8) {
+        this.narrow = next;
+    }
 
-  get cached(): int? { return this.maybe; }
-  set cached(next: int?) { this.writes++; this.maybe = next; }
+    get cached(): int? {
+        return this.maybe;
+    }
+    set cached(next: int?) {
+        this.writes++;
+        this.maybe = next;
+    }
 
-  get on(): bool { return this.flag; }
-  set on(next: bool) { this.writes++; this.flag = next; }
+    get on(): bool {
+        return this.flag;
+    }
+    set on(next: bool) {
+        this.writes++;
+        this.flag = next;
+    }
 }
 
 class Shared {
-  static mut stored: int = 10;
-  static get value(): int { return Shared.stored; }
-  static set value(next: int) { Shared.stored = next; }
+    static mut stored: int = 10;
+    static get value(): int {
+        return Shared.stored;
+    }
+    static set value(next: int) {
+        Shared.stored = next;
+    }
 }
 
 let looks: int = 0;
 
 function look(meter: Meter): Meter {
-  looks++;
-  return meter;
+    looks++;
+    return meter;
 }
 
 await describe("every assignment form reaches an accessor", async () => {
-  await it("increment and decrement go through the setter", async () => {
-    const meter = new Meter();
-    meter.value++;
-    ++meter.value;
-    meter.value--;
-    expect(meter.value).toBe(2);
-    expect(meter.writes).toBe(3);
-  });
+    await it("increment and decrement go through the setter", async () => {
+        const meter = new Meter();
+        meter.value++;
+        ++ meter.value;
+        meter.value--;
+        expect(meter.value).toBe(2);
+        expect(meter.writes).toBe(3);
+    });
 
-  await it("the receiver runs once", async () => {
-    const meter = new Meter();
-    look(meter).value++;
-    expect(looks).toBe(1);
-    expect(meter.value).toBe(2);
-  });
+    await it("the receiver runs once", async () => {
+        const meter = new Meter();
+        look(meter).value++;
+        expect(looks).toBe(1);
+        expect(meter.value).toBe(2);
+    });
 
-  await it("each number type steps by its own one", async () => {
-    const meter = new Meter();
-    meter.rate++;
-    expect(meter.rate).toBe(2.5);
-    meter.small++;
-    expect(meter.small).toBe(255);
-    expect(() => { meter.small++; }).toThrow();
-    expect(meter.small).toBe(255);
-  });
+    await it("each number type steps by its own one", async () => {
+        const meter = new Meter();
+        meter.rate++;
+        expect(meter.rate).toBe(2.5);
+        meter.small++;
+        expect(meter.small).toBe(255);
+        expect(() => {
+            meter.small++;
+        }).toThrow();
+        expect(meter.small).toBe(255);
+    });
 
-  await it("a static accessor steps too", async () => {
-    Shared.value++;
-    Shared.value--;
-    Shared.value++;
-    expect(Shared.value).toBe(11);
-  });
+    await it("a static accessor steps too", async () => {
+        Shared.value++;
+        Shared.value--;
+        Shared.value++;
+        expect(Shared.value).toBe(11);
+    });
 
-  await it("a step works as the update of a loop", async () => {
-    const meter = new Meter();
-    let turns = 0;
-    for (meter.value = 0; meter.value < 5; meter.value++) {
-      turns++;
-    }
-    expect(turns).toBe(5);
-  });
+    await it("a step works as the update of a loop", async () => {
+        const meter = new Meter();
+        let turns = 0;
+        for(meter.value = 0; meter.value < 5; meter.value++) {
+            turns++;
+        }
+        expect(turns).toBe(5);
+    });
 
-  await it("a logical assignment calls the setter only when it applies", async () => {
-    const meter = new Meter();
-    meter.cached ??= 7;
-    meter.cached ??= 8;
-    expect(meter.cached).toBe(7);
-    expect(meter.writes).toBe(1);
-    meter.on &&= true;
-    expect(meter.writes).toBe(1);
-    meter.on ||= true;
-    meter.on ||= false;
-    expect(meter.on).toBe(true);
-    expect(meter.writes).toBe(2);
-  });
+    await it("a logical assignment calls the setter only when it applies", async () => {
+        const meter = new Meter();
+        meter.cached ??= 7;
+        meter.cached ??= 8;
+        expect(meter.cached).toBe(7);
+        expect(meter.writes).toBe(1);
+        meter.on &&= true;
+        expect(meter.writes).toBe(1);
+        meter.on ||= true;
+        meter.on ||= false;
+        expect(meter.on).toBe(true);
+        expect(meter.writes).toBe(2);
+    });
 });

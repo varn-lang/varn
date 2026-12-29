@@ -7,7 +7,7 @@ type Shape = { side: int } | str;
 function failure(read: () => void): str {
     try {
         read();
-    } catch (e: Error) {
+    } catch(e: Error) {
         return e.message;
     }
     return "";
@@ -28,7 +28,9 @@ await describe("Json.parse reads maps and unions as their type", async () => {
     });
 
     await it("a recursive union nests maps and arrays", async () => {
-        const read = Json.parse<Raw>("{\"a\":[1,2.5,\"x\",null,{\"q\":true}],\"b\":99999999999999999999}");
+        const read = Json.parse<Raw>(
+            "{\"a\":[1,2.5,\"x\",null,{\"q\":true}],\"b\":99999999999999999999}"
+        );
         expect(read is Map<str, Raw>).toBe(true);
         if(read is Map<str, Raw>) {
             const items = read.get("a");
@@ -42,7 +44,9 @@ await describe("Json.parse reads maps and unions as their type", async () => {
     });
 
     await it("an escaped key is read by its text", async () => {
-        const read = Json.parse<Map<str, int>>("{\"\\u0061\":1,\"a long key beyond the inline size\":2}");
+        const read = Json.parse<Map<str, int>>(
+            "{\"\\u0061\":1,\"a long key beyond the inline size\":2}"
+        );
         expect(read.get("a")).toBe(1);
         expect(read.get("a long key beyond the inline size")).toBe(2);
     });
@@ -54,9 +58,17 @@ await describe("Json.parse reads maps and unions as their type", async () => {
     });
 
     await it("a value outside the type is an error", async () => {
-        expect(failure(() => { Json.parse<Map<str, int>>("{\"a\":1.5}"); }) != "").toBe(true);
-        expect(failure(() => { Json.parse<float | str>("12"); }) != "").toBe(true);
-        expect(failure(() => { Json.parse<Map<str, int>>("{\"a\":1,}"); }) != "").toBe(true);
-        expect(failure(() => { Json.parse<Raw>("{\"a\" 1}"); }) != "").toBe(true);
+        expect(failure(() => {
+            Json.parse<Map<str, int>>("{\"a\":1.5}");
+        }) != "").toBe(true);
+        expect(failure(() => {
+            Json.parse<float | str>("12");
+        }) != "").toBe(true);
+        expect(failure(() => {
+            Json.parse<Map<str, int>>("{\"a\":1,}");
+        }) != "").toBe(true);
+        expect(failure(() => {
+            Json.parse<Raw>("{\"a\" 1}");
+        }) != "").toBe(true);
     });
 });

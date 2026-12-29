@@ -21,9 +21,16 @@ impl<'r> Checker<'r> {
                     ObjectTypeMember::Callable { .. } => None,
                 })
                 .collect(),
-            TypeKind::Named(cn, _) | TypeKind::Generic(cn, _, _) => {
+            TypeKind::Named(cn, origin) | TypeKind::Generic(cn, _, origin) => {
                 let cn_str = super::member_atom::resolve_atom_text(bind, cn);
-                bind.get_class_entry(&cn_str)
+                let foreign = origin
+                    .map(|module| super::member_atom::resolve_atom_text(bind, module).to_string())
+                    .filter(|module| **module != *bind.source_file)
+                    .and_then(|module| self.resolver.find_bind_for_type(&cn_str, &[module]));
+                foreign
+                    .as_deref()
+                    .unwrap_or(bind)
+                    .get_class_entry(&cn_str)
                     .map(|entry| entry.members.iter().map(|m| m.name.clone()).collect())
                     .unwrap_or_default()
             }

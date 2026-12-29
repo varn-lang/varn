@@ -34,7 +34,7 @@ impl ArrayRepr {
             ArrayStorage::Char
         } else if first.is_bool() && items.iter().all(|v| v.is_bool()) {
             ArrayStorage::Bool
-        } else if first.is_heap() && items.iter().all(|v| v.is_heap()) {
+        } else if items.iter().all(|v| v.is_heap() && !v.is_heap_text()) {
             ArrayStorage::Ref
         } else {
             ArrayStorage::Boxed

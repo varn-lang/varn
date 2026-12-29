@@ -1,7 +1,7 @@
 use super::shape::{root_shape, ShapeRef};
 use super::{ObjRef, RuntimeString};
 use crate::vm_value::VmValue;
-use std::cell::{Cell, UnsafeCell};
+use std::cell::Cell;
 use std::ptr;
 use std::sync::Arc;
 
@@ -10,7 +10,6 @@ pub struct ObjData<T: ?Sized = [Cell<VmValue>]> {
     shape: Cell<ShapeRef>,
     inline_len: u32,
     _pad: u32,
-    overflow: UnsafeCell<Option<Box<Vec<VmValue>>>>,
     values: T,
 }
 
@@ -18,7 +17,7 @@ pub const OBJ_SHAPE_OFF: usize = std::mem::offset_of!(ObjData<[Cell<VmValue>; 0]
 pub const OBJ_INLINE_LEN_OFF: usize = std::mem::offset_of!(ObjData<[Cell<VmValue>; 0]>, inline_len);
 pub const OBJ_VALUES_OFF: usize = std::mem::offset_of!(ObjData<[Cell<VmValue>; 0]>, values);
 
-const HEADER_WORDS: usize = 3;
+const HEADER_WORDS: usize = 2;
 
 const WORDS_PER_VALUE: usize = size_of::<Cell<VmValue>>() / size_of::<u64>();
 
@@ -47,7 +46,6 @@ impl ObjData {
             ptr::write(ptr::addr_of_mut!((*data).shape), Cell::new(shape));
             ptr::write(ptr::addr_of_mut!((*data).inline_len), n as u32);
             ptr::write(ptr::addr_of_mut!((*data)._pad), 0);
-            ptr::write(ptr::addr_of_mut!((*data).overflow), UnsafeCell::new(None));
             let vals = ptr::addr_of_mut!((*data).values) as *mut Cell<VmValue>;
             ptr::copy_nonoverlapping(values.as_ptr(), vals.cast(), values.len());
             ptr::write_bytes(vals.add(values.len()), 0, n - values.len());
@@ -55,24 +53,22 @@ impl ObjData {
         }
     }
 
-    /// Drops the contents in place. The caller guarantees no live borrows and no
-    /// further use; the pointer shell itself carries no drop glue.
-    #[inline(always)]
-    pub unsafe fn drop_at(obj: ObjRef) {
-        unsafe { ptr::drop_in_place((*obj.0.as_ptr()).overflow.get()) };
-    }
-
-    pub fn pairs_layout<I>(pairs: I) -> (ShapeRef, Vec<VmValue>)
+    pub fn pairs_layout<K, I>(pairs: I) -> (ShapeRef, Vec<VmValue>)
     where
-        I: IntoIterator<Item = (RuntimeString, VmValue)>,
+        K: AsRef<str>,
+        I: IntoIterator<Item = (K, VmValue)>,
     {
         let mut shape = root_shape();
         let mut ordered: Vec<VmValue> = Vec::new();
         for (k, v) in pairs {
-            match shape.ordered_names().iter().position(|known| *known == k) {
+            match shape
+                .ordered_names()
+                .iter()
+                .position(|known| known.as_ref() == k.as_ref())
+            {
                 Some(position) => ordered[position] = v,
                 None => {
-                    shape = shape.transition(k);
+                    shape = shape.transition_str(k.as_ref());
                     ordered.push(v);
                 }
             }
@@ -87,7 +83,6 @@ impl std::fmt::Debug for ObjData {
         f.debug_struct("ObjData")
             .field("shape", &self.shape())
             .field("inline_len", &self.inline_len())
-            .field("slots", &self.slot_count())
             .finish()
     }
 }

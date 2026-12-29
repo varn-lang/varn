@@ -1,5 +1,10 @@
 use super::CellSpace;
-use vn_types::HeapRef;
+use vn_types::{HeapRef, VmValue};
+
+pub(crate) struct NativeArgs {
+    outer: *const NativeArgs,
+    args: *const [VmValue],
+}
 
 pub(crate) struct NativeScope {
     was_native: bool,
@@ -43,7 +48,35 @@ impl CellSpace {
         }
     }
 
-    pub(crate) fn native_roots(&self) -> &[HeapRef] {
-        &self.native_roots
+    #[inline(always)]
+    pub(crate) fn given(&self, args: &[VmValue]) -> NativeArgs {
+        NativeArgs {
+            outer: self.native_args,
+            args,
+        }
+    }
+
+    #[inline(always)]
+    pub(crate) fn lend(&mut self, args: &NativeArgs) {
+        self.native_args = args;
+    }
+
+    #[inline(always)]
+    pub(crate) fn take_back(&mut self, args: &NativeArgs) {
+        self.native_args = args.outer;
+    }
+
+    pub(crate) fn native_roots(&self) -> impl Iterator<Item = HeapRef> + '_ {
+        let mut next = self.native_args;
+        let lent = std::iter::from_fn(move || {
+            let held = unsafe { next.as_ref() }?;
+            next = held.outer;
+            Some(unsafe { &*held.args })
+        });
+        let lent = lent
+            .flatten()
+            .filter(|value| value.is_heap())
+            .map(|value| value.as_heap());
+        self.native_roots.iter().copied().chain(lent)
     }
 }

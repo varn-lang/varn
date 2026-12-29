@@ -61,13 +61,13 @@ impl<'r> Checker<'r> {
                 ClassMember::Constructor { params, body, .. } => {
                     let body = *body;
                     let saved_scope = self.cursor.current_scope;
-                    let body_range = self.ast_arena.stmt(body).range;
+                    let signature = member.signature_range();
                     if let Some(ctor_scope) = self.next_child_scope(bind) {
                         self.cursor.current_scope = ctor_scope;
                         self.record_scope_span(
                             rec,
-                            body_range.start.offset,
-                            body_range.end.offset,
+                            signature.start.offset,
+                            signature.end.offset,
                             ctor_scope,
                         );
                     }
@@ -108,13 +108,13 @@ impl<'r> Checker<'r> {
                         }
                     }
                     let saved_scope = self.cursor.current_scope;
-                    let body_range = self.ast_arena.stmt(body).range;
+                    let signature = member.signature_range();
                     if let Some(m_scope) = self.next_child_scope(bind) {
                         self.cursor.current_scope = m_scope;
                         self.record_scope_span(
                             rec,
-                            body_range.start.offset,
-                            body_range.end.offset,
+                            signature.start.offset,
+                            signature.end.offset,
                             m_scope,
                         );
                     }
@@ -171,13 +171,13 @@ impl<'r> Checker<'r> {
                         .map(|rt| self.resolve_type_node_cached(rt, bind));
 
                     let saved_scope = self.cursor.current_scope;
-                    let body_range = self.ast_arena.stmt(body).range;
+                    let signature = member.signature_range();
                     if let Some(g_scope) = self.next_child_scope(bind) {
                         self.cursor.current_scope = g_scope;
                         self.record_scope_span(
                             rec,
-                            body_range.start.offset,
-                            body_range.end.offset,
+                            signature.start.offset,
+                            signature.end.offset,
                             g_scope,
                         );
                     }
@@ -202,13 +202,13 @@ impl<'r> Checker<'r> {
                 } => {
                     let body = *body;
                     let saved_scope = self.cursor.current_scope;
-                    let body_range = self.ast_arena.stmt(body).range;
+                    let signature = member.signature_range();
                     if let Some(s_scope) = self.next_child_scope(bind) {
                         self.cursor.current_scope = s_scope;
                         self.record_scope_span(
                             rec,
-                            body_range.start.offset,
-                            body_range.end.offset,
+                            signature.start.offset,
+                            signature.end.offset,
                             s_scope,
                         );
                     }

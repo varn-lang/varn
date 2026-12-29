@@ -139,8 +139,11 @@ impl NativeShape {
     }
 
     pub fn of_proto(proto: &FunctionProto) -> Self {
-        let shape = Self::new(&proto.param_kinds, proto.return_kind);
-        if proto.has_rest {
+        let shape = Self::new(proto.entry_kinds(), proto.return_kind);
+        if proto.is_generator {
+            return shape;
+        }
+        if proto.has_rest() {
             shape.bundling_rest()
         } else {
             shape
@@ -210,7 +213,6 @@ pub struct InstalledCode {
 pub fn native_callable(proto: &FunctionProto, activation: Activation) -> bool {
     activation == Activation::Native
         && !proto.is_async
-        && !proto.is_generator
         && NativeShape::of_proto(proto).id().is_some()
 }
 
@@ -231,7 +233,12 @@ impl InstalledCode {
         } else {
             0
         };
-        (self.raw as usize, id | frameless)
+        let generator = if proto.is_generator {
+            crate::NATIVE_GENERATOR
+        } else {
+            0
+        };
+        (self.raw as usize, id | frameless | generator)
     }
 }
 

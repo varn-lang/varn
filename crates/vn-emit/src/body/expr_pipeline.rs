@@ -93,6 +93,12 @@ impl<'a> FnEmitter<'a> {
         let (target, targs) =
             self.settle_args(Some(call_id), Callee::Value(c), targs, callee_sig, span);
         let c = target.into_expr();
+        let targs = if self.m.desugar.typed_calls.contains(&call_id) {
+            let positional = targs.iter().all(|a| matches!(a, TirArg::Expr(_)));
+            self.pass_type_args(targs, call_id, callee_sig, positional)
+        } else {
+            targs
+        };
         TirExpr {
             kind: TirExprKind::Call {
                 callee: Box::new(c),

@@ -49,6 +49,10 @@ impl Boundary for ExecCtx {
         crate::exec::conform::fits(&self.heap, self.jit.stack_floor, value, desc)
     }
 
+    fn fits_token(&mut self, value: VmValue, token: VmValue) -> Result<bool, NativeError> {
+        crate::exec::conform::fits_token(&self.heap, self.jit.stack_floor, value, token)
+    }
+
     fn decode(&mut self, value: VmValue, desc: &str) -> NativeFnResult {
         crate::exec::conform::decode(&mut self.heap, self.jit.stack_floor, value, desc)
     }

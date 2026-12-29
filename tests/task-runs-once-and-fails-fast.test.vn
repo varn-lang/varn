@@ -30,16 +30,27 @@ await describe("332 a Task runs once and Task.all stops at the first failure", a
     });
 
     await it("Task.all rejects at the first failure and cancels the rest", async () => {
-        ran = 0;
+        let finished = false;
+        let cleaned = false;
+        const endless = async (): Task<int> => {
+            try {
+                await delay(600000);
+                finished = true;
+            } finally {
+                cleaned = true;
+            }
+            return 0;
+        };
         let message = "";
         try {
-            await Task.all([work(30), fail("early")]);
+            await Task.all([endless(), fail("early")]);
         } catch(e) {
             message = e.message;
         }
         expect(message).toBe("early");
-        await delay(60);
-        expect(ran).toBe(0);
+        await Task.yield();
+        expect(cleaned).toBe(true);
+        expect(finished).toBe(false);
     });
 
     await it("tasks start in order, and not at all once the result is known", async () => {

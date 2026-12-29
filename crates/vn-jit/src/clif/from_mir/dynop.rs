@@ -1,5 +1,6 @@
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
+use vn_types::mir::{MirTy, RefShape};
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::{DynBinOp, DynUnOp};
 
@@ -8,6 +9,25 @@ use super::super::generic::{boxed_binop, boxed_compare};
 use super::heap::boxed_parts;
 use super::{Ctx, Out};
 use vn_types::ssa::ValueId;
+
+fn big_number(ctx: &Ctx<'_>, value: ValueId) -> Option<RefShape> {
+    match ctx.mir.values[value.0 as usize].ty {
+        MirTy::Ref {
+            shape: shape @ (RefShape::BigInt | RefShape::Decimal),
+            nullable: false,
+        } => Some(shape),
+        MirTy::Ref { .. }
+        | MirTy::Int(_)
+        | MirTy::Float(_)
+        | MirTy::Bool
+        | MirTy::Char
+        | MirTy::Variant
+        | MirTy::Text { .. }
+        | MirTy::Optional(_)
+        | MirTy::Boxed
+        | MirTy::View(_) => None,
+    }
+}
 
 fn bool_out(b: &mut FunctionBuilder, cond: Value, dest: Option<SlotKind>) -> Out {
     match dest {
@@ -42,12 +62,18 @@ pub(super) fn emit_bin(
     let result_off = h.jit_native_result_offset as i32;
     let err_off = h.jit_error_flag_offset as i32;
     let (landing, err_ret) = ctx.exits(b);
+    let exact = big_number(ctx, lhs).filter(|shape| big_number(ctx, rhs) == Some(*shape));
     let arith = |b: &mut FunctionBuilder, helper| {
-        Out::Boxed(boxed_binop(
+        let result = boxed_binop(
             b, ctx.cc, helper, ectx, result_off, err_off, landing, err_ret, a, c,
-        ))
+        );
+        match exact {
+            Some(_) => Out::Trusted(result),
+            None => Out::Boxed(result),
+        }
     };
-    let compare = |b: &mut FunctionBuilder, helper, equality| {
+    let compare = |b: &mut FunctionBuilder, helper, equality: Option<bool>| {
+        let equality = equality.filter(|_| exact.is_none());
         let cond = boxed_compare(b, ctx.cc, helper, ectx, equality, a, c);
         bool_out(b, cond, dest)
     };

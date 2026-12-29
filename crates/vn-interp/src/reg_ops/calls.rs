@@ -20,7 +20,7 @@ pub(crate) fn exec_call_reg(
             && !nc.proto.is_async
         {
             let arity = nc.proto.arity;
-            if !nc.proto.has_rest && arg_count <= arity {
+            if !nc.proto.has_rest() && arg_count <= arity {
                 let nc = nc.clone();
                 if cx.profile.hotspots.is_some() {
                     let fn_name = nc.proto.name.as_deref().unwrap_or("<anon>");
@@ -83,7 +83,7 @@ pub(crate) fn exec_call_reg(
                         let arity = nc.proto.arity;
                         if !nc.proto.is_generator
                             && !nc.proto.is_async
-                            && !nc.proto.has_rest
+                            && !nc.proto.has_rest()
                             && (arg_count == arity || arg_count == arity - 1)
                         {
                             let nc = nc.clone();
@@ -145,7 +145,7 @@ pub(crate) fn exec_call_reg(
                 {
                     let arity = nc.proto.arity;
 
-                    if !nc.proto.has_rest && arg_count <= arity {
+                    if !nc.proto.has_rest() && arg_count <= arity {
                         let nc = nc.clone();
                         if cx.profile.hotspots.is_some() {
                             let fn_name = nc.proto.name.as_deref().unwrap_or("<anon>");
@@ -161,7 +161,7 @@ pub(crate) fn exec_call_reg(
                         cx.record_call_vm_fast();
                         cx.frames.push(frame);
                         return Ok(true);
-                    } else if nc.proto.has_rest && arg_count <= arity {
+                    } else if nc.proto.has_rest() && arg_count <= arity {
                         let nc = nc.clone();
                         let fn_name2 = nc.proto.name.as_deref().unwrap_or("<anon>").to_owned();
                         let is_jit2 = nc.jit_fn().is_some();
@@ -197,21 +197,10 @@ pub(crate) fn exec_call_reg(
                             }
                         }
                         if failed.is_none() {
-                            let passed: Vec<VmValue> = if arg_count > rest_idx {
-                                (rest_idx..arg_count)
-                                    .map(|i| cx.stack.box_reg(base, arg_start + i))
-                                    .collect()
-                            } else {
-                                vec![]
-                            };
-                            let rest_items: Vec<VmValue> = passed
-                                .into_iter()
-                                .filter(|v| v.token_type().is_none())
-                                .collect();
-                            let rest_nv = cx.heap.alloc_array_repr(
-                                false,
-                                vn_types::vm_value::ArrayRepr::boxed(rest_items),
-                            );
+                            let stack = &cx.stack;
+                            let passed =
+                                (rest_idx..arg_count).map(|i| stack.box_reg(base, arg_start + i));
+                            let rest_nv = cx.heap.alloc_rest_array(&nc.proto, passed);
                             if let Err(e) = cx.stack.unbox_into_reg(alloc, rest_idx, rest_nv) {
                                 failed = Some(e);
                             }
@@ -300,7 +289,7 @@ pub(crate) fn exec_call_self(
 
     let arity = closure_ref.proto.arity;
 
-    if !closure_ref.proto.has_rest && arg_count <= arity {
+    if !closure_ref.proto.has_rest() && arg_count <= arity {
         if cx.profile.hotspots.is_some() {
             let fn_name = closure_ref.proto.name.as_deref().unwrap_or("<anon>");
             let is_jit = closure_ref.jit_fn().is_some();
@@ -315,7 +304,7 @@ pub(crate) fn exec_call_self(
         cx.record_call_vm_fast();
         cx.frames.push(frame);
         return Ok(true);
-    } else if closure_ref.proto.has_rest && arg_count <= arity {
+    } else if closure_ref.proto.has_rest() && arg_count <= arity {
         let fn_name2 = closure_ref
             .proto
             .name
@@ -355,23 +344,9 @@ pub(crate) fn exec_call_self(
             }
         }
         if failed.is_none() {
-            let passed: Vec<VmValue> = if arg_count > rest_idx {
-                (rest_idx..arg_count)
-                    .map(|i| match i {
-                        0 => VmValue::null(),
-                        _ => cx.stack.box_reg(base, arg_start + i),
-                    })
-                    .collect()
-            } else {
-                vec![]
-            };
-            let rest_items: Vec<VmValue> = passed
-                .into_iter()
-                .filter(|v| v.token_type().is_none())
-                .collect();
-            let rest_nv = cx
-                .heap
-                .alloc_array_repr(false, vn_types::vm_value::ArrayRepr::boxed(rest_items));
+            let stack = &cx.stack;
+            let passed = (rest_idx..arg_count).map(|i| stack.box_reg(base, arg_start + i));
+            let rest_nv = cx.heap.alloc_rest_array(&closure_ref.proto, passed);
             if let Err(e) = cx.stack.unbox_into_reg(alloc, rest_idx, rest_nv) {
                 failed = Some(e);
             }

@@ -137,6 +137,7 @@ fn run_step(
     };
     let (trig_char, trig_kind) = derive_trigger(prev);
     let ctx = Ctx {
+        session,
         analysis,
         index,
         line: step.line,

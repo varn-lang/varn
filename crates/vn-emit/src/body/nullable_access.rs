@@ -29,7 +29,7 @@ impl<'a> FnEmitter<'a> {
             | member @ BackendTy::Bytes
             | member @ BackendTy::Decimal
             | member @ BackendTy::BigInt
-            | member @ BackendTy::Array(_)
+            | member @ BackendTy::Array(..)
             | member @ BackendTy::Map(..)
             | member @ BackendTy::Set(_)
             | member @ BackendTy::Range(_)

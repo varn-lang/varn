@@ -128,6 +128,18 @@ manda el código (Ley 12).
 - Un `is` entre tipos que no comparten ningún valor es un error
   (`is-between-unrelated-classes.vn`, `is-between-unrelated-primitives.vn`).
 
+- Un literal de array toma el tipo que se espera de él cuando todos sus elementos
+  encajan: `const xs: Base[] = [new Derived(1)]` es un `Base[]` también en ejecución.
+  Una unión cuyos miembros caben en otro (`Base | Derived`) es el tipo que los
+  contiene, así que `(Base | Derived)[]` y `Base[]` son el mismo tipo.
+- El tipo del elemento decide cómo se guarda un array, sea quien sea quien lo
+  construya: una función genérica, un nativo, un decodificador o `Task.all`
+  (`array-storage-under-attack.test.vn`).
+- `is` responde lo mismo si lo decide el tipo estático o el valor: un
+  `ReadonlyArray<Base>` puede ser un `Derived[]`, y entonces no es un `Base[]`
+  (`type-tests-under-attack.test.vn`).
+- Una función flecha toma sus parámetros de la única función de la unión esperada:
+  `const f: ((a: int) => int) | str = (a) => a * 2`.
 - `is` prueba el tipo entero, como `as`: los elementos de un array, una tupla, un
   `Map` o un `Set`, y a través de un alias o una unión
   (`is-tests-the-whole-type.test.vn`). Un parámetro de tipo se borra y no se puede
@@ -284,6 +296,16 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
 - Un parámetro de tipo que comparten varios argumentos se infiere como la unión de
   sus tipos: `f(1, "a")` con `f<T>(a: T, b: T)` da `T = int | str`, que es exacto y
   no pierde información (`advanced-generics.test.vn`).
+- El resultado de una llamada puede seguir siendo genérico: `compose(record, same)`
+  recibe el tipo en cada llamada y lo que construye lo conoce
+  (`open-generic-results.test.vn`). Si ese resultado guarda código que se ejecuta
+  después (un cierre, una `Task`, una clase con un cierre dentro), el tipo ya no
+  llegaría a tiempo y los argumentos de tipo se escriben
+  (`open-generic-result-in-a-task.vn`, `open-generic-result-in-a-stored-closure.vn`).
+- Una constante exportada tiene el tipo con que se comprobó su valor. Una función
+  que la lee desde más arriba necesita que ese tipo se conozca antes: si no, se
+  escribe (`exported-constants-keep-their-type.test.vn`,
+  `constant-read-before-its-type-is-known.vn`).
 - Un cierre síncrono no se pasa donde se espera un cierre que devuelve `Task`
   (`sync-closure-is-not-a-task-closure.vn`).
 - Paralelismo: `@parallel export async function f(x: int): Task<int>` ejecuta
@@ -292,12 +314,12 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   isolate: no hay `spawnIsolate` ni manejador que unir. Parámetros y resultado
   se anotan y deben ser enviables (`vn_sem::compat::is_sendable`): números,
   `str`, `char`, `bool`, `bigint`, `decimal`, `null`, tipos `unique` sobre
-  ellos, arrays, uniones y records de esos, enums cuyos payloads lo son,
+  ellos, arrays, tuplas, uniones y records de esos, enums cuyos payloads lo son,
   structs cuyos campos lo son, y `Sender<T>`/`Receiver<T>` de un `T` enviable.
   Los enums y structs viajan con su módulo y nombre y el receptor los
   reconstruye con su tipo (`ClassObj::find_by_home`); si la clase no existe en
   el isolate, el envío falla en vez de degradarse a un objeto plano. Clases
-  (identidad de referencia: una copia rompería el aliasing), tuplas, genéricos
+  (identidad de referencia: una copia rompería el aliasing), genéricos
   y cierres no se envían
   (`parallel-class-parameter.vn`, `parallel-closure-result.vn`,
   `parallel-enum-with-class-payload.vn`, `parallel-struct-with-class-field.vn`).
@@ -417,6 +439,13 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   (`imported-private-field-read.vn`).
 - El spread de una instancia copia sus campos visibles
   (`spread-takes-declared-fields.test.vn`).
+- `{ ...x }` y `{ a, ...resto }` se resuelven al compilar: el tipo de la fuente
+  tiene que decir sus campos. Un valor anulable, una unión, un parámetro de tipo,
+  un array o un número no los dicen y son `VN3046`
+  (`spread-of-a-nullable-record.vn`, `spread-of-a-union-of-records.vn`,
+  `spread-of-a-type-parameter.vn`, `rest-of-a-union-of-records.vn`).
+- Las entradas de un literal se evalúan en el orden escrito, y los campos de
+  un spread se copian en ese momento (`aggregates-under-attack.test.vn`).
 
 ## 6. `match` y enums
 
@@ -514,6 +543,11 @@ Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
 
 ## Pendiente
 
+- Una función que lee una constante declarada después usa una inferencia previa y más
+  simple que la del checker. Nunca acepta algo falso, pero pide un tipo escrito que se
+  podría deducir: `function h(): int { return b.v; }` seguida de
+  `const b = new Bx(7);`, con `class Bx<T> { v: T; ... }`. El arreglo es inferir la
+  constante bajo demanda en el checker y borrar `checker_enrichment`.
 - Los nombres de los parámetros de tipo son cadenas en el checker; cada uno debería
   ser un identificador resuelto por el binder.
 - Un `is` que siempre es verdadero no se señala (pertenece al linter).

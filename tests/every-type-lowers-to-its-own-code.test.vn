@@ -1,0 +1,179 @@
+import { describe, it, expect } from "std:test";
+
+const ROUNDS = 600;
+
+enum Shape {
+    Dot,
+    Square(int),
+    Box(int, int)
+}
+enum Color {
+    Red,
+    Green,
+    Blue
+}
+
+function second(n: int, a: f32, b: f32): f32 {
+    if(n > 0) {
+        return second(n - 1, a, b);
+    }
+    return b;
+}
+
+function addByte(a: u8, b: u8): u8 {
+    return a + b;
+}
+function addShort(a: i16, b: i16): i16 {
+    return a + b;
+}
+function addWord(a: u32, b: u32): u32 {
+    return a + b;
+}
+function mixed(t: [int, float, bool]): float {
+    return t[2] ? t[1] : t[0] as float;
+}
+function area(s: Shape): int {
+    return match (s) {
+        Shape.Dot => 0,
+        Shape.Square(n) => n * n,
+        Shape.Box(w, h) => w * h
+    };
+}
+function isGreen(c: Color): bool {
+    return c == Color.Green;
+}
+function orZero(a: int?): int {
+    return a ?? 0;
+}
+function orHalf(a: float?): float {
+    return a ?? 0.5;
+}
+function kindOf(v: int | float | bool | char | str | int[] | null): str {
+    if(v is int) {
+        return "int";
+    }
+    if(v is float) {
+        return "float";
+    }
+    if(v is bool) {
+        return "bool";
+    }
+    if(v is char) {
+        return "char";
+    }
+    if(v is str) {
+        return "str";
+    }
+    if(v is int[]) {
+        return "array";
+    }
+    return "null";
+}
+function doubled(v: int | str): int {
+    return v is int ? v * 2 : v.length;
+}
+function sameBig(a: bigint, b: bigint): bool {
+    return a == b;
+}
+function sameDecimal(a: decimal, b: decimal): bool {
+    return a == b;
+}
+
+await describe("each type once its function is compiled", async () => {
+    await it("returns the f32 it was asked for", async () => {
+        const xs: f32[] = [1.5, 2.5, 3.5, 4.5, 5.5];
+        let wrong = 0;
+        for(let i = 0; i < ROUNDS; i++) {
+            const got = second(i % 3 + 6, xs[i % 4], xs[i % 4 + 1]);
+            if(got != xs[i % 4 + 1]) {
+                wrong += 1;
+            }
+        }
+        expect(wrong).toBe(0);
+    });
+
+    await it("checks narrow integers against their width", async () => {
+        let sum = 0;
+        for(let i = 0; i < ROUNDS; i++) {
+            sum += addByte(200, 55) as int;
+            sum += addShort(-32000, -768) as int;
+            sum += addWord(4000000000, 294967295) as int;
+        }
+        expect(sum).toBe(ROUNDS * (255 - 32768 + 4294967295));
+        expect(() => addByte(200, 56)).toThrow();
+        expect(() => addShort(-32000, -769)).toThrow();
+        expect(() => addWord(4000000000, 294967296)).toThrow();
+    });
+
+    await it("reads a tuple by position", async () => {
+        let sum = 0.0;
+        for(let i = 0; i < ROUNDS; i++) {
+            sum += mixed([i, 0.5, true]) + mixed([2, 0.5, false]);
+        }
+        expect(sum).toBe(ROUNDS as float * 2.5);
+    });
+
+    await it("matches every variant without a leftover arm", async () => {
+        const shapes = [Shape.Dot, Shape.Square(3), Shape.Box(2, 5)];
+        const colors = [Color.Red, Color.Green, Color.Blue];
+        let total = 0;
+        let greens = 0;
+        for(let i = 0; i < ROUNDS; i++) {
+            total += area(shapes[i % 3]);
+            if(isGreen(colors[i % 3])) {
+                greens += 1;
+            }
+        }
+        expect(total).toBe(ROUNDS / 3 * 19);
+        expect(greens).toBe(ROUNDS / 3);
+    });
+
+    await it("unwraps a present value and replaces an absent one", async () => {
+        let ints = 0;
+        let floats = 0.0;
+        for(let i = 0; i < ROUNDS; i++) {
+            ints += orZero(i % 2 == 0 ? 7 : null);
+            floats += orHalf(i % 2 == 0 ? 1.5 : null);
+        }
+        expect(ints).toBe(ROUNDS / 2 * 7);
+        expect(floats).toBe(ROUNDS as float);
+    });
+
+    await it("tells the members of a union apart", async () => {
+        let seen = "";
+        for(let i = 0; i < ROUNDS; i++) {
+            seen = [
+                kindOf(1),
+                kindOf(1.5),
+                kindOf(true),
+                kindOf('c'),
+                kindOf("short"),
+                kindOf("a text that does not fit inline"),
+                kindOf([1, 2]),
+                kindOf(null),
+            ].join(" ");
+        }
+        expect(seen).toBe("int float bool char str str array null");
+        let sum = 0;
+        for(let i = 0; i < ROUNDS; i++) {
+            sum += doubled(i % 2 == 0 ? 4 : "abc");
+        }
+        expect(sum).toBe(ROUNDS / 2 * 11);
+    });
+
+    await it("compares big numbers by value", async () => {
+        let equal = 0;
+        for(let i = 0; i < ROUNDS; i++) {
+            if(sameBig(10n, 10n)) {
+                equal += 1;
+            }
+            if(sameBig(10n, 11n)) {
+                equal += 1;
+            }
+            if(sameDecimal(1.10d, 1.1d)) {
+                equal += 1;
+            }
+        }
+        expect(equal).toBe(ROUNDS * 2);
+    });
+});

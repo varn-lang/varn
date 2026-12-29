@@ -2,7 +2,9 @@ import { describe, it, expect } from "std:test";
 
 function valuesOf<V>(m: Map<str, V>): unknown[] {
     const out: unknown[] = []
-    for(const v of m.values()) { out.push(v) }
+    for(const v of m.values()) {
+        out.push(v)
+    }
     return out
 }
 

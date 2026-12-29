@@ -25,9 +25,7 @@ impl HeapInner {
             return self.alloc_old(obj);
         }
         vn_types::memory::ExternalLedger::grow(super::bytes::held_by(&obj) as usize);
-        let idx = self.cells.alloc(obj, SlotState::Young);
-        self.young.born.push(idx);
-        idx
+        self.cells.alloc(obj, SlotState::Young)
     }
 
     pub(crate) fn note_new_cell(&mut self, r: HeapRef) {
@@ -41,7 +39,6 @@ impl HeapInner {
         }
         let size = InstanceData::payload_size_of(class);
         let (r, inst) = self.cells.alloc_instance(class.id, size, SlotState::Young);
-        self.young.born.push(r);
         (r, inst)
     }
 
@@ -55,7 +52,6 @@ impl HeapInner {
             h.borrow_mut().record_alloc("object");
         }
         let r = self.cells.alloc_object(shape, n, values, SlotState::Young);
-        self.young.born.push(r);
         VmValue::from_heap(r)
     }
 
@@ -69,7 +65,6 @@ impl HeapInner {
                 .record_alloc(if tuple { "tuple" } else { "array" });
         }
         let r = self.cells.alloc_array(tuple, repr, SlotState::Young);
-        self.young.born.push(r);
         self.note_new_cell(r);
         VmValue::from_heap(r)
     }
@@ -86,7 +81,6 @@ impl HeapInner {
             h.borrow_mut().record_alloc("array");
         }
         let r = self.cells.alloc_array_copy(source, range, SlotState::Young);
-        self.young.born.push(r);
         self.note_new_cell(r);
         VmValue::from_heap(r)
     }
@@ -105,14 +99,14 @@ impl HeapInner {
         let r = self
             .cells
             .alloc_array_inline(tuple, storage, items, SlotState::Young);
-        self.young.born.push(r);
         self.note_new_cell(r);
         VmValue::from_heap(r)
     }
 
-    pub(crate) fn alloc_object_pairs<I>(&mut self, pairs: I) -> VmValue
+    pub(crate) fn alloc_object_pairs<K, I>(&mut self, pairs: I) -> VmValue
     where
-        I: IntoIterator<Item = (vn_types::RuntimeString, VmValue)>,
+        K: AsRef<str>,
+        I: IntoIterator<Item = (K, VmValue)>,
     {
         let (shape, values) = vn_types::value::ObjData::pairs_layout(pairs);
         self.alloc_object_cell(shape, values.len(), &values)

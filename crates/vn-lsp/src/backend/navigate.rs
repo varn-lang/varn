@@ -18,8 +18,7 @@ pub(crate) async fn goto_definition(
     Ok(backend
         .query("goto_definition", move |an| {
             let state = an.workspace.current(&uri)?;
-            let index = an.workspace.index.read().ok();
-            build_goto_definition(&state, index.as_deref(), pos.line, pos.character)
+            build_goto_definition(&state, an.workspace.session(), pos.line, pos.character)
                 .map(DefinitionResponse::from)
         })
         .await)
@@ -33,17 +32,16 @@ pub(crate) async fn goto_declaration(
     Ok(backend
         .query("goto_declaration", move |an| {
             let state = an.workspace.current(&uri)?;
-            let index = an.workspace.index.read().ok();
-            build_goto_definition(&state, index.as_deref(), pos.line, pos.character).map(|def| {
-                match def {
+            build_goto_definition(&state, an.workspace.session(), pos.line, pos.character).map(
+                |def| match def {
                     Definition::Location(loc) => {
                         DeclarationResponse::Declaration(Declaration::Location(loc))
                     }
                     Definition::LocationList(locs) => {
                         DeclarationResponse::Declaration(Declaration::LocationList(locs))
                     }
-                }
-            })
+                },
+            )
         })
         .await)
 }
@@ -127,13 +125,8 @@ pub(crate) async fn goto_type_definition(
     Ok(backend
         .query("goto_type_definition", move |an| {
             let state = an.workspace.current(&uri)?;
-            build_goto_type_definition(
-                &state,
-                an.workspace.index.read().ok().as_deref(),
-                pos.line,
-                pos.character,
-            )
-            .map(TypeDefinitionResponse::from)
+            build_goto_type_definition(&state, an.workspace.session(), pos.line, pos.character)
+                .map(TypeDefinitionResponse::from)
         })
         .await)
 }

@@ -58,30 +58,36 @@ impl Checker<'_> {
                 }
                 vn_core::ast::ObjectProp::Spread { argument, .. } => {
                     let spread_ty = self.infer_type(rec, *argument, bind);
-                    if let vn_core::TypeKind::Record(mid) = self.ty_table.get(spread_ty.0) {
-                        for mut m in self.ty_table.get_object_members(mid).to_vec() {
-                            if let ObjectTypeMember::Property { readonly, .. } = &mut m {
-                                *readonly = false;
-                            }
-                            put_member(&mut members, &mut duplicates, &mut from_spread, true, m);
-                        }
-                    } else if let Some(fields) = self.data_fields(&spread_ty, bind) {
-                        for (name, ty) in &fields {
-                            put_member(
-                                &mut members,
-                                &mut duplicates,
-                                &mut from_spread,
-                                true,
-                                ObjectTypeMember::Property {
+                    let Some(fields) = self.data_fields(&spread_ty, bind) else {
+                        continue;
+                    };
+                    let copied: Vec<ObjectTypeMember> =
+                        if let vn_core::TypeKind::Record(mid) = self.ty_table.get(spread_ty.0) {
+                            self.ty_table.get_object_members(mid).to_vec()
+                        } else {
+                            fields
+                                .iter()
+                                .map(|(name, ty)| ObjectTypeMember::Property {
                                     name: name.clone(),
                                     ty: ty.0,
                                     optional: false,
                                     readonly: false,
-                                },
-                            );
+                                })
+                                .collect()
+                        };
+                    for mut member in copied {
+                        if let ObjectTypeMember::Property { readonly, .. } = &mut member {
+                            *readonly = false;
                         }
-                        rec.desugar.spread_fields.insert(argument.index(), fields);
+                        put_member(
+                            &mut members,
+                            &mut duplicates,
+                            &mut from_spread,
+                            true,
+                            member,
+                        );
                     }
+                    rec.desugar.spread_fields.insert(argument.index(), fields);
                 }
             }
         }

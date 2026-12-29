@@ -27,6 +27,7 @@ pub struct ClassObj {
     pub name: String,
     pub is_native: bool,
     pub superclass: RefCell<Option<Rc<ClassObj>>>,
+    pub extended: AtomicBool,
     pub vtable: RefCell<Vec<VmValue>>,
     pub vtable_owners: RefCell<Vec<Option<Rc<ClassObj>>>>,
     pub method_map: RefCell<HashMap<RuntimeString, usize>>,
@@ -52,6 +53,7 @@ impl ClassObj {
             name: name.into(),
             is_native: false,
             superclass: RefCell::new(None),
+            extended: AtomicBool::new(false),
             vtable_version: AtomicU32::new(1),
             frozen: AtomicBool::new(false),
             vtable: RefCell::new(Vec::new()),
@@ -126,6 +128,7 @@ impl ClassObj {
         if self.is_frozen() {
             return false;
         }
+        parent.extended.store(true, Ordering::Relaxed);
         *self.superclass.borrow_mut() = Some(Rc::clone(parent));
         *self.vtable.borrow_mut() = parent.vtable.borrow().clone();
         *self.vtable_owners.borrow_mut() = parent.vtable_owners.borrow().clone();

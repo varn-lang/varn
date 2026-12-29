@@ -7,9 +7,6 @@ pub(super) fn call_checked_void(
     args: &[Value],
 ) {
     use cranelift_codegen::ir::MemFlagsData;
-    if let Some(site) = &io.site {
-        emit::enter_site(b, io.cc, io.exec_ctx, site);
-    }
     let zero = b.ins().iconst(types::I64, 0);
     b.ins().store(
         MemFlagsData::trusted(),
@@ -17,10 +14,7 @@ pub(super) fn call_checked_void(
         io.exec_ctx,
         io.helpers.jit_error_flag_offset as i32,
     );
-    call_helper_void(b, io.cc, helper, args);
-    if let Some(site) = &io.site {
-        emit::leave_site(b, io.cc, io.exec_ctx, site);
-    }
+    emit::call_from_site(b, io.cc, io.exec_ctx, io.site.as_ref(), helper, args);
     let flag = b.ins().load(
         types::I64,
         MemFlagsData::trusted(),
@@ -143,7 +137,7 @@ pub(crate) fn store_compact_native(
         b,
         io,
         io.helpers.set_fixed_field,
-        &[io.exec_ctx, obj_tag, obj_payload, slot_v, vt, vp],
+        &[obj_tag, obj_payload, slot_v, vt, vp],
     );
     b.ins().jump(cont, &[]);
 
@@ -199,11 +193,11 @@ pub(crate) fn store_compact(
             b.ins().store(m, payload, data_base, off);
         }
         ScalarRepr::F64 => {
-            let f = unbox_f64_coerce(b, value);
+            let f = unbox_float(b, value);
             b.ins().store(m, f, data_base, off);
         }
         ScalarRepr::F32 => {
-            let wide = unbox_f64_coerce(b, value);
+            let wide = unbox_float(b, value);
             let narrow = b.ins().fdemote(types::F32, wide);
             b.ins().store(m, narrow, data_base, off);
         }
@@ -279,14 +273,7 @@ pub(crate) fn store_compact(
         b,
         io,
         io.helpers.set_fixed_field,
-        &[
-            io.exec_ctx,
-            obj_tag,
-            obj_payload,
-            slot_v,
-            raw_value_tag,
-            payload,
-        ],
+        &[obj_tag, obj_payload, slot_v, raw_value_tag, payload],
     );
     b.ins().jump(cont, &[]);
 

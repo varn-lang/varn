@@ -112,7 +112,7 @@ impl ModuleResolver {
         self.binding.lock()
     }
 
-    pub(super) fn load_source(&self, id: &ModuleId) -> Option<vn_modules::loader::ModuleSource> {
+    pub fn load_source(&self, id: &ModuleId) -> Option<vn_modules::loader::ModuleSource> {
         use vn_modules::loader::ModuleLoader;
         self.loader.source(id).ok()
     }

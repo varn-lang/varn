@@ -2,7 +2,9 @@ import { describe, it, expect } from "std:test";
 
 function grown(n: int): str {
     let s = ""
-    for(let i = 0; i < n; i = i + 1) { s = s + "ab" }
+    for(let i = 0; i < n; i = i + 1) {
+        s = s + "ab"
+    }
     return s
 }
 
@@ -12,8 +14,12 @@ await describe("a text that keeps growing", async () => {
         let hits = 0
         for(let i = 0; i < 3000; i = i + 1) {
             s = s + (i % 7 == 0 ? "z" : "x")
-            if(s.endsWith("z")) { hits = hits + 1 }
-            if(s.startsWith("zx")) { hits = hits + 1 }
+            if(s.endsWith("z")) {
+                hits = hits + 1
+            }
+            if(s.startsWith("zx")) {
+                hits = hits + 1
+            }
         }
         expect(hits).toBe(429 + 2999)
         expect(s.length).toBe(3000)
@@ -23,7 +29,9 @@ await describe("a text that keeps growing", async () => {
         for(let round = 0; round < 40; round = round + 1) {
             const base = grown(40 + round)
             let other = base + "!"
-            for(let i = 0; i < 60; i = i + 1) { other = other + "0123456789" }
+            for(let i = 0; i < 60; i = i + 1) {
+                other = other + "0123456789"
+            }
             expect(base).toBe("ab".repeat(40 + round))
             expect(other.startsWith(base)).toBe(true)
             expect(other.length).toBe(81 + 2 * round + 600)
@@ -40,7 +48,9 @@ await describe("a text that keeps growing", async () => {
         for(let i = 0; i < 400; i = i + 1) {
             expect(versions[i].length).toBe(60 + i)
             expect(versions[i].startsWith("abab")).toBe(true)
-            if(i > 0) { expect(versions[i].endsWith(`${(i - 1) % 10}`)).toBe(true) }
+            if(i > 0) {
+                expect(versions[i].endsWith(`${(i - 1) % 10}`)).toBe(true)
+            }
         }
         const left = versions[5] + "L"
         const right = versions[5] + "R"

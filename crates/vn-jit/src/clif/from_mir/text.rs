@@ -1,7 +1,11 @@
 use crate::clif::emit::{call_helper, cold_block, load_native_result};
-use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, MemFlagsData, Value};
+use cranelift_codegen::ir::{
+    condcodes::IntCC, types, Block, InstBuilder, MemFlagsData, StackSlotData, StackSlotKind, Value,
+};
 use cranelift_frontend::FunctionBuilder;
 use vn_core::char_step::{STEP_CODE_SHIFT, STEP_END};
+use vn_types::mir::TextRead;
+use vn_types::register_meta::SlotKind;
 use vn_types::ssa::ValueId;
 use vn_types::vm_value::{
     KIND_HEAP, KIND_INT, KIND_MASK, KIND_SSO, SSO_HIGH_BITS, SSO_MAX_LEN, SSO_TEXT_SHIFT,
@@ -10,7 +14,7 @@ use vn_types::VmValue;
 
 use super::exceptions::{call_checked, call_checked_value};
 use super::heap::{boxed_parts, exec_ctx};
-use super::Ctx;
+use super::{load_value, Ctx, Out};
 
 const TRUSTED: MemFlagsData = MemFlagsData::trusted();
 
@@ -212,135 +216,154 @@ pub(super) fn emit_length(
     Ok(length)
 }
 
-fn ascii_at(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    (tag, payload): (Value, Value),
-    (at_tag, at): (Value, Value),
-    outside: Block,
-    slow: Block,
-) -> Value {
-    let found = b.create_block();
-    let byte = b.append_block_param(found, types::I64);
-    let is_int = has_kind(b, at_tag, KIND_INT);
-    go_on_if(b, is_int, slow);
+pub(super) struct TextBytes {
+    pub data: Value,
+    pub len: Value,
+    pub known: Value,
+}
 
+pub(super) fn open(b: &mut FunctionBuilder, ctx: &Ctx<'_>, text: Value) -> TextBytes {
+    let (tag, payload) = b.ins().isplit(text);
+    let unknown = cold_block(b);
     let long = b.create_block();
+    let opened = b.create_block();
+    let [data, len, known] = [(); 3].map(|()| b.append_block_param(opened, types::I64));
+    let yes = b.ins().iconst(types::I64, 1);
+
     let is_short = has_kind(b, tag, KIND_SSO);
     go_on_if(b, is_short, long);
-    let len = short_len(b, tag);
-    let inside = b.ins().icmp(IntCC::UnsignedLessThan, at, len);
-    go_on_if(b, inside, outside);
+    let count = short_len(b, tag);
     let high = b.ins().ushr_imm_u(tag, i64::from(SSO_TEXT_SHIFT));
+    let slot = b.create_sized_stack_slot(StackSlotData::new(StackSlotKind::ExplicitSlot, 16, 3));
+    b.ins().stack_store(types::I64, payload, slot, 0);
+    b.ins().stack_store(types::I64, high, slot, 8);
+    let bytes = b.ins().stack_addr(types::I64, slot, 0);
     let all = b.ins().bor(payload, high);
     let marks = b.ins().band_imm_u(all, SSO_HIGH_BITS as i64);
     let is_ascii = b.ins().icmp_imm_u(IntCC::Equal, marks, 0);
-    go_on_if(b, is_ascii, slow);
-    let bit = b.ins().ishl_imm_u(at, 3);
-    let is_low = b.ins().icmp_imm_u(IntCC::UnsignedLessThan, at, 8);
-    let word = b.ins().select(is_low, payload, high);
-    let moved = b.ins().ushr(word, bit);
-    let short = b.ins().band_imm_u(moved, 0xFF);
-    b.ins().jump(found, &[short.into()]);
+    let is_ascii = b.ins().uextend(types::I64, is_ascii);
+    let none = b.ins().iconst(types::I64, 0);
+    let count = b.ins().select(is_ascii, count, none);
+    b.ins()
+        .jump(opened, &[bytes.into(), count.into(), is_ascii.into()]);
 
     b.switch_to_block(long);
-    let bytes = ascii_cell(b, ctx, (tag, payload), slow);
-    let inside = b.ins().icmp(IntCC::UnsignedLessThan, at, bytes.len);
-    go_on_if(b, inside, outside);
-    let address = b.ins().iadd(bytes.data, at);
-    let read = b.ins().uload8(types::I64, TRUSTED, address, 0);
-    b.ins().jump(found, &[read.into()]);
+    let held = ascii_cell(b, ctx, (tag, payload), unknown);
+    b.ins()
+        .jump(opened, &[held.data.into(), held.len.into(), yes.into()]);
 
-    b.switch_to_block(found);
-    byte
-}
-
-pub(super) fn emit_char_code_at(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    text: (Value, Value),
-    at: (Value, Value),
-) -> Result<Value, String> {
-    let ectx = ctx.frame_for("charCodeAt")?.exec_ctx;
-    let slow = cold_block(b);
-    let merge = b.create_block();
-    let code = b.append_block_param(merge, types::I64);
-    let byte = ascii_at(b, ctx, text, at, slow, slow);
-    b.ins().jump(merge, &[byte.into()]);
-
-    b.switch_to_block(slow);
-    let read = call_checked_value(
-        b,
-        ctx,
-        ctx.helpers.str_char_code_at,
-        &[ectx, text.0, text.1, at.0, at.1],
-    )?;
-    b.ins().jump(merge, &[read.into()]);
-
-    b.switch_to_block(merge);
-    Ok(crate::clif::emit::box_int(b, code))
-}
-
-pub(super) fn emit_step(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    text: (Value, Value),
-    offset: (Value, Value),
-) -> Result<Value, String> {
-    let ectx = ctx.frame_for("text step")?.exec_ctx;
-    let slow = cold_block(b);
-    let ended = b.create_block();
-    let merge = b.create_block();
-    let step = b.append_block_param(merge, types::I64);
-    let byte = ascii_at(b, ctx, text, offset, ended, slow);
-    let code = b.ins().ishl_imm_u(byte, i64::from(STEP_CODE_SHIFT));
-    let one_wide = b.ins().bor_imm_u(code, 1);
-    b.ins().jump(merge, &[one_wide.into()]);
-
-    b.switch_to_block(ended);
-    let end = b.ins().iconst(types::I64, STEP_END);
-    b.ins().jump(merge, &[end.into()]);
-
-    b.switch_to_block(slow);
-    let read = call_helper(
+    b.switch_to_block(unknown);
+    let out = b.create_sized_stack_slot(StackSlotData::new(StackSlotKind::ExplicitSlot, 8, 3));
+    let out_at = b.ins().stack_addr(types::I64, out, 0);
+    let ectx = exec_ctx(ctx);
+    let bytes = call_helper(
         b,
         ctx.cc,
-        ctx.helpers.str_step,
-        &[ectx, text.0, text.1, offset.1],
+        ctx.helpers.str_ascii_bytes,
+        &[ectx, tag, payload, out_at],
     );
-    b.ins().jump(merge, &[read.into()]);
+    let count = b.ins().stack_load(types::I64, types::I64, out, 0);
+    let is_ascii = b.ins().icmp_imm_u(IntCC::NotEqual, bytes, 0);
+    let is_ascii = b.ins().uextend(types::I64, is_ascii);
+    b.ins()
+        .jump(opened, &[bytes.into(), count.into(), is_ascii.into()]);
 
-    b.switch_to_block(merge);
-    Ok(crate::clif::emit::box_int(b, step))
+    b.switch_to_block(opened);
+    TextBytes { data, len, known }
 }
 
-pub(super) fn emit_char_at(
+#[derive(Clone, Copy)]
+pub(super) struct Access {
+    pub view: ValueId,
+    pub text: ValueId,
+    pub index: ValueId,
+    pub read: TextRead,
+}
+
+pub(super) fn emit_load(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
-    text: (Value, Value),
-    at: (Value, Value),
-) -> Result<Value, String> {
-    let ectx = ctx.frame_for("text index")?.exec_ctx;
-    let slow = cold_block(b);
+    values: &[Option<Value>],
+    access: Access,
+    dest: Option<ValueId>,
+) -> Result<Out, String> {
+    let view = ctx
+        .views
+        .element(access.view)
+        .ok_or("from_mir: text read without view")?;
+    let at = load_value(b, ctx, values, access.index)?;
+    let missed = cold_block(b);
     let merge = b.create_block();
-    let letter = b.append_block_param(merge, types::I128);
-    let byte = ascii_at(b, ctx, text, at, slow, slow);
-    let one_byte = b
-        .ins()
-        .iconst(types::I64, VmValue::from_sso_bits(1, 0).raw_tag() as i64);
-    let short = b.ins().iconcat(one_byte, byte);
-    b.ins().jump(merge, &[short.into()]);
+    let ty = match access.read {
+        TextRead::Code | TextRead::Step => types::I64,
+        TextRead::Letter => types::I128,
+    };
+    let result = b.append_block_param(merge, ty);
 
-    b.switch_to_block(slow);
-    call_checked(
-        b,
-        ctx,
-        ctx.helpers.str_char_at,
-        &[ectx, text.0, text.1, at.0, at.1],
-    )?;
-    let read = load_native_result(b, ctx.helpers, ectx);
+    let len = b.use_var(view.len);
+    let inside = b.ins().icmp(IntCC::UnsignedLessThan, at, len);
+    go_on_if(b, inside, missed);
+    let data = b.use_var(view.data);
+    let address = b.ins().iadd(data, at);
+    let byte = b.ins().uload8(types::I64, TRUSTED, address, 0);
+    let found = match access.read {
+        TextRead::Code => byte,
+        TextRead::Step => {
+            let code = b.ins().ishl_imm_u(byte, i64::from(STEP_CODE_SHIFT));
+            b.ins().bor_imm_u(code, 1)
+        }
+        TextRead::Letter => {
+            let one_byte = VmValue::from_sso_bits(1, 0).raw_tag() as i64;
+            let one_byte = b.ins().iconst(types::I64, one_byte);
+            b.ins().iconcat(one_byte, byte)
+        }
+    };
+    b.ins().jump(merge, &[found.into()]);
+
+    b.switch_to_block(missed);
+    let ectx = exec_ctx(ctx);
+    let (tag, payload) = boxed_parts(b, ctx, values, access.text)?;
+    let int_tag = b.ins().iconst(types::I64, KIND_INT as i64);
+    let read = match access.read {
+        TextRead::Code => call_checked_value(
+            b,
+            ctx,
+            ctx.helpers.str_char_code_at,
+            &[ectx, tag, payload, int_tag, at],
+        )?,
+        TextRead::Step => {
+            let known = b.use_var(view.disc);
+            let ended = b.create_block();
+            let through = b.create_block();
+            b.ins().brif(known, ended, &[], through, &[]);
+            b.switch_to_block(ended);
+            let end = b.ins().iconst(types::I64, STEP_END);
+            b.ins().jump(merge, &[end.into()]);
+            b.switch_to_block(through);
+            call_helper(b, ctx.cc, ctx.helpers.str_step, &[ectx, tag, payload, at])
+        }
+        TextRead::Letter => {
+            call_checked(
+                b,
+                ctx,
+                ctx.helpers.str_char_at,
+                &[ectx, tag, payload, int_tag, at],
+            )?;
+            load_native_result(b, ctx.helpers, ectx)
+        }
+    };
     b.ins().jump(merge, &[read.into()]);
 
     b.switch_to_block(merge);
-    Ok(letter)
+    super::store::drop_home_addrs(ctx);
+    Ok(match access.read {
+        TextRead::Letter => Out::Boxed(result),
+        TextRead::Code | TextRead::Step => {
+            if dest.is_some_and(|dest| ctx.mir.value_ty(dest) == SlotKind::Int) {
+                Out::Native(result)
+            } else {
+                Out::Boxed(crate::clif::emit::box_int(b, result))
+            }
+        }
+    })
 }

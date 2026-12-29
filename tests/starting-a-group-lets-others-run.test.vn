@@ -2,7 +2,7 @@ import { describe, it, expect } from "std:test";
 import { Task, spawn } from "std:task";
 
 async function tick(seen: int[]): Task<void> {
-    for (let i = 0; i < 5; i++) {
+    for(let i = 0; i < 5; i++) {
         seen.push(i);
         await Task.yield();
     }
@@ -14,14 +14,14 @@ await describe("starting a large group", async () => {
         const early: int[] = [];
         const other = spawn(tick(seen));
         async function child(n: int): Task<int> {
-            if (n == 999) {
+            if(n == 999) {
                 early.push(seen.length);
             }
             await Task.yield();
             return n;
         }
         const children: Task<int>[] = [];
-        for (let i = 0; i < 1000; i++) {
+        for(let i = 0; i < 1000; i++) {
             children.push(child(i));
         }
         const all = await Task.all(children);
