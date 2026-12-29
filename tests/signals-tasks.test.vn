@@ -58,6 +58,7 @@ await describe("238 signals meet tasks", async () => {
         })
         expect(user.loading.value).toBe(true)
         id.value = 2
+        await until(user.loading, (loading: bool): bool => !loading)
         await sleep(60)
         expect(user.value.value).toBe("user2")
         expect(user.loading.value).toBe(false)
@@ -70,7 +71,7 @@ await describe("238 signals meet tasks", async () => {
             await sleep(1)
             throw new Error("nope")
         })
-        await sleep(20)
+        await until(broken.loading, (loading: bool): bool => !loading)
         expect(broken.error.value == null).toBe(false)
         expect(broken.loading.value).toBe(false)
         broken.dispose()
